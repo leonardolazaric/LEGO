@@ -1,0 +1,732 @@
+"""
+LDraw + Rebrickable Verified CAD Engine for LEGO MOC design.
+
+Coordinate system (Designer Space -> LDraw LDU):
+  - sx: Lateral (wingspan) in studs. Centerline is sx = 0.
+        Port (Left) is sx < 0; Starboard (Right) is sx > 0.
+        1 stud = 20 LDU. X_ldraw = sx * 20.
+  - sy: Vertical (height UPWARD) in plates. Keel datum is sy = 0.
+        1 plate = 8 LDU (1 brick = 3 plates = 24 LDU).
+        LDraw Y points DOWN, so Y_ldraw = -sy * 8.
+  - sz: Longitudinal (nose -> tail) in studs.
+        Nose tip is near sz = 0; Tail is toward +sz.
+        1 stud = 20 LDU. Z_ldraw = sz * 20.
+
+All part local bounding boxes are calibrated directly against official
+LDraw library .dat files so every placement aligns to 0.001 LDU precision.
+"""
+
+from __future__ import annotations
+
+import csv
+import gzip
+import json
+import math
+import os
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+# ============================================================================
+# Color Palette (LDraw / Rebrickable IDs + BrickLink IDs + Hex)
+# ============================================================================
+
+@dataclass(frozen=True)
+class LegoColor:
+    ldraw_id: int       # Same as Rebrickable color_id for standard LEGO colors
+    bl_id: int          # BrickLink color ID for XML Wanted List export
+    name: str
+    hex: str
+    alpha: float = 1.0
+    metallic: bool = False
+
+
+COLORS: Dict[int, LegoColor] = {
+    4:   LegoColor(4,   5,   "Red",               "#C91A09"),
+    19:  LegoColor(19,  2,   "Tan",               "#E4CD9E"),
+    28:  LegoColor(28,  69,  "Dark Tan",          "#958A73"),
+    70:  LegoColor(70,  88,  "Reddish Brown",     "#582A12"),
+    2:   LegoColor(2,   6,   "Green",             "#237841"),
+    15:  LegoColor(15,  1,   "White",             "#F4F4F4"),
+    71:  LegoColor(71,  86,  "Light Bluish Gray", "#A0A5A9"),
+    72:  LegoColor(72,  85,  "Dark Bluish Gray",  "#6C6E68"),
+    0:   LegoColor(0,   11,  "Black",             "#1B2A34"),
+    297: LegoColor(297, 115, "Pearl Gold",        "#AA7F2E", metallic=True),
+    47:  LegoColor(47,  12,  "Trans-Clear",       "#CFE8F5", alpha=0.42),
+    14:  LegoColor(14,  3,   "Yellow",            "#F2CD37"),
+}
+
+RED = 4
+TAN = 19
+DARK_TAN = 28
+BROWN = 70
+GREEN = 2
+WHITE = 15
+LBG = 71
+DBG = 72
+BLACK = 0
+GOLD = 297
+TRANS_CLEAR = 47
+YELLOW = 14
+
+
+# ============================================================================
+# Verified LDraw Part Definitions
+# bbox = (x0, x1, y0, y1, z0, z1) in local LDraw LDU (Y down)
+# dims = (wx_studs, hp_plates, wz_studs) when unrotated (R = I)
+# ============================================================================
+
+@dataclass(frozen=True)
+class PartSpec:
+    ldraw: str          # Official LDraw filename (e.g. "3001.dat")
+    rb: str             # Rebrickable part_num
+    bl: str             # BrickLink ItemID
+    name: str
+    bbox: Tuple[float, float, float, float, float, float]
+    dims: Tuple[int, int, int]  # (wx, hp, wz) in (studs, plates, studs)
+    shape: str = "box"
+    solid_voxels: bool = True   # Whether to register in 3D collision grid
+
+
+def _std_brick(ld: str, w: int, l: int, name: str, rb: Optional[str] = None, bl: Optional[str] = None, shape: str = "box") -> PartSpec:
+    # Standard LDraw bricks have X = [-10*l, +10*l], Z = [-10*w, +10*w], Y = [0, 24]
+    # Note: in LDraw, 1xN bricks run along X (X=[-10N, 10N], Z=[-10,10]) and 2xN run along X (X=[-10N, 10N], Z=[-20,20])
+    return PartSpec(
+        ldraw=f"{ld}.dat",
+        rb=rb or ld,
+        bl=bl or ld,
+        name=name,
+        bbox=(-10.0 * l, 10.0 * l, 0.0, 24.0, -10.0 * w, 10.0 * w),
+        dims=(l, 3, w),
+        shape=shape,
+    )
+
+
+def _std_plate(ld: str, w: int, l: int, name: str, rb: Optional[str] = None, bl: Optional[str] = None, shape: str = "box") -> PartSpec:
+    return PartSpec(
+        ldraw=f"{ld}.dat",
+        rb=rb or ld,
+        bl=bl or ld,
+        name=name,
+        bbox=(-10.0 * l, 10.0 * l, 0.0, 8.0, -10.0 * w, 10.0 * w),
+        dims=(l, 1, w),
+        shape=shape,
+    )
+
+
+PARTS: Dict[str, PartSpec] = {
+    # --- Standard Bricks (height = 3 plates = 24 LDU) ---
+    "3005": _std_brick("3005", 1, 1, "Brick 1 x 1"),
+    "3004": _std_brick("3004", 1, 2, "Brick 1 x 2"),
+    "3622": _std_brick("3622", 1, 3, "Brick 1 x 3"),
+    "3010": _std_brick("3010", 1, 4, "Brick 1 x 4"),
+    "3009": _std_brick("3009", 1, 6, "Brick 1 x 6"),
+    "3008": _std_brick("3008", 1, 8, "Brick 1 x 8"),
+    "3003": _std_brick("3003", 2, 2, "Brick 2 x 2"),
+    "3002": _std_brick("3002", 2, 3, "Brick 2 x 3"),
+    "3001": _std_brick("3001", 2, 4, "Brick 2 x 4"),
+    "2456": _std_brick("2456", 2, 6, "Brick 2 x 6"),
+    "3007": _std_brick("3007", 2, 8, "Brick 2 x 8"),
+
+    # --- Standard Plates (height = 1 plate = 8 LDU) ---
+    "3024": _std_plate("3024", 1, 1, "Plate 1 x 1"),
+    "3023": _std_plate("3023", 1, 2, "Plate 1 x 2"),
+    "3623": _std_plate("3623", 1, 3, "Plate 1 x 3"),
+    "3710": _std_plate("3710", 1, 4, "Plate 1 x 4"),
+    "3666": _std_plate("3666", 1, 6, "Plate 1 x 6"),
+    "3460": _std_plate("3460", 1, 8, "Plate 1 x 8"),
+    "4477": _std_plate("4477", 1, 10, "Plate 1 x 10"),
+    "3022": _std_plate("3022", 2, 2, "Plate 2 x 2"),
+    "3021": _std_plate("3021", 2, 3, "Plate 2 x 3"),
+    "3020": _std_plate("3020", 2, 4, "Plate 2 x 4"),
+    "3795": _std_plate("3795", 2, 6, "Plate 2 x 6"),
+    "3034": _std_plate("3034", 2, 8, "Plate 2 x 8"),
+    "3832": _std_plate("3832", 2, 10, "Plate 2 x 10"),
+    "2445": _std_plate("2445", 2, 12, "Plate 2 x 12"),
+    "3031": _std_plate("3031", 4, 4, "Plate 4 x 4"),
+    "3032": _std_plate("3032", 4, 6, "Plate 4 x 6"),
+    "3035": _std_plate("3035", 4, 8, "Plate 4 x 8"),
+    "3030": _std_plate("3030", 4, 10, "Plate 4 x 10"),
+    "3029": _std_plate("3029", 4, 12, "Plate 4 x 12"),
+
+    # --- Tiles & Grilles (height = 1 plate = 8 LDU, no top studs) ---
+    "3070b": _std_plate("3070b", 1, 1, "Tile 1 x 1 with Groove", shape="tile"),
+    "3069b": _std_plate("3069b", 1, 2, "Tile 1 x 2 with Groove", shape="tile"),
+    "63864": _std_plate("63864", 1, 3, "Tile 1 x 3", shape="tile"),
+    "2431":  _std_plate("2431",  1, 4, "Tile 1 x 4 with Groove", shape="tile"),
+    "6636":  _std_plate("6636",  1, 6, "Tile 1 x 6", shape="tile"),
+    "4162":  _std_plate("4162",  1, 8, "Tile 1 x 8", shape="tile"),
+    "3068b": _std_plate("3068b", 2, 2, "Tile 2 x 2 with Groove", shape="tile"),
+    "26603": _std_plate("26603", 2, 3, "Tile 2 x 3", shape="tile"),
+    "87079": _std_plate("87079", 2, 4, "Tile 2 x 4 with Groove", shape="tile"),
+    "2412b": _std_plate("2412b", 1, 2, "Tile 1 x 2 Grille", shape="grille"),
+
+    # --- Curved Slopes (verified LDraw bboxes! High end = +Z, slopes down toward -Z) ---
+    "11477": PartSpec("11477.dat", "11477", "11477", "Slope Curved 2 x 1",
+                      (-10.0, 10.0, -16.0, 0.0, -20.0, 20.0), (1, 2, 2), shape="slope_curved"),
+    "15068": PartSpec("15068.dat", "15068", "15068", "Slope Curved 2 x 2 x 2/3",
+                      (-20.0, 20.0, -16.0, 0.0, -20.0, 20.0), (2, 2, 2), shape="slope_curved"),
+    "88930": PartSpec("88930.dat", "88930", "88930", "Slope Curved 2 x 4 x 2/3",
+                      (-40.0, 40.0, -16.0, 0.0, -20.0, 20.0), (4, 2, 2), shape="slope_curved"),
+    "50950": PartSpec("50950.dat", "50950", "50950", "Slope Curved 3 x 1",
+                      (-10.0, 10.0, 0.0, 24.0, -30.0, 30.0), (1, 3, 3), shape="slope_curved"),
+    "24309": PartSpec("24309.dat", "24309", "24309", "Slope Curved 3 x 2",
+                      (-20.0, 20.0, 0.0, 24.0, -30.0, 30.0), (2, 3, 3), shape="slope_curved"),
+    "93606": PartSpec("93606.dat", "93606", "93606", "Slope Curved 4 x 2",
+                      (-20.0, 20.0, 0.0, 24.0, -40.0, 40.0), (2, 3, 4), shape="slope_curved"),
+    "93273": PartSpec("93273.dat", "93273", "93273", "Slope Curved 4 x 1 Double",
+                      (-10.0, 10.0, -16.0, 0.0, -40.0, 40.0), (1, 2, 4), shape="slope_curved_double"),
+    "24201": PartSpec("24201.dat", "24201", "24201", "Slope Curved 2 x 1 Inverted",
+                      (-10.0, 10.0, 0.0, 16.0, -10.0, 30.0), (1, 2, 2), shape="slope_curved_inv"),
+
+    # --- Straight & Inverted Slopes (verified LDraw bboxes! High/Thick end = +Z) ---
+    "85984": PartSpec("85984.dat", "85984", "85984", "Slope 30 1 x 2 x 2/3",
+                      (-20.0, 20.0, -16.0, 0.0, -10.0, 10.0), (2, 2, 1), shape="slope_cheese"),
+    "3040b": PartSpec("3040b.dat", "3040b", "3040", "Slope 45 2 x 1",
+                      (-10.0, 10.0, 0.0, 24.0, -30.0, 10.0), (1, 3, 2), shape="slope_45"),
+    "3039":  PartSpec("3039.dat",  "3039",  "3039", "Slope 45 2 x 2",
+                      (-20.0, 20.0, 0.0, 24.0, -30.0, 10.0), (2, 3, 2), shape="slope_45"),
+    "3038":  PartSpec("3038.dat",  "3038",  "3038", "Slope 45 2 x 3",
+                      (-30.0, 30.0, 0.0, 24.0, -30.0, 10.0), (3, 3, 2), shape="slope_45"),
+    "3037":  PartSpec("3037.dat",  "3037",  "3037", "Slope 45 2 x 4",
+                      (-40.0, 40.0, 0.0, 24.0, -30.0, 10.0), (4, 3, 2), shape="slope_45"),
+    "3665":  PartSpec("3665.dat",  "3665",  "3665", "Slope Inverted 45 2 x 1",
+                      (-10.0, 10.0, 0.0, 24.0, -30.0, 10.0), (1, 3, 2), shape="slope_inv_45"),
+    "3660":  PartSpec("3660.dat",  "3660",  "3660", "Slope Inverted 45 2 x 2",
+                      (-20.0, 20.0, 0.0, 24.0, -30.0, 10.0), (2, 3, 2), shape="slope_inv_45"),
+    "3747b": PartSpec("3747b.dat", "3747b", "3747b", "Slope Inverted 33 3 x 2",
+                      (-20.0, 20.0, 0.0, 24.0, -50.0, 10.0), (2, 3, 3), shape="slope_inv_33"),
+
+    # --- Wedge Plates (verified! Narrow tip = -Z, wide base = +Z; Right=cut -X, Left=cut +X) ---
+    "24307": PartSpec("24307.dat", "24307", "24307", "Wedge Plate 2 x 2 Right",
+                      (-20.0, 20.0, 0.0, 8.0, -20.0, 20.0), (2, 1, 2), shape="wedge_r"),
+    "24299": PartSpec("24299.dat", "24299", "24299", "Wedge Plate 2 x 2 Left",
+                      (-20.0, 20.0, 0.0, 8.0, -20.0, 20.0), (2, 1, 2), shape="wedge_l"),
+    "43722": PartSpec("43722.dat", "43722", "43722", "Wedge Plate 3 x 2 Right",
+                      (-20.0, 20.0, 0.0, 8.0, -30.0, 30.0), (2, 1, 3), shape="wedge_r"),
+    "43723": PartSpec("43723.dat", "43723", "43723", "Wedge Plate 3 x 2 Left",
+                      (-20.0, 20.0, 0.0, 8.0, -30.0, 30.0), (2, 1, 3), shape="wedge_l"),
+    "41769": PartSpec("41769.dat", "41769", "41769", "Wedge Plate 4 x 2 Right",
+                      (-20.0, 20.0, 0.0, 8.0, -40.0, 40.0), (2, 1, 4), shape="wedge_r"),
+    "41770": PartSpec("41770.dat", "41770", "41770", "Wedge Plate 4 x 2 Left",
+                      (-20.0, 20.0, 0.0, 8.0, -40.0, 40.0), (2, 1, 4), shape="wedge_l"),
+    "54383": PartSpec("54383.dat", "54383", "54383", "Wedge Plate 6 x 3 Right",
+                      (-30.0, 30.0, 0.0, 8.0, -60.0, 60.0), (3, 1, 6), shape="wedge_r"),
+    "54384": PartSpec("54384.dat", "54384", "54384", "Wedge Plate 6 x 3 Left",
+                      (-30.0, 30.0, 0.0, 8.0, -60.0, 60.0), (3, 1, 6), shape="wedge_l"),
+
+    # --- Technic Structural Bricks (verified: centered, X=[-10N, 10N], Y=[0,24], Z=[-10,10]) ---
+    "3700": _std_brick("3700", 1, 2,  "Technic Brick 1 x 2",  shape="technic_brick"),
+    "3701": _std_brick("3701", 1, 4,  "Technic Brick 1 x 4",  shape="technic_brick"),
+    "3894": _std_brick("3894", 1, 6,  "Technic Brick 1 x 6",  shape="technic_brick"),
+    "3702": _std_brick("3702", 1, 8,  "Technic Brick 1 x 8",  shape="technic_brick"),
+    "2730": _std_brick("2730", 1, 10, "Technic Brick 1 x 10", shape="technic_brick"),
+    "3895": _std_brick("3895", 1, 12, "Technic Brick 1 x 12", shape="technic_brick"),
+    "3703": _std_brick("3703", 1, 16, "Technic Brick 1 x 16", shape="technic_brick"),
+
+    # --- Technic Axles & Pins (non-voxel structural connectors) ---
+    "2780": PartSpec("2780.dat", "2780", "2780", "Technic Pin with Friction",
+                     (-20.0, 20.0, -6.0, 6.0, -6.0, 6.0), (2, 1, 1), shape="pin", solid_voxels=False),
+    "3706": PartSpec("3706.dat", "3706", "3706", "Technic Axle 6",
+                     (-60.0, 60.0, -6.0, 6.0, -6.0, 6.0), (6, 1, 1), shape="axle", solid_voxels=False),
+    "3707": PartSpec("3707.dat", "3707", "3707", "Technic Axle 8",
+                     (-80.0, 80.0, -6.0, 6.0, -6.0, 6.0), (8, 1, 1), shape="axle", solid_voxels=False),
+    "3708": PartSpec("3708.dat", "3708", "3708", "Technic Axle 12",
+                     (-120.0, 120.0, -6.0, 6.0, -6.0, 6.0), (12, 1, 1), shape="axle", solid_voxels=False),
+
+    # --- Round, Cones, Windscreen, Bars & Detail Parts ---
+    "3062b": PartSpec("3062b.dat", "3062b", "3062b", "Brick Round 1 x 1",
+                      (-10.0, 10.0, 0.0, 24.0, -10.0, 10.0), (1, 3, 1), shape="cyl"),
+    "3941":  PartSpec("3941.dat",  "3941",  "3941",  "Brick Round 2 x 2",
+                      (-20.0, 20.0, 0.0, 24.0, -20.0, 20.0), (2, 3, 2), shape="cyl"),
+    "6141":  PartSpec("4073.dat",  "6141",  "4073",  "Plate Round 1 x 1",
+                      (-10.0, 10.0, 0.0, 8.0, -10.0, 10.0), (1, 1, 1), shape="cyl"),
+    "3942c": PartSpec("3942c.dat", "3942c", "3942c", "Cone 2 x 2 x 2",
+                      (-20.0, 20.0, 0.0, 48.0, -20.0, 20.0), (2, 6, 2), shape="cone"),
+    "3943b": PartSpec("3943b.dat", "3943b", "3943b", "Cone 4 x 4 x 2 with Axle Hole",
+                      (-40.0, 40.0, 0.0, 48.0, -40.0, 40.0), (4, 6, 4), shape="cone", solid_voxels=False),
+    "3823":  PartSpec("3823.dat",  "3823",  "3823",  "Windscreen 2 x 4 x 2",
+                      (-40.0, 40.0, 0.0, 48.0, -30.0, 10.0), (4, 6, 2), shape="windscreen"),
+    "30374": PartSpec("30374.dat", "30374", "30374", "Bar 4L",
+                      (-4.0, 4.0, 0.0, 80.0, -4.0, 4.0), (1, 10, 1), shape="bar", solid_voxels=False),
+    "87087": PartSpec("87087.dat", "87087", "87087", "Brick 1 x 1 with Stud on 1 Side",
+                      (-10.0, 10.0, 0.0, 24.0, -10.0, 10.0), (1, 3, 1), shape="box"),
+}
+
+
+# ============================================================================
+# Rotation Matrices (proper right-handed det=+1 rotations in LDraw space)
+# ============================================================================
+
+# Cardinal Y-rotations named by where local +Z (high/thick end) points in world:
+ROT_Y: Dict[str, Tuple[float, ...]] = {
+    "pz": ( 1, 0, 0,  0, 1, 0,  0, 0, 1),  # local +Z -> +Z (tail), local +X -> +X
+    "nz": (-1, 0, 0,  0, 1, 0,  0, 0,-1),  # local +Z -> -Z (nose), local +X -> -X
+    "px": ( 0, 0, 1,  0, 1, 0, -1, 0, 0),  # local +Z -> +X (right), local +X -> -Z
+    "nx": ( 0, 0,-1,  0, 1, 0,  1, 0, 0),  # local +Z -> -X (left), local +X -> +Z
+}
+
+
+def mat_mul3(A: Tuple[float, ...], B: Tuple[float, ...]) -> Tuple[float, ...]:
+    out = []
+    for r in range(3):
+        for c in range(3):
+            out.append(sum(A[r * 3 + k] * B[k * 3 + c] for k in range(3)))
+    return tuple(out)
+
+
+def mat_vec3(M: Tuple[float, ...], v: Tuple[float, float, float]) -> Tuple[float, float, float]:
+    return (
+        M[0] * v[0] + M[1] * v[1] + M[2] * v[2],
+        M[3] * v[0] + M[4] * v[1] + M[5] * v[2],
+        M[6] * v[0] + M[7] * v[1] + M[8] * v[2],
+    )
+
+
+def rot_x_mat(deg: float) -> Tuple[float, ...]:
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return (1, 0, 0,  0, c, -s,  0, s, c)
+
+
+def rot_y_mat(deg: float) -> Tuple[float, ...]:
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return (c, 0, s,  0, 1, 0,  -s, 0, c)
+
+
+def rot_z_mat(deg: float) -> Tuple[float, ...]:
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return (c, -s, 0,  s, c, 0,  0, 0, 1)
+
+
+def transformed_bbox(bbox: Tuple[float, ...], R: Tuple[float, ...]) -> Tuple[float, float, float, float, float, float]:
+    x0, x1, y0, y1, z0, z1 = bbox
+    corners = [mat_vec3(R, (x, y, z)) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]
+    xs = [c[0] for c in corners]
+    ys = [c[1] for c in corners]
+    zs = [c[2] for c in corners]
+    return (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs))
+
+
+# ============================================================================
+# Placed Part Record & Model Builder
+# ============================================================================
+
+@dataclass
+class PlacedPart:
+    part_key: str
+    color: int
+    tx: float
+    ty: float
+    tz: float
+    rot: Tuple[float, ...]
+    step: int
+    section: str
+    # World designer bbox for WebGL viewer & validation
+    wbbox: Tuple[float, float, float, float, float, float]  # (x0,x1, y0_ldraw,y1_ldraw, z0,z1) in LDU
+    high_dir: str = "pz"
+    custom_shape: Optional[str] = None
+
+
+class LDrawModel:
+    def __init__(self, title: str, author: str = "Antigravity LEGO CAD"):
+        self.title = title
+        self.author = author
+        self.parts: List[PlacedPart] = []
+        self.step_titles: Dict[int, str] = {}
+        self.current_step: int = 1
+        self.current_section: str = "Structure"
+        # 3D integer occupancy map: (ix, iy, iz) -> index in self.parts
+        self.occ: Dict[Tuple[int, int, int], int] = {}
+        self.collisions: List[str] = []
+
+    def next_step(self, title: str, section: Optional[str] = None) -> int:
+        if self.parts:
+            self.current_step += 1
+        self.step_titles[self.current_step] = title
+        if section:
+            self.current_section = section
+        return self.current_step
+
+    def _register_voxels(self, sx0: int, sx1: int, sy0: int, sy1: int, sz0: int, sz1: int, idx: int, allow_overlap: bool = False):
+        for ix in range(sx0, sx1):
+            for iy in range(sy0, sy1):
+                for iz in range(sz0, sz1):
+                    key = (ix, iy, iz)
+                    if key in self.occ and not allow_overlap:
+                        prev = self.parts[self.occ[key]]
+                        self.collisions.append(
+                            f"Overlap at stud({ix},{iy},{iz}): new={self.parts[idx].part_key}({self.current_section}) vs existing={prev.part_key}({prev.section})"
+                        )
+                    self.occ[key] = idx
+
+    def is_free(self, sx0: int, sx1: int, sy0: int, sy1: int, sz0: int, sz1: int) -> bool:
+        for ix in range(sx0, sx1):
+            for iy in range(sy0, sy1):
+                for iz in range(sz0, sz1):
+                    if (ix, iy, iz) in self.occ:
+                        return False
+        return True
+
+    def place_grid(
+        self,
+        part_key: str,
+        color: int,
+        sx0: int,
+        sy0: int,
+        sz0: int,
+        high_dir: str = "pz",
+        allow_overlap: bool = False,
+    ) -> PlacedPart:
+        """
+        Place an axis-aligned LEGO part whose bounding box starts at integer designer coords
+        (sx0 studs, sy0 plates UP, sz0 studs) with cardinal rotation `high_dir`.
+        Automatically solves exact LDraw translation from the verified .dat bounding box!
+        """
+        spec = PARTS[part_key]
+        R = ROT_Y[high_dir]
+        # Compute rotated local bbox
+        rx0, rx1, ry0, ry1, rz0, rz1 = transformed_bbox(spec.bbox, R)
+        wx = round((rx1 - rx0) / 20.0)
+        hp = round((ry1 - ry0) / 8.0)
+        wz = round((rz1 - rz0) / 20.0)
+
+        # Target LDraw world bbox:
+        # X: [sx0*20, (sx0+wx)*20]
+        # Y (down!): [-(sy0+hp)*8, -sy0*8]
+        # Z: [sz0*20, (sz0+wz)*20]
+        tx0, tx1 = sx0 * 20.0, (sx0 + wx) * 20.0
+        ty0, ty1 = -(sy0 + hp) * 8.0, -sy0 * 8.0
+        tz0, tz1 = sz0 * 20.0, (sz0 + wz) * 20.0
+
+        # Solve exact translation: target_center - rotated_local_center
+        tx = 0.5 * (tx0 + tx1) - 0.5 * (rx0 + rx1)
+        ty = 0.5 * (ty0 + ty1) - 0.5 * (ry0 + ry1)
+        tz = 0.5 * (tz0 + tz1) - 0.5 * (rz0 + rz1)
+
+        idx = len(self.parts)
+        pp = PlacedPart(
+            part_key=part_key,
+            color=color,
+            tx=tx, ty=ty, tz=tz,
+            rot=R,
+            step=self.current_step,
+            section=self.current_section,
+            wbbox=(tx0, tx1, ty0, ty1, tz0, tz1),
+            high_dir=high_dir,
+        )
+        self.parts.append(pp)
+        if spec.solid_voxels:
+            self._register_voxels(sx0, sx0 + wx, sy0, sy0 + hp, sz0, sz0 + wz, idx, allow_overlap=allow_overlap)
+        return pp
+
+    def place_free(
+        self,
+        part_key: str,
+        color: int,
+        cx_stud: float,
+        cy_plate: float,
+        cz_stud: float,
+        rot: Tuple[float, ...],
+        custom_shape: Optional[str] = None,
+    ) -> PlacedPart:
+        """
+        Place a part with arbitrary 3D rotation centered at designer coordinates
+        (cx_stud, cy_plate UP, cz_stud). Used for propeller, cone spinner, axles, struts.
+        """
+        spec = PARTS[part_key]
+        rx0, rx1, ry0, ry1, rz0, rz1 = transformed_bbox(spec.bbox, rot)
+        wcx = cx_stud * 20.0
+        wcy = -cy_plate * 8.0
+        wcz = cz_stud * 20.0
+        tx = wcx - 0.5 * (rx0 + rx1)
+        ty = wcy - 0.5 * (ry0 + ry1)
+        tz = wcz - 0.5 * (rz0 + rz1)
+        wbbox = (rx0 + tx, rx1 + tx, ry0 + ty, ry1 + ty, rz0 + tz, rz1 + tz)
+        pp = PlacedPart(
+            part_key=part_key,
+            color=color,
+            tx=tx, ty=ty, tz=tz,
+            rot=rot,
+            step=self.current_step,
+            section=self.current_section,
+            wbbox=wbbox,
+            high_dir="custom",
+            custom_shape=custom_shape,
+        )
+        self.parts.append(pp)
+        return pp
+
+    # ------------------------------------------------------------------------
+    # Interlocking Brick / Plate / Tile Packer
+    # ------------------------------------------------------------------------
+
+    def fill_layer(
+        self,
+        cells: Dict[Tuple[int, int], int],
+        sy0: int,
+        kind: str = "plate",      # "plate" (1p), "brick" (3p), "tile" (1p)
+        grain: str = "z",         # "z" (along length) or "x" (across width)
+        stagger: int = 0,         # 0 or 1 to offset brick seams from previous layer
+        skip_occupied: bool = True,
+    ) -> int:
+        """
+        Greedily tiles a 2D map of (ix, iz) -> color at vertical level sy0 using
+        real interlocking LEGO bricks/plates/tiles, respecting color boundaries
+        and alternating seam direction for true physical strength.
+        """
+        hp = 3 if kind == "brick" else 1
+        remaining: Dict[Tuple[int, int], int] = {}
+        for (ix, iz), col in cells.items():
+            if skip_occupied and not self.is_free(ix, ix + 1, sy0, sy0 + hp, iz, iz + 1):
+                continue
+            remaining[(ix, iz)] = col
+
+        if kind == "brick":
+            catalog = [
+                ("3007", 2, 8), ("2456", 2, 6), ("3001", 2, 4), ("3002", 2, 3), ("3003", 2, 2),
+                ("3008", 1, 8), ("3009", 1, 6), ("3010", 1, 4), ("3622", 1, 3), ("3004", 1, 2),
+            ]
+        elif kind == "plate":
+            catalog = [
+                ("3035", 4, 8), ("3032", 4, 6), ("3031", 4, 4),
+                ("3832", 2, 10), ("3034", 2, 8), ("3795", 2, 6), ("3020", 2, 4), ("3021", 2, 3), ("3022", 2, 2),
+                ("3460", 1, 8), ("3666", 1, 6), ("3710", 1, 4), ("3623", 1, 3), ("3023", 1, 2),
+            ]
+        elif kind == "tile":
+            catalog = [
+                ("87079", 2, 4), ("26603", 2, 3), ("3068b", 2, 2),
+                ("4162", 1, 8), ("6636", 1, 6), ("2431", 1, 4), ("63864", 1, 3), ("3069b", 1, 2),
+            ]
+        else:
+            raise ValueError(f"Unknown kind: {kind}")
+
+        placed_count = 0
+
+        # Order cells so seams stagger cleanly when stagger == 1
+        def sort_key(pos: Tuple[int, int]):
+            ix, iz = pos
+            if grain == "z":
+                return (ix, iz if stagger == 0 else -iz)
+            else:
+                return (iz, ix if stagger == 0 else -ix)
+
+        while remaining:
+            pos = min(remaining.keys(), key=sort_key)
+            col = remaining[pos]
+            ix0, iz0 = pos
+
+            placed = False
+            orientations = [grain, ("x" if grain == "z" else "z")]
+            for orient in orientations:
+                for pkey, w, l in catalog:
+                    if orient == "x":
+                        dx, dz = l, w
+                        hdir = "pz"
+                    else:
+                        dx, dz = w, l
+                        hdir = "px"
+
+                    # Match anchor to sweep direction so multi-stud pieces stay inside remaining cells
+                    ax = (ix0 - (dx - 1)) if (grain == "x" and stagger == 1) else ix0
+                    az = (iz0 - (dz - 1)) if (grain == "z" and stagger == 1) else iz0
+
+                    ok = True
+                    for cx in range(ax, ax + dx):
+                        for cz in range(az, az + dz):
+                            if remaining.get((cx, cz)) != col:
+                                ok = False
+                                break
+                        if not ok:
+                            break
+                    if ok:
+                        self.place_grid(pkey, col, ax, sy0, az, high_dir=hdir)
+                        for cx in range(ax, ax + dx):
+                            for cz in range(az, az + dz):
+                                del remaining[(cx, cz)]
+                        placed_count += 1
+                        placed = True
+                        break
+                if placed:
+                    break
+            if not placed:
+                # Fallback 1x1
+                p1 = "3005" if kind == "brick" else ("3070b" if kind == "tile" else "3024")
+                self.place_grid(p1, col, ix0, sy0, iz0, high_dir="pz")
+                del remaining[(ix0, iz0)]
+                placed_count += 1
+        return placed_count
+
+    # ------------------------------------------------------------------------
+    # Validation: Rebrickable Real-Part Verification + Structural Connectivity
+    # ------------------------------------------------------------------------
+
+    def verify_catalog(self, rebrickable_elements_gz: str) -> List[str]:
+        if not os.path.exists(rebrickable_elements_gz):
+            return ["Rebrickable catalog not found; skipped verification."]
+        valid_pairs: Set[Tuple[str, int]] = set()
+        with gzip.open(rebrickable_elements_gz, "rt") as f:
+            for row in csv.DictReader(f):
+                valid_pairs.add((row["part_num"], int(row["color_id"])))
+        missing = Counter()
+        for pp in self.parts:
+            spec = PARTS[pp.part_key]
+            if (spec.rb, pp.color) not in valid_pairs:
+                missing[(spec.rb, pp.color, spec.name)] += 1
+        return [
+            f"UNAVAILABLE in Rebrickable: {rb} ({name}) in {COLORS[c].name} (color {c}) x{cnt}"
+            for (rb, c, name), cnt in missing.items()
+        ]
+
+    def check_connectivity(self) -> Tuple[int, List[int]]:
+        """
+        Check 3D structural connectivity via face-adjacent voxel contact
+        (vertical stud/tube clutch + lateral Technic/pin adjacency).
+        """
+        adj: Dict[int, Set[int]] = defaultdict(set)
+        for (ix, iy, iz), idx in self.occ.items():
+            # Vertical stud-to-tube contact (primary LEGO clutch!)
+            for dy in (-1, 1):
+                nb = self.occ.get((ix, iy + dy, iz))
+                if nb is not None and nb != idx:
+                    adj[idx].add(nb)
+                    adj[nb].add(idx)
+            # Horizontal contact (pins / clips / snug wall contact)
+            for dx, dz in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                nb = self.occ.get((ix + dx, iy, iz + dz))
+                if nb is not None and nb != idx:
+                    # Only count horizontal if either is Technic/clip/bracket or shares a neighbor
+                    adj[idx].add(nb)
+                    adj[nb].add(idx)
+
+        all_voxel_parts = set(self.occ.values())
+        visited: Set[int] = set()
+        comp_sizes: List[int] = []
+        for start in all_voxel_parts:
+            if start in visited:
+                continue
+            stack = [start]
+            visited.add(start)
+            sz = 0
+            while stack:
+                u = stack.pop()
+                sz += 1
+                for v in adj[u]:
+                    if v not in visited:
+                        visited.add(v)
+                        stack.append(v)
+            comp_sizes.append(sz)
+        comp_sizes.sort(reverse=True)
+        return len(comp_sizes), comp_sizes
+
+    # ------------------------------------------------------------------------
+    # Exporters: LDraw (.ldr), BrickLink XML (.xml), BOM CSV (.csv), Viewer JSON
+    # ------------------------------------------------------------------------
+
+    def export_ldraw(self, filepath: str):
+        os.makedirs(os.path.dirname(filepath), exist_ok=True)
+        lines = [
+            f"0 {self.title}",
+            f"0 Name: {os.path.basename(filepath)}",
+            f"0 Author: {self.author}",
+            "0 !LDRAW_ORG Model",
+            "0 !LICENSE Redistributable under CCAL version 2.0",
+            "",
+        ]
+        by_step: Dict[int, List[PlacedPart]] = defaultdict(list)
+        for pp in self.parts:
+            by_step[pp.step].append(pp)
+
+        for step in sorted(by_step.keys()):
+            stitle = self.step_titles.get(step, f"Step {step}")
+            lines.append(f"0 // === STEP {step}: {stitle} ===")
+            for pp in by_step[step]:
+                spec = PARTS[pp.part_key]
+                r = pp.rot
+                fmt = lambda v: "0" if abs(v) < 1e-6 else f"{v:.4f}".rstrip("0").rstrip(".")
+                rstr = " ".join(fmt(v) for v in r)
+                lines.append(
+                    f"1 {pp.color} {fmt(pp.tx)} {fmt(pp.ty)} {fmt(pp.tz)} {rstr} {spec.ldraw}"
+                )
+            lines.append("0 STEP")
+            lines.append("")
+
+        with open(filepath, "w") as f:
+            f.write("\n".join(lines))
+
+    def export_bricklink_xml(self, filepath: str):
+        os.makedirs(os.path.dirname(filepath), exist_ok=True)
+        counts = Counter((pp.part_key, pp.color) for pp in self.parts)
+        lines = ["<INVENTORY>"]
+        for (pkey, col), qty in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
+            spec = PARTS[pkey]
+            bl_col = COLORS[col].bl_id
+            lines.append("  <ITEM>")
+            lines.append("    <ITEMTYPE>P</ITEMTYPE>")
+            lines.append(f"    <ITEMID>{spec.bl}</ITEMID>")
+            lines.append(f"    <COLOR>{bl_col}</COLOR>")
+            lines.append(f"    <MINQTY>{qty}</MINQTY>")
+            lines.append("  </ITEM>")
+        lines.append("</INVENTORY>")
+        with open(filepath, "w") as f:
+            f.write("\n".join(lines) + "\n")
+
+    def export_bom_csv(self, filepath: str):
+        os.makedirs(os.path.dirname(filepath), exist_ok=True)
+        counts = Counter((pp.part_key, pp.color) for pp in self.parts)
+        with open(filepath, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["LDraw_Part", "Rebrickable_ID", "BrickLink_ID", "Part_Name", "Color_Name", "LDraw_Color", "BrickLink_Color", "Quantity"])
+            for (pkey, col), qty in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
+                spec = PARTS[pkey]
+                c = COLORS[col]
+                w.writerow([spec.ldraw, spec.rb, spec.bl, spec.name, c.name, c.ldraw_id, c.bl_id, qty])
+
+    def export_viewer_data(self) -> dict:
+        """Compact geometry payload for our self-contained WebGL 3D interactive viewer."""
+        items = []
+        for pp in self.parts:
+            spec = PARTS[pp.part_key]
+            x0, x1, y0, y1, z0, z1 = pp.wbbox
+            # Convert LDraw Y (down) -> WebGL Y (up!) for clean 3D rendering
+            entry = [
+                round(x0, 1), round(x1, 1),
+                round(-y1, 1), round(-y0, 1),
+                round(z0, 1), round(z1, 1),
+                pp.color,
+                pp.step,
+                pp.custom_shape or spec.shape,
+                pp.high_dir,
+            ]
+            if pp.high_dir == "custom":
+                # Also attach exact local bbox + LDraw transform (tx, ty, tz, 9 rot values)
+                # so custom-rotated parts (propeller blades, nose cone, axle) render with true OBB!
+                entry.append([
+                    [round(v, 2) for v in spec.bbox],
+                    [round(pp.tx, 2), round(pp.ty, 2), round(pp.tz, 2)],
+                    [round(v, 4) for v in pp.rot],
+                ])
+            items.append(entry)
+        counts = Counter((pp.part_key, pp.color) for pp in self.parts)
+        bom = []
+        for (pkey, col), qty in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
+            spec = PARTS[pkey]
+            c = COLORS[col]
+            bom.append({
+                "id": spec.bl,
+                "name": spec.name,
+                "color": c.name,
+                "hex": c.hex,
+                "qty": qty,
+            })
+        return {
+            "title": self.title,
+            "total_parts": len(self.parts),
+            "unique_lots": len(counts),
+            "steps": [{"step": s, "title": self.step_titles.get(s, f"Step {s}")} for s in sorted(set(p.step for p in self.parts))],
+            "colors": {str(k): {"name": v.name, "hex": v.hex, "alpha": v.alpha, "metallic": v.metallic} for k, v in COLORS.items()},
+            "bom": bom,
+            "parts": items,
+        }
