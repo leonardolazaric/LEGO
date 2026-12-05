@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Macchi M.33 v2 — Porco Rosso Edition (LEGO 1:20)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    canvas { touch-action: none; display: block; }
+    .tab-active { border-bottom: 2px solid var(--primary); color: var(--foreground); font-weight: 600; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto p-3 sm:p-5 space-y-4">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-3 h-3 rounded-full" style="background:#C91A09"></span>
+          <span class="inline-block w-3 h-3 rounded-full" style="background:#FFFFFF;border:1px solid var(--border)"></span>
+          <span class="inline-block w-3 h-3 rounded-full" style="background:#237841"></span>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">Macchi M.33 (1925) — Livrea Porco Rosso <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">v2 Scafo a Barca</span></h1>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Scala Grande Collector ~1:20 · 48,0 × 43,2 × 12,4 cm · 901 pezzi verificati (99 lotti) · Carena a V da barca · Senza stand
+        </p>
+      </div>
+      <div class="flex items-center gap-1 text-xs border border-[var(--border)] rounded-lg overflow-hidden bg-[var(--card)]">
+        <button id="tab3d" class="px-3 py-1.5 tab-active">Vista 3D &amp; Step</button>
+        <button id="tabBom" class="px-3 py-1.5 text-[var(--muted-foreground)]">Lista Pezzi (BOM)</button>
+      </div>
+    </div>
+
+    <!-- 3D Viewer Panel -->
+    <div id="panel3d" class="space-y-3">
+      <div class="relative rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+        <canvas id="glCanvas" class="w-full" style="height: 460px;"></canvas>
+
+        <!-- Floating Camera Presets -->
+        <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+          <button data-cam="hero" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">3/4 Hero</button>
+          <button data-cam="hull" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Carena (Basso)</button>
+          <button data-cam="side" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Profilo</button>
+          <button data-cam="front" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Frontale</button>
+          <button data-cam="top" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Dall'alto</button>
+        </div>
+
+        <!-- Floating Toggles -->
+        <div class="absolute top-3 right-3 flex gap-1.5">
+          <button id="btnSpin" class="px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Elica: ON</button>
+          <button id="btnAuto" class="px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Ruota: OFF</button>
+        </div>
+
+        <div class="absolute bottom-2.5 right-3 text-xs text-[var(--muted-foreground)] bg-[var(--card)]/80 px-2 py-0.5 rounded pointer-events-none">
+          Trascina per ruotare · Rotella/Pinch per zoom
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="md:col-span-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <button id="btnPlay" class="px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-medium shrink-0">▶ Anima</button>
+              <span id="stepTitle" class="font-medium truncate">Step 9/9 — Gondola motore, radiatori in ottone ed elica</span>
+            </div>
+            <span id="stepCount" class="font-mono tabular-nums text-[var(--muted-foreground)] shrink-0">9/9</span>
+          </div>
+          <input id="stepSlider" type="range" min="1" max="9" value="9" class="w-full accent-[var(--primary)]" />
+          <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+            <span>1. Carena a V</span>
+            <span>2. Spigolo &amp; Fiancate</span>
+            <span>5. Coda Tricolore</span>
+            <span>6. Ali 48 cm</span>
+            <span>9. Motore &amp; Elica</span>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium">Vista Esplosa (Sub-assiemi)</span>
+            <span id="explodeVal" class="font-mono tabular-nums text-[var(--muted-foreground)]">0%</span>
+          </div>
+          <input id="explodeSlider" type="range" min="0" max="100" value="0" class="w-full accent-[var(--primary)]" />
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Separa carena a V, fiancate rastremate, ali, coda, galleggianti, pilone e motore.
+          </p>
+        </div>
+      </div>
+
+      <!-- Key Metrics Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5">
+          <div class="text-[var(--muted-foreground)]">Apertura Alare</div>
+          <div class="text-sm font-semibold mt-0.5 tabular-nums">48,0 cm <span class="text-xs font-normal text-[var(--muted-foreground)]">(60 stud)</span></div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5">
+          <div class="text-[var(--muted-foreground)]">Lunghezza</div>
+          <div class="text-sm font-semibold mt-0.5 tabular-nums">43,2 cm <span class="text-xs font-normal text-[var(--muted-foreground)]">(54 stud)</span></div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5">
+          <div class="text-[var(--muted-foreground)]">Pezzi / Lotti (v2)</div>
+          <div class="text-sm font-semibold mt-0.5 tabular-nums">901 <span class="text-xs font-normal text-[var(--muted-foreground)]">/ 99 lotti</span></div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2.5">
+          <div class="text-[var(--muted-foreground)]">Validazione</div>
+          <div class="text-sm font-semibold mt-0.5 text-[var(--success)]">0 collisioni · 100% reali</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOM Panel -->
+    <div id="panelBom" class="hidden space-y-4">
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+        <h2 class="text-sm font-semibold">Distribuzione Colori v2 (Livrea Porco Rosso — 901 pezzi)</h2>
+        <div id="colorBars" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+      </div>
+
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold">Principali Lotti BrickLink v2 (Catalogo completo in versions/v2/)</h2>
+          <input id="bomSearch" type="text" placeholder="Filtra pezzo o colore..." class="px-2.5 py-1 text-xs rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3">ID BrickLink</th>
+                <th class="py-2 pr-3">Colore</th>
+                <th class="py-2 pr-3">Nome Pezzo</th>
+                <th class="py-2 text-right">Qtà</th>
+              </tr>
+            </thead>
+            <tbody id="bomBody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+// ============================================================================
+// 1. Exact Parametric Macchi M.33 Porco Rosso v2 Boat-Hull Geometry Builder
+// ============================================================================
+const C = {
+  4:   [0.788, 0.102, 0.035, 1.0],
+  19:  [0.894, 0.804, 0.620, 1.0],
+  28:  [0.584, 0.541, 0.451, 1.0],
+  70:  [0.345, 0.165, 0.071, 1.0],
+  2:   [0.137, 0.471, 0.255, 1.0],
+  15:  [0.955, 0.955, 0.955, 1.0],
+  71:  [0.627, 0.647, 0.663, 1.0],
+  72:  [0.424, 0.431, 0.408, 1.0],
+  0:   [0.106, 0.165, 0.204, 1.0],
+  297: [0.740, 0.570, 0.210, 1.0],
+  47:  [0.780, 0.910, 0.970, 0.42]
+};
+
+const STEPS = [
+  "Step 1/9 — Carena a V da barca in legno (Tan), prua curva a sciabola e gradino (Redan)",
+  "Step 2/9 — Spigolo di carena, fiancate curve rastremate (Rosso Corsa) e ponte inferiore",
+  "Step 3/9 — Longheroni alari Technic passanti e fiancate superiori Rosso Corsa",
+  "Step 4/9 — Abitacolo con sedile in pelle, cruscotto, parabrezza e coperta curva a barca",
+  "Step 5/9 — Impennaggio a croce: deriva tricolore (Verde-Bianco-Rosso) e piano ellittico",
+  "Step 6/9 — Ali monoplano da 60 stud (48 cm) con diedro positivo e bande tricolore",
+  "Step 7/9 — Galleggianti stabilizzatori sub-alari (Rosso/Tan) e montanti metallici",
+  "Step 8/9 — Castello motore (pilone) inclinato in avanti a traliccio aperto",
+  "Step 9/9 — Gondola motore rossa, radiatori in ottone (Pearl Gold), scarichi ed elica"
+];
+
+const EXPLODE_VEC = {
+  1: [0, -85, 0],
+  2: [0, -25, 0],
+  3: [0,   0, 0],
+  4: [0,  38, 0],
+  5: [0,  35, 140],
+  6: [0,  15, 0],
+  7: [0, -90, 0],
+  8: [0,  85, -10],
+  9: [0, 165, -25]
+};
+
+function hullChineHW(sz) {
+  if (sz < 0 || sz > 46) return 0;
+  if (sz <= 1) return 1; if (sz <= 3) return 2; if (sz <= 7) return 3;
+  if (sz <= 27) return 4; if (sz <= 33) return 3; if (sz <= 39) return 2; return 1;
+}
+function hullUpperHW(sz) {
+  if (sz < 0 || sz > 46) return 0;
+  if (sz <= 1) return 1; if (sz <= 4) return 2; if (sz <= 29) return 3;
+  if (sz <= 39) return 2; return 1;
+}
+function hullKeel(sz) {
+  if (sz <= 1) return 7; if (sz <= 3) return 5; if (sz <= 5) return 4;
+  if (sz <= 8) return 3; if (sz <= 11) return 2; if (sz <= 15) return 1;
+  if (sz <= 23) return 0; if (sz <= 27) return 4; if (sz <= 31) return 5;
+  if (sz <= 35) return 6; if (sz <= 39) return 7; if (sz <= 43) return 8; return 9;
+}
+function hullChineY(sz) {
+  if (sz <= 1) return 8; if (sz <= 11) return 7; if (sz <= 23) return 6;
+  if (sz <= 27) return 7; if (sz <= 33) return 8; if (sz <= 39) return 9; return 10;
+}
+function hullDeck(sz) {
+  if (sz <= 1) return 9; if (sz <= 3) return 10; if (sz <= 6) return 11;
+  if (sz <= 10) return 12; if (sz <= 12) return 13; if (sz <= 29) return 14;
+  if (sz <= 33) return 13; if (sz <= 40) return 12; if (sz <= 44) return 13; return 14;
+}
+function wingBounds(ax) {
+  if (ax < 3 || ax > 29) return [0, 0];
+  if (ax <= 10) return [13, 24]; if (ax <= 17) return [14, 24];
+  if (ax <= 24) return [14, 23]; if (ax <= 27) return [15, 23];
+  if (ax === 28) return [15, 22]; return [16, 21];
+}
+function wingBaseY(ax) { return ax <= 15 ? 11 : (ax <= 23 ? 12 : 13); }
+function wingCol(ax) { return (ax === 23 || ax === 24) ? 2 : ((ax === 25 || ax === 26) ? 15 : 4); }
+function finBounds(sy) {
+  if (sy < 10) return [0,0]; if (sy <= 13) return [42,51]; if (sy <= 16) return [43,52];
+  if (sy <= 19) return [44,53]; if (sy <= 23) return [45,54]; if (sy <= 27) return [46,54];
+  if (sy <= 30) return [47,53]; if (sy <= 32) return [48,52]; return [0,0];
+}
+function finCol(sz, sy) {
+  if (sy < 13 || sz <= 44) return 4; if (sz <= 47) return 2; if (sz <= 50) return 15; return 4;
+}
+function tpBounds(ax) {
+  if (ax > 10) return [0,0]; if (ax <= 3) return [44,53]; if (ax <= 5) return [44,52];
+  if (ax <= 7) return [45,51]; if (ax <= 9) return [46,50]; return [47,49];
+}
+
+function buildScenePrimitives() {
+  const list = [];
+  const add = (sx0, sx1, sy0, sy1, sz0, sz1, col, step, shape="box", dir="pz", exX=0) => {
+    list.push({
+      x0: sx0*20, x1: sx1*20, y0: sy0*8, y1: sy1*8, z0: sz0*20, z1: sz1*20,
+      col, step, shape, dir, exX
+    });
+  };
+
+  // STEP 1: True Flying-Boat V-Chine Lower Hull (Carena a V in Tan + Dark Tan keel)
+  for (let sz = 0; sz <= 46; sz++) {
+    const k = hullKeel(sz), ch = hullChineY(sz);
+    if (k < ch) {
+      add(-1, 1, k, k+1, sz, sz+1, 28, 1);
+      if (k+1 < ch) add(-1, 1, k+1, ch, sz, sz+1, 19, 1);
+    }
+  }
+  // Sweeping boat prow undercuts
+  add(-1, 1, 5, 7, 0, 2, 19, 1, "slope_inv", "pz");
+  add(-1, 1, 3, 6, 2, 5, 19, 1, "slope_inv", "pz");
+  add(-1, 1, 2, 4, 5, 7, 19, 1, "slope_inv", "pz");
+  add(-1, 1, 1, 3, 8, 10, 19, 1, "slope_inv", "pz");
+  add(-1, 1, 0, 2, 12, 14, 19, 1, "slope_inv", "pz");
+  // Deep 45° Lateral V-Bottom Flanks (3660)
+  for (let sz = 16; sz < 24; sz += 2) {
+    add(-3, -1, 1, 4, sz, sz+2, 19, 1, "slope_inv", "px");
+    add(1, 3, 1, 4, sz, sz+2, 19, 1, "slope_inv", "nx");
+  }
+  for (let sz = 12; sz < 16; sz += 2) {
+    add(-3, -1, 2, 5, sz, sz+2, 19, 1, "slope_inv", "px");
+    add(1, 3, 2, 5, sz, sz+2, 19, 1, "slope_inv", "nx");
+  }
+  add(-3, -1, 3, 5, 10, 12, 19, 1, "slope_inv", "px"); add(1, 3, 3, 5, 10, 12, 19, 1, "slope_inv", "nx");
+  add(-3, -1, 4, 6, 8, 10, 19, 1, "slope_inv", "px");  add(1, 3, 4, 6, 8, 10, 19, 1, "slope_inv", "nx");
+  for (const sz of [4, 6]) {
+    add(-3, -1, 5, 7, sz, sz+2, 19, 1, "slope_inv", "px");
+    add(1, 3, 5, 7, sz, sz+2, 19, 1, "slope_inv", "nx");
+  }
+  add(-2, -1, 5, 7, 2, 4, 19, 1, "slope_inv", "pz"); add(1, 2, 5, 7, 2, 4, 19, 1, "slope_inv", "pz");
+  // Outer Overhanging Boat Chine Flare (32803)
+  for (let sz = 16; sz < 24; sz += 2) {
+    add(-4, -2, 4, 6, sz, sz+2, 19, 1, "slope_inv", "px");
+    add(2, 4, 4, 6, sz, sz+2, 19, 1, "slope_inv", "nx");
+  }
+  for (let sz = 8; sz < 16; sz += 2) {
+    add(-4, -2, 5, 7, sz, sz+2, 19, 1, "slope_inv", "px");
+    add(2, 4, 5, 7, sz, sz+2, 19, 1, "slope_inv", "nx");
+  }
+  // Aft Boat Stern V-Bottom behind 4-plate Redan step
+  for (let sz = 24; sz < 28; sz += 2) {
+    add(-4, -2, 5, 7, sz, sz+2, 19, 1, "slope_inv", "px");
+    add(2, 4, 5, 7, sz, sz+2, 19, 1, "slope_inv", "nx");
+  }
+  for (let sz = 28; sz < 34; sz += 2) {
+    add(-3, -1, 6, 8, sz, sz+2, 19, 1, "slope_inv", "px");
+    add(1, 3, 6, 8, sz, sz+2, 19, 1, "slope_inv", "nx");
+  }
+  for (let sz = 34; sz < 40; sz += 2) {
+    add(-2, -1, 7, 9, sz, sz+2, 19, 1, "slope_inv", "nz");
+    add(1, 2, 7, 9, sz, sz+2, 19, 1, "slope_inv", "nz");
+  }
+  for (const [sz, sy] of [[28,4],[32,5],[36,6],[40,7]]) add(-1, 1, sy, sy+2, sz, sz+2, 19, 1, "slope_inv", "nz");
+
+  // STEP 2: Chine Waterline Deck & Tumblehome Red Sides (8->6 studs)
+  for (let sz = 0; sz <= 46; sz++) {
+    const ch = hullChineY(sz), dk = hullDeck(sz);
+    const hwc = hullChineHW(sz), hwu = hullUpperHW(sz);
+    if (ch < dk) add(-hwc, hwc, ch, ch+1, sz, sz+1, 4, 2);
+    for (let sy = ch+1; sy <= 10; sy++) {
+      if (sy >= dk) continue;
+      if (sy >= 9 && sz >= 22 && sz <= 29) {
+        add(-hwu, -2, sy, sy+1, sz, sz+1, 4, 2);
+        add(2, hwu, sy, sy+1, sz, sz+1, 4, 2);
+      } else {
+        add(-hwu, hwu, sy, sy+1, sz, sz+1, (sy === 8 && sz >= 22 && sz <= 29) ? 28 : 4, 2);
+      }
+    }
+  }
+  // Tumblehome curved/sloped Red gunwales along boat chine!
+  for (let sz = 16; sz < 24; sz += 2) {
+    add(-4, -3, 7, 9, sz, sz+2, 4, 2, "slope", "px");
+    add(3, 4, 7, 9, sz, sz+2, 4, 2, "slope", "nx");
+  }
+  for (const sz of [8,10,12,14,24,26]) {
+    add(-4, -3, 8, 10, sz, sz+2, 4, 2, "slope", "px");
+    add(3, 4, 8, 10, sz, sz+2, 4, 2, "slope", "nx");
+  }
+  for (let sz = 28; sz < 34; sz += 2) {
+    add(-3, -2, 9, 11, sz, sz+2, 4, 2, "slope", "px");
+    add(2, 3, 9, 11, sz, sz+2, 4, 2, "slope", "nx");
+  }
+
+  // STEP 3: Wing-Through Technic Main Spars & Upper Hull (sy = 11..13)
+  for (const spz of [16, 20]) {
+    add(-8, 8, 11, 14, spz, spz+1, 72, 3);
+    add(-16, -8, 11, 14, spz, spz+1, 71, 3);
+    add(8, 16, 11, 14, spz, spz+1, 71, 3);
+    add(-24, -16, 12, 15, spz, spz+1, 71, 3);
+    add(16, 24, 12, 15, spz, spz+1, 71, 3);
+  }
+  for (let sy = 11; sy <= 13; sy++) {
+    for (let sz = 0; sz <= 46; sz++) {
+      const dk = hullDeck(sz), ch = hullChineY(sz), hwu = hullUpperHW(sz);
+      if (sy < ch || sy >= dk) continue;
+      if (sz >= 22 && sz <= 29) {
+        add(-hwu, -2, sy, sy+1, sz, sz+1, 4, 3);
+        add(2, hwu, sy, sy+1, sz, sz+1, 4, 3);
+      } else if (sz !== 16 && sz !== 20) {
+        add(-hwu, hwu, sy, sy+1, sz, sz+1, 4, 3);
+      }
+    }
+  }
+
+  // STEP 4: Cockpit, Windscreen & Rounded Boat Foredeck
+  add(-1, 1, 9, 10, 26, 29, 70, 4);
+  add(-1, 1, 10, 13, 28, 29, 70, 4);
+  add(-1, 1, 13, 15, 27, 29, 70, 4, "slope", "pz");
+  add(-2, 2, 9, 12, 22, 23, 72, 4);
+  add(-2, 2, 12, 13, 22, 23, 0, 4);
+  add(0, 1, 9, 12, 24, 25, 0, 4);
+  add(0, 1, 12, 13, 24, 25, 4, 4);
+  add(-3, -2, 14, 15, 22, 30, 70, 4);
+  add(2, 3, 14, 15, 22, 30, 70, 4);
+  add(-1, 1, 14, 15, 30, 31, 70, 4);
+  add(-2, 2, 14, 20, 20, 22, 47, 4, "slope", "pz");
+  add(-1, 1, 9, 11, 0, 2, 4, 4, "slope", "pz");
+  add(-2, 2, 10, 12, 2, 4, 4, 4, "slope", "pz");
+  add(-2, 2, 11, 13, 4, 6, 4, 4, "slope", "pz");
+  add(-3, -2, 11, 13, 5, 7, 4, 4, "slope", "pz");
+  add(2, 3, 11, 13, 5, 7, 4, 4, "slope", "pz");
+  add(-2, 2, 12, 14, 7, 11, 4, 4, "slope", "pz");
+  add(-3, -2, 12, 14, 7, 11, 4, 4, "slope", "px");
+  add(2, 3, 12, 14, 7, 11, 4, 4, "slope", "nx");
+  add(-2, 2, 13, 15, 11, 13, 4, 4, "slope", "pz");
+  add(-3, -2, 13, 15, 11, 13, 4, 4, "slope", "px");
+  add(2, 3, 13, 15, 11, 13, 4, 4, "slope", "nx");
+  add(-3, 3, 14, 15, 13, 20, 4, 4);
+  add(-1, 1, 15, 16, 13, 20, 4, 4);
+  add(-2, -1, 13, 15, 30, 34, 4, 4, "slope", "px");
+  add(1, 2, 13, 15, 30, 34, 4, 4, "slope", "nx");
+  add(-1, 1, 13, 15, 30, 34, 4, 4);
+  add(-2, 0, 12, 14, 34, 40, 4, 4, "slope", "px");
+  add(0, 2, 12, 14, 34, 40, 4, 4, "slope", "nx");
+  add(-1, 1, 12, 13, 40, 42, 4, 4);
+
+  // STEP 5: Cruciform Tricolor Tail
+  for (let sy = 10; sy <= 32; sy++) {
+    const [z0, z1] = finBounds(sy);
+    if (z0 >= z1) continue;
+    for (let sz = z0; sz < z1; sz++) add(-1, 1, sy, sy+1, sz, sz+1, finCol(sz, sy), 5);
+  }
+  for (const [sy, sz, col] of [[13,41,4],[16,42,4],[19,43,4],[23,44,2],[27,45,2]]) {
+    add(-1, 1, sy, sy+3, sz, sz+2, col, 5, "slope", "pz");
+  }
+  add(-1, 1, 31, 33, 46, 48, 2, 5, "slope", "pz");
+  add(-1, 1, 33, 35, 48, 50, 15, 5, "slope", "pz");
+  add(-1, 1, 33, 35, 50, 52, 4, 5, "slope", "nz");
+  add(-1, 1, 31, 33, 52, 54, 4, 5, "slope", "nz");
+  add(-1, 1, 8, 10, 47, 49, 4, 5, "slope_inv", "nz");
+  for (let ax = 1; ax <= 10; ax++) {
+    const [z0, z1] = tpBounds(ax);
+    add(-ax-1, -ax, 21, 23, z0, z1, 4, 5);
+    add(ax, ax+1, 21, 23, z0, z1, 4, 5);
+  }
+
+  // STEP 6: 60-stud Cantilever Wings (ax = 3..29 joining cleanly into 6-stud upper hull!)
+  for (const side of [-1, 1]) {
+    for (let ax = 3; ax <= 29; ax++) {
+      const sx = side === -1 ? (-1 - ax) : ax;
+      const [z0, z1] = wingBounds(ax);
+      const by = wingBaseY(ax);
+      const col = wingCol(ax);
+      const exX = side * 120;
+      add(sx, sx+1, by, 14, z0, z1, col, 6, "box", "pz", exX);
+      add(sx, sx+1, 14, 16, z0, z0+2, col, 6, "slope", "pz", exX);
+      add(sx, sx+1, 14, 16, z0+2, z1-2, col, 6, "box", "pz", exX);
+      add(sx, sx+1, 14, 16, z1-2, z1, col, 6, "slope", "nz", exX);
+    }
+  }
+
+  // STEP 7: Under-wing Floats & Struts
+  for (const side of [-1, 1]) {
+    const fx0 = side === -1 ? -19 : 17;
+    const exX = side * 90;
+    add(fx0, fx0+2, 4, 6, 16, 22, 19, 7, "box", "pz", exX);
+    add(fx0, fx0+2, 4, 6, 14, 16, 19, 7, "slope_inv", "pz", exX);
+    add(fx0, fx0+2, 4, 6, 22, 24, 19, 7, "slope_inv", "nz", exX);
+    add(fx0, fx0+2, 6, 8, 16, 22, 4, 7, "box", "pz", exX);
+    add(fx0, fx0+2, 6, 8, 14, 16, 4, 7, "slope", "pz", exX);
+    add(fx0, fx0+2, 6, 8, 22, 24, 4, 7, "slope", "nz", exX);
+    for (const sz of [16, 21]) {
+      add(fx0, fx0+2, 7, 11, sz, sz+1, 71, 7, "box", "pz", exX);
+      add(fx0, fx0+2, 11, 12, sz, sz+1, 72, 7, "box", "pz", exX);
+    }
+  }
+
+  // STEP 8: Open-Truss Forward-Slanted Engine Pylon
+  for (const lx of [-2, 1]) {
+    add(lx, lx+1, 15, 18, 13, 15, 71, 8);
+    add(lx, lx+1, 15, 18, 18, 20, 71, 8);
+    add(lx, lx+1, 15, 18, 11, 13, 71, 8, "slope", "pz");
+    add(lx, lx+1, 18, 19, 12, 15, 72, 8);
+    add(lx, lx+1, 18, 19, 17, 20, 72, 8);
+    add(lx, lx+1, 19, 22, 12, 14, 71, 8);
+    add(lx, lx+1, 19, 22, 17, 19, 71, 8);
+    add(lx, lx+1, 22, 23, 11, 14, 72, 8);
+    add(lx, lx+1, 22, 23, 16, 19, 72, 8);
+    add(lx, lx+1, 23, 26, 11, 13, 71, 8);
+    add(lx, lx+1, 23, 26, 16, 18, 71, 8);
+  }
+  add(-2, 2, 26, 27, 11, 19, 72, 8);
+
+  // STEP 9: Engine Nacelle, Brass Radiators, Exhausts & Metallic Spinner Cone
+  add(-2, 2, 27, 32, 10, 21, 4, 9);
+  add(-2, 2, 26, 28, 10, 12, 4, 9, "slope_inv", "pz");
+  add(-1, 1, 27, 29, 22, 24, 4, 9, "slope_inv", "nz");
+  add(-1, 1, 29, 32, 21, 23, 4, 9);
+  add(-1, 1, 30, 32, 23, 25, 4, 9, "slope", "nz");
+  add(-1, 1, 32, 34, 20, 22, 4, 9, "slope", "nz");
+  add(-2, 0, 32, 34, 10, 20, 4, 9, "slope", "px");
+  add(0, 2, 32, 34, 10, 20, 4, 9, "slope", "nx");
+  for (const side of [-1, 1]) {
+    const rx = side === -1 ? -4 : 2;
+    add(rx, rx+2, 28, 29, 14, 18, 72, 9);
+    add(rx, rx+2, 29, 33, 14, 18, 297, 9);
+    const ex = side === -1 ? -3 : 2;
+    add(ex, ex+1, 29, 32, 12, 14, 72, 9);
+    add(ex, ex+1, 29, 32, 18, 20, 72, 9);
+  }
+  add(-1.9, 1.9, 28.1, 32.9, 6.6, 9.0, 71, 9, "cone_fwd", "pz");
+
+  return list;
+}
+
+// ============================================================================
+// 2. Pure Zero-CDN WebGL 3D Engine (with Lateral V-Hull Slope Rendering)
+// ============================================================================
+const canvas = document.getElementById("glCanvas");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+
+const VS = `
+attribute vec3 aPos;
+attribute vec3 aNorm;
+attribute vec4 aCol;
+uniform mat4 uMVP;
+uniform mat3 uNMat;
+varying vec4 vCol;
+varying vec3 vN;
+void main() {
+  gl_Position = uMVP * vec4(aPos, 1.0);
+  vN = normalize(uNMat * aNorm);
+  vCol = aCol;
+}`;
+
+const FS = `
+precision mediump float;
+varying vec4 vCol;
+varying vec3 vN;
+void main() {
+  vec3 L1 = normalize(vec3(0.55, 0.80, 0.45));
+  vec3 L2 = normalize(vec3(-0.6, -0.35, -0.6));
+  float d1 = max(dot(vN, L1), 0.0);
+  float d2 = max(dot(vN, L2), 0.0) * 0.35;
+  float amb = 0.36;
+  float lit = min(1.08, amb + d1 * 0.66 + d2);
+  gl_FragColor = vec4(vCol.rgb * lit, vCol.a);
+}`;
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const locPos = gl.getAttribLocation(prog, "aPos");
+const locNorm = gl.getAttribLocation(prog, "aNorm");
+const locCol = gl.getAttribLocation(prog, "aCol");
+const locMVP = gl.getUniformLocation(prog, "uMVP");
+const locNMat = gl.getUniformLocation(prog, "uNMat");
+
+const PRIMS = buildScenePrimitives();
+const CENTER = [0, 125, 500];
+
+function pushTri(pos, norm, col, a, b, c, rgba) {
+  const e1 = [b[0]-a[0], b[1]-a[1], b[2]-a[2]];
+  const e2 = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+  let nx = e1[1]*e2[2] - e1[2]*e2[1];
+  let ny = e1[2]*e2[0] - e1[0]*e2[2];
+  let nz = e1[0]*e2[1] - e1[1]*e2[0];
+  const len = Math.hypot(nx, ny, nz) || 1;
+  nx /= len; ny /= len; nz /= len;
+  for (const p of [a, b, c]) {
+    pos.push(p[0], p[1], p[2]);
+    norm.push(nx, ny, nz);
+    col.push(rgba[0], rgba[1], rgba[2], rgba[3]);
+  }
+}
+function pushQuad(pos, norm, col, a, b, c, d, rgba) {
+  pushTri(pos, norm, col, a, b, c, rgba);
+  pushTri(pos, norm, col, a, c, d, rgba);
+}
+
+function addBoxMesh(pos, norm, col, p, explodeT) {
+  const ev = EXPLODE_VEC[p.step] || [0,0,0];
+  const ox = (ev[0] + (p.exX || 0)) * explodeT;
+  const oy = ev[1] * explodeT;
+  const oz = ev[2] * explodeT;
+  const eps = 0.5;
+  let x0 = p.x0 + ox + eps, x1 = p.x1 + ox - eps;
+  let y0 = p.y0 + oy + eps, y1 = p.y1 + oy - eps;
+  let z0 = p.z0 + oz + eps, z1 = p.z1 + oz - eps;
+  const rgba = C[p.col] || [0.7,0.7,0.7,1];
+
+  if (p.shape === "cone_fwd") {
+    const cx = 0.5*(x0+x1), cy = 0.5*(y0+y1), rx = 0.5*(x1-x0), ry = 0.5*(y1-y0);
+    const tip = [cx, cy, z0], baseCtr = [cx, cy, z1];
+    const segs = 18;
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2, a1 = ((i+1) / segs) * Math.PI * 2;
+      const p0 = [cx + Math.cos(a0)*rx, cy + Math.sin(a0)*ry, z1];
+      const p1 = [cx + Math.cos(a1)*rx, cy + Math.sin(a1)*ry, z1];
+      pushTri(pos, norm, col, tip, p1, p0, rgba);
+      pushTri(pos, norm, col, baseCtr, p0, p1, rgba);
+    }
+    return;
+  }
+
+  const v = [
+    [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+    [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]
+  ];
+  if (p.shape === "slope") {
+    const dy = (y1 - y0) * 0.80;
+    if (p.dir === "pz") { v[2][1] = y1-dy; v[3][1] = y1-dy; }
+    else if (p.dir === "nz") { v[6][1] = y1-dy; v[7][1] = y1-dy; }
+    else if (p.dir === "px") { v[3][1] = y1-dy; v[7][1] = y1-dy; }
+    else if (p.dir === "nx") { v[2][1] = y1-dy; v[6][1] = y1-dy; }
+  } else if (p.shape === "slope_inv") {
+    const dy = (y1 - y0) * 0.82;
+    if (p.dir === "pz") { v[0][1] = y0+dy; v[1][1] = y0+dy; }
+    else if (p.dir === "nz") { v[4][1] = y0+dy; v[5][1] = y0+dy; }
+    else if (p.dir === "px") { v[0][1] = y0+dy; v[4][1] = y0+dy; }
+    else if (p.dir === "nx") { v[1][1] = y0+dy; v[5][1] = y0+dy; }
+  }
+  pushQuad(pos, norm, col, v[0], v[3], v[2], v[1], rgba);
+  pushQuad(pos, norm, col, v[4], v[5], v[6], v[7], rgba);
+  pushQuad(pos, norm, col, v[0], v[4], v[7], v[3], rgba);
+  pushQuad(pos, norm, col, v[1], v[2], v[6], v[5], rgba);
+  pushQuad(pos, norm, col, v[3], v[7], v[6], v[2], rgba);
+  pushQuad(pos, norm, col, v[0], v[1], v[5], v[4], rgba);
+}
+
+function addPropellerMesh(pos, norm, col, angleRad, explodeT) {
+  const ev = EXPLODE_VEC[9];
+  const cx = ev[0] * explodeT;
+  const cy = 30.5 * 8 + ev[1] * explodeT;
+  const cz = 9.5 * 20 + ev[2] * explodeT;
+  const ca = Math.cos(angleRad), sa = Math.sin(angleRad);
+
+  const pushRotBox = (u0, u1, v0, v1, w0, w1, rgba) => {
+    const tf = (u, v, w) => [cx + u*ca - v*sa, cy + u*sa + v*ca, cz + w];
+    const p = [
+      tf(u0,v0,w0), tf(u1,v0,w0), tf(u1,v1,w0), tf(u0,v1,w0),
+      tf(u0,v0,w1), tf(u1,v0,w1), tf(u1,v1,w1), tf(u0,v1,w1)
+    ];
+    pushQuad(pos, norm, col, p[0], p[3], p[2], p[1], rgba);
+    pushQuad(pos, norm, col, p[4], p[5], p[6], p[7], rgba);
+    pushQuad(pos, norm, col, p[0], p[4], p[7], p[3], rgba);
+    pushQuad(pos, norm, col, p[1], p[2], p[6], p[5], rgba);
+    pushQuad(pos, norm, col, p[3], p[7], p[6], p[2], rgba);
+    pushQuad(pos, norm, col, p[0], p[1], p[5], p[4], rgba);
+  };
+  pushRotBox(-80, 80, -10, 10, -4, 4, C[70]);
+  pushRotBox(-120, -80, -8, 8, -3.5, 3.5, C[297]);
+  pushRotBox(80, 120, -8, 8, -3.5, 3.5, C[297]);
+}
+
+const bufPos = gl.createBuffer(), bufNorm = gl.createBuffer(), bufCol = gl.createBuffer();
+const bufPosT = gl.createBuffer(), bufNormT = gl.createBuffer(), bufColT = gl.createBuffer();
+let opaqueCount = 0, transCount = 0;
+
+let currentStep = 9, explodeT = 0, propAngle = 0.49;
+let spinProp = true, autoOrbit = false;
+let yaw = 2.45, pitch = 0.30, dist = 1480;
+
+function rebuildBuffers() {
+  const pos=[], norm=[], col=[], posT=[], normT=[], colT=[];
+  for (const p of PRIMS) {
+    if (p.step > currentStep) continue;
+    if (p.col === 47) addBoxMesh(posT, normT, colT, p, explodeT);
+    else addBoxMesh(pos, norm, col, p, explodeT);
+  }
+  if (currentStep >= 9) addPropellerMesh(pos, norm, col, propAngle, explodeT);
+  opaqueCount = pos.length / 3;
+  transCount = posT.length / 3;
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufPos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufCol); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(col), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufPosT); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(posT), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufNormT); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normT), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufColT); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(colT), gl.DYNAMIC_DRAW);
+}
+
+function mat4Mul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++)
+    for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+  return o;
+}
+function perspective(fov, aspect, near, far) {
+  const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function lookAt(eye, tgt, up) {
+  let zx = eye[0]-tgt[0], zy = eye[1]-tgt[1], zz = eye[2]-tgt[2];
+  let zl = Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+  let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+  let xl = Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+  let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+  return new Float32Array([
+    xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+    -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+    -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+  ]);
+}
+function getBgColor() {
+  const cs = getComputedStyle(document.documentElement);
+  const bg = cs.getPropertyValue("--card").trim();
+  const isLight = document.documentElement.classList.contains("light") || (bg && bg.startsWith("#f"));
+  return isLight ? [0.955, 0.962, 0.975, 1.0] : [0.105, 0.118, 0.145, 1.0];
+}
+function bindAndDraw(bp, bn, bc, count) {
+  if (!count) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, bp); gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(locPos);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bn); gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(locNorm);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bc); gl.vertexAttribPointer(locCol, 4, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(locCol);
+  gl.drawArrays(gl.TRIANGLES, 0, count);
+}
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width * dpr));
+  const h = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+}
+
+function renderFrame() {
+  resizeCanvas();
+  if (spinProp && currentStep >= 9) { propAngle += 0.14; rebuildBuffers(); }
+  if (autoOrbit) yaw += 0.008;
+  const bg = getBgColor();
+  gl.clearColor(bg[0], bg[1], bg[2], 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+
+  const eye = [
+    CENTER[0] + dist * Math.cos(pitch) * Math.sin(yaw),
+    CENTER[1] + dist * Math.sin(pitch),
+    CENTER[2] + dist * Math.cos(pitch) * Math.cos(yaw)
+  ];
+  const mvp = mat4Mul(perspective(Math.PI / 4.2, canvas.width / canvas.height, 20, 6000), lookAt(eye, CENTER, [0, 1, 0]));
+  gl.uniformMatrix4fv(locMVP, false, mvp);
+  gl.uniformMatrix3fv(locNMat, false, new Float32Array([1,0,0, 0,1,0, 0,0,1]));
+
+  gl.disable(gl.BLEND); gl.depthMask(true);
+  bindAndDraw(bufPos, bufNorm, bufCol, opaqueCount);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  bindAndDraw(bufPosT, bufNormT, bufColT, transCount);
+  gl.depthMask(true);
+  requestAnimationFrame(renderFrame);
+}
+
+// ============================================================================
+// 3. Controls & v2 BOM Data
+// ============================================================================
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointerup", () => { dragging = false; });
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lastX) * 0.0085;
+  pitch = Math.max(-1.45, Math.min(1.45, pitch + (e.clientY - lastY) * 0.0085));
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  dist = Math.max(550, Math.min(2800, dist * (1 + Math.sign(e.deltaY) * 0.08)));
+}, { passive: false });
+
+const PRESETS = {
+  hero:  [2.45, 0.30, 1480],
+  hull:  [2.52, -0.34, 1280],
+  side:  [1.5708, 0.02, 1380],
+  front: [3.1416, 0.02, 1360],
+  top:   [0.0, 1.48, 1650]
+};
+document.querySelectorAll(".cam-btn").forEach(btn => {
+  btn.addEventListener("click", () => { const p = PRESETS[btn.dataset.cam]; yaw = p[0]; pitch = p[1]; dist = p[2]; });
+});
+
+const stepSlider = document.getElementById("stepSlider");
+const stepTitle = document.getElementById("stepTitle");
+const stepCount = document.getElementById("stepCount");
+function updateStep(s) {
+  currentStep = s; stepSlider.value = s;
+  stepTitle.textContent = STEPS[s - 1]; stepCount.textContent = `${s}/9`;
+  rebuildBuffers();
+}
+stepSlider.addEventListener("input", e => updateStep(parseInt(e.target.value, 10)));
+
+let playTimer = null;
+const btnPlay = document.getElementById("btnPlay");
+btnPlay.addEventListener("click", () => {
+  if (playTimer) { clearInterval(playTimer); playTimer = null; btnPlay.textContent = "▶ Anima"; return; }
+  btnPlay.textContent = "⏸ Pausa";
+  if (currentStep >= 9) updateStep(1);
+  playTimer = setInterval(() => {
+    if (currentStep < 9) updateStep(currentStep + 1);
+    else { clearInterval(playTimer); playTimer = null; btnPlay.textContent = "▶ Anima"; }
+  }, 950);
+});
+
+const explodeSlider = document.getElementById("explodeSlider");
+const explodeVal = document.getElementById("explodeVal");
+explodeSlider.addEventListener("input", e => {
+  const v = parseInt(e.target.value, 10);
+  explodeT = v / 100; explodeVal.textContent = `${v}%`; rebuildBuffers();
+});
+
+const btnSpin = document.getElementById("btnSpin");
+btnSpin.addEventListener("click", () => { spinProp = !spinProp; btnSpin.textContent = `Elica: ${spinProp ? "ON" : "OFF"}`; });
+const btnAuto = document.getElementById("btnAuto");
+btnAuto.addEventListener("click", () => { autoOrbit = !autoOrbit; btnAuto.textContent = `Ruota: ${autoOrbit ? "ON" : "OFF"}`; });
+
+const tab3d = document.getElementById("tab3d"), tabBom = document.getElementById("tabBom");
+const panel3d = document.getElementById("panel3d"), panelBom = document.getElementById("panelBom");
+tab3d.addEventListener("click", () => {
+  panel3d.classList.remove("hidden"); panelBom.classList.add("hidden");
+  tab3d.classList.add("tab-active"); tab3d.classList.remove("text-[var(--muted-foreground)]");
+  tabBom.classList.remove("tab-active"); tabBom.classList.add("text-[var(--muted-foreground)]");
+});
+tabBom.addEventListener("click", () => {
+  panelBom.classList.remove("hidden"); panel3d.classList.add("hidden");
+  tabBom.classList.add("tab-active"); tabBom.classList.remove("text-[var(--muted-foreground)]");
+  tab3d.classList.remove("tab-active"); tab3d.classList.add("text-[var(--muted-foreground)]");
+});
+
+const COLOR_STATS = [
+  ["Red (Rosso Corsa)", "#C91A09", 551],
+  ["Tan (Carena a V da barca)", "#E4CD9E", 95],
+  ["Light Bluish Gray (Pilone / Longheroni)", "#A0A5A9", 84],
+  ["Green (Tricolore)", "#237841", 50],
+  ["White (Tricolore)", "#F4F4F4", 46],
+  ["Dark Bluish Gray (Motore / Scarichi)", "#6C6E68", 30],
+  ["Reddish Brown (Elica & Pelle)", "#582A12", 14],
+  ["Dark Tan (Chiglia & Pagliolato)", "#958A73", 14],
+  ["Pearl Gold (Radiatori in ottone)", "#AA7F2E", 12],
+  ["Black & Trans-Clear (Strumenti / Parabrezza)", "#1B2A34", 5]
+];
+const colorBars = document.getElementById("colorBars");
+COLOR_STATS.forEach(([name, hex, qty]) => {
+  const pct = Math.round((qty / 901) * 1000) / 10;
+  colorBars.innerHTML += `
+    <div class="space-y-1">
+      <div class="flex justify-between">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block border border-[var(--border)]" style="background:${hex}"></span>${name}</span>
+        <span class="font-mono tabular-nums text-[var(--muted-foreground)]">${qty} (${pct}%)</span>
+      </div>
+      <div class="h-1.5 rounded bg-[var(--background)] overflow-hidden">
+        <div class="h-full rounded" style="width:${Math.max(2, pct)}%;background:${hex === '#F4F4F4' ? '#94a3b8' : hex}"></div>
+      </div>
+    </div>`;
+});
+
+const TOP_LOTS = [
+  ["3022", "Red", "#C91A09", "Plate 2 x 2", 64],
+  ["3021", "Red", "#C91A09", "Plate 2 x 3", 54],
+  ["3460", "Red", "#C91A09", "Plate 1 x 8", 51],
+  ["11477", "Red", "#C91A09", "Slope Curved 2 x 1", 48],
+  ["87079", "Red", "#C91A09", "Tile 2 x 4 with Groove", 47],
+  ["3023", "Red", "#C91A09", "Plate 1 x 2", 34],
+  ["85984", "Red", "#C91A09", "Slope 30 1 x 2 x 2/3 (Fiancate Rastremate)", 34],
+  ["32803", "Tan", "#E4CD9E", "Slope Curved 2 x 2 Inverted (Carena a Barca)", 33],
+  ["3024", "Red", "#C91A09", "Plate 1 x 1", 28],
+  ["3623", "Red", "#C91A09", "Plate 1 x 3", 28],
+  ["15068", "Red", "#C91A09", "Slope Curved 2 x 2 x 2/3", 26],
+  ["3710", "Red", "#C91A09", "Plate 1 x 4", 22],
+  ["3021", "White", "#F4F4F4", "Plate 2 x 3", 19],
+  ["3004", "Light Bluish Gray", "#A0A5A9", "Brick 1 x 2 (Pilone & Montanti)", 16],
+  ["3660", "Tan", "#E4CD9E", "Slope Inverted 45 2 x 2 (Carena a V 45°)", 12],
+  ["3702", "Light Bluish Gray", "#A0A5A9", "Technic Brick 1 x 8 (Longherone Alare)", 10],
+  ["2412b", "Pearl Gold", "#AA7F2E", "Tile 1 x 2 Grille (Radiatori Ottone)", 8],
+  ["3703", "Dark Bluish Gray", "#6C6E68", "Technic Brick 1 x 16 (Cassone Centrale)", 2],
+  ["3943b", "Light Bluish Gray", "#A0A5A9", "Cone 4 x 4 x 2 with Axle Hole (Ogiva)", 1],
+  ["3460", "Reddish Brown", "#582A12", "Plate 1 x 8 (Pale Elica in Legno)", 1],
+  ["3823", "Trans-Clear", "#CFE8F5", "Windscreen 2 x 4 x 2 (Parabrezza)", 1]
+];
+
+const bomBody = document.getElementById("bomBody");
+function renderBom(filter="") {
+  const q = filter.toLowerCase();
+  bomBody.innerHTML = TOP_LOTS.filter(r => !q || r[0].includes(q) || r[1].toLowerCase().includes(q) || r[3].toLowerCase().includes(q))
+    .map(r => `<tr>
+      <td class="py-1.5 pr-3 font-mono">${r[0]}</td>
+      <td class="py-1.5 pr-3"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm border border-[var(--border)]" style="background:${r[2]}"></span>${r[1]}</span></td>
+      <td class="py-1.5 pr-3">${r[3]}</td>
+      <td class="py-1.5 text-right font-mono tabular-nums font-semibold">×${r[4]}</td>
+    </tr>`).join("");
+}
+document.getElementById("bomSearch").addEventListener("input", e => renderBom(e.target.value));
+renderBom();
+
+window.addEventListener("themechange", () => {});
+rebuildBuffers();
+requestAnimationFrame(renderFrame);
+</script>
+</body>
+</html>

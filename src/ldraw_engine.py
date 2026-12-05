@@ -178,6 +178,8 @@ PARTS: Dict[str, PartSpec] = {
                       (-10.0, 10.0, -16.0, 0.0, -40.0, 40.0), (1, 2, 4), shape="slope_curved_double"),
     "24201": PartSpec("24201.dat", "24201", "24201", "Slope Curved 2 x 1 Inverted",
                       (-10.0, 10.0, 0.0, 16.0, -10.0, 30.0), (1, 2, 2), shape="slope_curved_inv"),
+    "32803": PartSpec("32803.dat", "32803", "32803", "Slope Curved 2 x 2 Inverted",
+                      (-20.0, 20.0, 0.0, 16.0, -10.0, 30.0), (2, 2, 2), shape="slope_curved_inv"),
 
     # --- Straight & Inverted Slopes (verified LDraw bboxes! High/Thick end = +Z) ---
     "85984": PartSpec("85984.dat", "85984", "85984", "Slope 30 1 x 2 x 2/3",

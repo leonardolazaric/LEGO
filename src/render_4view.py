@@ -1,0 +1,213 @@
+"""
+Pure-Python 4-View Orthographic & 3/4 Isometric Renderer for LDraw Viewer JSON.
+Renders:
+  - Top-Left     : Side Profile
+  - Top-Right    : Front View (showing V-chine boat hull & dihedral!)
+  - Bottom-Left  : Top Planform
+  - Bottom-Right : 3/4 Isometric Hero View
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import struct
+import sys
+import zlib
+
+
+def hex_rgb(h: str):
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def render_4view(json_path: str, out_png: str):
+    data = json.load(open(json_path))
+    colors = {int(k): hex_rgb(v["hex"]) for k, v in data["colors"].items()}
+    parts = data["parts"]
+
+    xs = [v for p in parts for v in (p[0], p[1])]
+    ys = [v for p in parts for v in (p[2], p[3])]
+    zs = [v for p in parts for v in (p[4], p[5])]
+    cx = 0.5 * (min(xs) + max(xs))
+    cy = 0.5 * (min(ys) + max(ys))
+    cz = 0.5 * (min(zs) + max(zs))
+
+    W, H = 1200, 900
+    img = bytearray([245, 247, 250] * (W * H))
+
+    def draw_view(vx0, vy0, vw, vh, yaw_deg, pitch_deg, scale):
+        cyaw, syaw = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+        cpit, spit = math.cos(math.radians(pitch_deg)), math.sin(math.radians(pitch_deg))
+
+        def proj(x, y, z):
+            x -= cx; y -= cy; z -= cz
+            x1 = x * cyaw - z * syaw
+            z1 = x * syaw + z * cyaw
+            y2 = y * cpit - z1 * spit
+            z2 = y * spit + z1 * cpit
+            return (vx0 + vw * 0.5 + x1 * scale, vy0 + vh * 0.5 - y2 * scale, z2)
+
+        lx, ly, lz = 0.45, 0.72, 0.52
+        tris = []  # (zavg, p0, p1, p2, rgb, is_trans)
+
+        def emit_tri(v0, v1, v2, rgb, is_trans):
+            p0, p1, p2 = proj(*v0), proj(*v1), proj(*v2)
+            ax, ay = p1[0] - p0[0], p1[1] - p0[1]
+            bx, by = p2[0] - p0[0], p2[1] - p0[1]
+            if ax * by - ay * bx >= 0:
+                return
+            e1 = (v1[0] - v0[0], v1[1] - v0[1], v1[2] - v0[2])
+            e2 = (v2[0] - v0[0], v2[1] - v0[1], v2[2] - v0[2])
+            nx = e1[1] * e2[2] - e1[2] * e2[1]
+            ny = e1[2] * e2[0] - e1[0] * e2[2]
+            nz = e1[0] * e2[1] - e1[1] * e2[0]
+            nlen = math.hypot(nx, ny, nz)
+            if nlen < 1e-6:
+                return
+            nx /= nlen; ny /= nlen; nz /= nlen
+            nx1 = nx * cyaw - nz * syaw
+            nz1 = nx * syaw + nz * cyaw
+            ny2 = ny * cpit - nz1 * spit
+            nz2 = ny * spit + nz1 * cpit
+            shade = 0.44 + 0.56 * max(0.0, nx1 * lx + ny2 * ly + nz2 * lz)
+            c = (min(255, int(rgb[0] * shade)), min(255, int(rgb[1] * shade)), min(255, int(rgb[2] * shade)))
+            zavg = (p0[2] + p1[2] + p2[2]) / 3.0
+            tris.append((zavg, p0, p1, p2, c, is_trans))
+
+        def emit_quad(v0, v1, v2, v3, rgb, is_trans):
+            emit_tri(v0, v1, v2, rgb, is_trans)
+            emit_tri(v0, v2, v3, rgb, is_trans)
+
+        for p in parts:
+            x0, x1, y0, y1, z0, z1, col, step, shape, hdir = p[:10]
+            rgb = colors.get(col, (180, 180, 180))
+            is_trans = (col == 47)
+
+            if shape == "cone_fwd":
+                xm, ym = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+                rx, ry = 0.5 * (x1 - x0), 0.5 * (y1 - y0)
+                tip = (xm, ym, z0)
+                base_c = (xm, ym, z1)
+                segs = 16
+                for i in range(segs):
+                    a0 = (i / segs) * math.tau
+                    a1 = ((i + 1) / segs) * math.tau
+                    q0 = (xm + math.cos(a0) * rx, ym + math.sin(a0) * ry, z1)
+                    q1 = (xm + math.cos(a1) * rx, ym + math.sin(a1) * ry, z1)
+                    emit_tri(tip, q1, q0, rgb, False)
+                    emit_tri(base_c, q0, q1, rgb, False)
+                continue
+
+            if len(p) > 10:
+                lb, t, r = p[10]
+                lx0, lx1, ly0, ly1, lz0, lz1 = lb
+                local_v = [
+                    (lx0, ly0, lz0), (lx1, ly0, lz0), (lx1, ly1, lz0), (lx0, ly1, lz0),
+                    (lx0, ly0, lz1), (lx1, ly0, lz1), (lx1, ly1, lz1), (lx0, ly1, lz1),
+                ]
+                v = []
+                for vx, vy, vz in local_v:
+                    wx = r[0] * vx + r[1] * vy + r[2] * vz + t[0]
+                    wy = r[3] * vx + r[4] * vy + r[5] * vz + t[1]
+                    wz = r[6] * vx + r[7] * vy + r[8] * vz + t[2]
+                    v.append((wx, -wy, wz))
+                faces = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 3, 7, 4), (1, 5, 6, 2), (3, 2, 6, 7), (0, 4, 5, 1)]
+                for a, b, c_i, d in faces:
+                    emit_quad(v[a], v[b], v[c_i], v[d], rgb, is_trans)
+                continue
+
+            eps = 0.55
+            if x1 - x0 > 4: x0 += eps; x1 -= eps
+            if y1 - y0 > 3: y0 += eps; y1 -= eps
+            if z1 - z0 > 4: z0 += eps; z1 -= eps
+            v = [
+                (x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+                (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1),
+            ]
+            if shape in ("slope_curved", "slope_45", "slope_cheese", "windscreen"):
+                dy = (y1 - y0) * 0.80
+                if hdir == "pz":
+                    v[2] = (x1, y1 - dy, z0); v[3] = (x0, y1 - dy, z0)
+                elif hdir == "nz":
+                    v[6] = (x1, y1 - dy, z1); v[7] = (x0, y1 - dy, z1)
+                elif hdir == "px":
+                    v[3] = (x0, y1 - dy, z0); v[7] = (x0, y1 - dy, z1)
+                elif hdir == "nx":
+                    v[2] = (x1, y1 - dy, z0); v[6] = (x1, y1 - dy, z1)
+            elif shape in ("slope_inv_45", "slope_inv_33", "slope_curved_inv"):
+                dy = (y1 - y0) * 0.82
+                if hdir == "pz":
+                    v[0] = (x0, y0 + dy, z0); v[1] = (x1, y0 + dy, z0)
+                elif hdir == "nz":
+                    v[4] = (x0, y0 + dy, z1); v[5] = (x1, y0 + dy, z1)
+                elif hdir == "px":
+                    v[0] = (x0, y0 + dy, z0); v[4] = (x0, y0 + dy, z1)
+                elif hdir == "nx":
+                    v[1] = (x1, y0 + dy, z0); v[5] = (x1, y0 + dy, z1)
+
+            faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 4, 7, 3), (1, 2, 6, 5), (3, 7, 6, 2), (0, 1, 5, 4)]
+            for a, b, c_i, d in faces:
+                emit_quad(v[a], v[b], v[c_i], v[d], rgb, is_trans)
+
+        tris.sort(key=lambda q: q[0])
+
+        for _, a, b, c, col_rgb, is_trans in tris:
+            minx = max(vx0, int(min(a[0], b[0], c[0])))
+            maxx = min(vx0 + vw - 1, int(max(a[0], b[0], c[0])))
+            miny = max(vy0, int(min(a[1], b[1], c[1])))
+            maxy = min(vy0 + vh - 1, int(max(a[1], b[1], c[1])))
+            denom = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if abs(denom) < 1e-5:
+                continue
+            invd = 1.0 / denom
+            r, g, bl = col_rgb
+            alpha = 0.45 if is_trans else 1.0
+            for py in range(miny, maxy + 1):
+                row = py * W
+                for px in range(minx, maxx + 1):
+                    w1 = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (py - c[1])) * invd
+                    w2 = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) * invd
+                    w3 = 1.0 - w1 - w2
+                    if w1 >= -1e-4 and w2 >= -1e-4 and w3 >= -1e-4:
+                        off = (row + px) * 3
+                        if alpha < 0.99:
+                            img[off] = int(img[off] * (1 - alpha) + r * alpha)
+                            img[off + 1] = int(img[off + 1] * (1 - alpha) + g * alpha)
+                            img[off + 2] = int(img[off + 2] * (1 - alpha) + bl * alpha)
+                        else:
+                            img[off] = r; img[off + 1] = g; img[off + 2] = bl
+
+    draw_view(0,   0,   600, 450, yaw_deg=90,  pitch_deg=0,   scale=0.45)  # Side Profile
+    draw_view(600, 0,   600, 450, yaw_deg=180, pitch_deg=0,   scale=0.42)  # Front View
+    draw_view(0,   450, 600, 450, yaw_deg=0,   pitch_deg=90,  scale=0.36)  # Top Planform
+    draw_view(600, 450, 600, 450, yaw_deg=142, pitch_deg=24,  scale=0.38)  # 3/4 Isometric
+
+    for x in range(W):
+        off = (450 * W + x) * 3
+        img[off:off + 3] = bytes([200, 205, 212])
+    for y in range(H):
+        off = (y * W + 600) * 3
+        img[off:off + 3] = bytes([200, 205, 212])
+
+    raw = bytearray()
+    stride = W * 3
+    for y in range(H):
+        raw.append(0)
+        raw.extend(img[y * stride:(y + 1) * stride])
+
+    def chunk(tag, payload):
+        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", zlib.crc32(tag + payload) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0)
+    idat = zlib.compress(bytes(raw), 6)
+    with open(out_png, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b""))
+    print("Rendered 4-view PNG:", out_png)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        print("Usage: python3 render_4view.py <viewer_data.json> <out.png>")
+        sys.exit(1)
+    render_4view(sys.argv[1], sys.argv[2])
