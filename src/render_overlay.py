@@ -232,33 +232,44 @@ def composite_blueprint_aligned(panel_img: Image.Image, lego_bbox, bp_img: Image
     return out
 
 
-def render_overlay_sheet(json_path: str, ref_jpg: str, out_png: str):
+def render_overlay_sheet(json_path: str, ref_jpg: str, out_png: str, version_label: str = "LEGO"):
     data = json.load(open(json_path))
     colors = {int(k): hex_rgb(v["hex"]) for k, v in data["colors"].items()}
     parts = data["parts"]
+    total_parts = data.get("total_parts", len(parts))
 
     xs = [v for p in parts for v in (p[0], p[1])]
     ys = [v for p in parts for v in (p[2], p[3])]
     zs = [v for p in parts for v in (p[4], p[5])]
     center = (0.5 * (min(xs) + max(xs)), 0.5 * (min(ys) + max(ys)), 0.5 * (min(zs) + max(zs)))
+    span_ldu = max(xs) - min(xs)
+    len_ldu = max(zs) - min(zs)
+    span_cm = span_ldu * 0.04
+    len_cm = len_ldu * 0.04
+
+    # Auto-scale orthographic panels to fit any model scale (1:20 or 1:13.5!) cleanly with margin!
+    PW, PH = 800, 600
+    s_side = (PW * 0.78) / max(len_ldu, 1.0)
+    s_front = (PW * 0.84) / max(span_ldu, 1.0)
+    s_top = min((PW * 0.80) / max(span_ldu, 1.0), (PH * 0.80) / max(len_ldu, 1.0))
+    s_iso = (PW * 0.78) / max(span_ldu, len_ldu, 1.0)
 
     bps = extract_clean_blueprints(ref_jpg)
 
-    PW, PH = 800, 600
     # 1) Side View (yaw = -90° so Nose -Z points LEFT, matching reference drawing 1:1!)
-    side_img, side_box = render_lego_panel(parts, colors, PW, PH, yaw_deg=-90, pitch_deg=0, scale=0.58, center=center, opacity_fade=0.80)
+    side_img, side_box = render_lego_panel(parts, colors, PW, PH, yaw_deg=-90, pitch_deg=0, scale=s_side, center=center, opacity_fade=0.80)
     side_ov = composite_blueprint_aligned(side_img, side_box, bps["side"], "side")
 
     # 2) Front View (yaw = 180° looking straight at nose/propeller)
-    front_img, front_box = render_lego_panel(parts, colors, PW, PH, yaw_deg=180, pitch_deg=0, scale=0.56, center=center, opacity_fade=0.80)
+    front_img, front_box = render_lego_panel(parts, colors, PW, PH, yaw_deg=180, pitch_deg=0, scale=s_front, center=center, opacity_fade=0.80)
     front_ov = composite_blueprint_aligned(front_img, front_box, bps["front"], "front")
 
     # 3) Top Planform (pitch = 90°, nose pointing UP)
-    top_img, top_box = render_lego_panel(parts, colors, PW, PH, yaw_deg=0, pitch_deg=90, scale=0.46, center=center, opacity_fade=0.80)
+    top_img, top_box = render_lego_panel(parts, colors, PW, PH, yaw_deg=0, pitch_deg=90, scale=s_top, center=center, opacity_fade=0.80)
     top_ov = composite_blueprint_aligned(top_img, top_box, bps["top"], "top")
 
-    # 4) 3/4 Isometric Hero (full saturation, no 2D drawing exists for 3/4)
-    iso_img, _ = render_lego_panel(parts, colors, PW, PH, yaw_deg=142, pitch_deg=22, scale=0.52, center=center, opacity_fade=1.0)
+    # 4) 3/4 Isometric Hero (full saturation)
+    iso_img, _ = render_lego_panel(parts, colors, PW, PH, yaw_deg=142, pitch_deg=22, scale=s_iso, center=center, opacity_fade=1.0)
 
     # Assemble 1600 x 1200 comparison sheet
     sheet = Image.new("RGB", (PW * 2, PH * 2), (247, 249, 252))
@@ -268,28 +279,26 @@ def render_overlay_sheet(json_path: str, ref_jpg: str, out_png: str):
     sheet.paste(iso_img.convert("RGB"),  (PW, PH))
 
     draw = ImageDraw.Draw(sheet)
-    # Crisp grid dividers
     draw.line([(0, PH), (PW * 2, PH)], fill=(195, 202, 212), width=2)
     draw.line([(PW, 0), (PW, PH * 2)], fill=(195, 202, 212), width=2)
 
     try:
-        font_title = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 18)
+        font_title = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 17)
         font_sub = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
     except Exception:
         font_title = ImageFont.load_default()
         font_sub = ImageFont.load_default()
 
     labels = [
-        (20, 16,      "1. PROFILO LATERALE — Sovrapposizione Disegno Originale vs LEGO v2"),
-        (PW + 20, 16, "2. VISTA FRONTALE — Carena a V & Diedro Alare (Disegno vs LEGO v2)"),
-        (20, PH + 16, "3. VISTA DALL'ALTO — Pianta Alare & Coda Ellittica (Disegno vs LEGO v2)"),
-        (PW + 20, PH + 16, "4. VISTA 3/4 ISOMETRICA — Modello LEGO v2 (Scala 1:20 · 901 pezzi)"),
+        (20, 16,           f"1. PROFILO LATERALE — Disegno Originale vs {version_label}"),
+        (PW + 20, 16,      f"2. VISTA FRONTALE — Carena a V & Diedro ({version_label})"),
+        (20, PH + 16,      f"3. VISTA DALL'ALTO — Pianta Alare & Coda ({version_label})"),
+        (PW + 20, PH + 16, f"4. VISTA 3/4 — {version_label} ({span_cm:.0f} x {len_cm:.0f} cm · {total_parts} pezzi)"),
     ]
     for lx, ly, text in labels:
         draw.text((lx, ly), text, fill=(24, 34, 52), font=font_title)
 
-    # Legend badge at bottom-right
-    legend = "Linee blu scuro: Macchi M.33 3-view originale  |  Modello colorato: LEGO v2 (Porco Rosso)"
+    legend = f"Linee blu scuro: Macchi M.33 3-view originale  |  Modello colorato: {version_label} (Porco Rosso)"
     draw.rectangle([(PW + 18, PH * 2 - 42), (PW * 2 - 18, PH * 2 - 14)], fill=(255, 255, 255), outline=(195, 202, 212))
     draw.text((PW + 30, PH * 2 - 36), legend, fill=(10, 38, 120), font=font_sub)
 
@@ -300,7 +309,8 @@ def render_overlay_sheet(json_path: str, ref_jpg: str, out_png: str):
 
 if __name__ == "__main__":
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    json_in = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "versions", "v2", "macchi_m33_viewer_data.json")
+    json_in = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "versions", "v3", "macchi_m33_viewer_data.json")
     ref_in = sys.argv[2] if len(sys.argv) > 2 else os.path.join(root, "reference", "Macchi_M.33_3-view.jpg")
-    out_p = sys.argv[3] if len(sys.argv) > 3 else os.path.join(root, "versions", "v2", "macchi_m33_overlay_4view.png")
-    render_overlay_sheet(json_in, ref_in, out_p)
+    out_p = sys.argv[3] if len(sys.argv) > 3 else os.path.join(root, "versions", "v3", "macchi_m33_overlay_4view.png")
+    vlabel = sys.argv[4] if len(sys.argv) > 4 else "LEGO v3"
+    render_overlay_sheet(json_in, ref_in, out_p, version_label=vlabel)
