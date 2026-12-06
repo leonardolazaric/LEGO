@@ -834,35 +834,49 @@ def export_interactive_html_data(model: LDrawModel) -> dict:
 # 1:1 Blueprint Overlay Compositor against oz4280 Sheet 1 Hull Drawings
 # ============================================================================
 
-def render_fuselage_blueprint_overlay(json_closed_path: str, sheet1_path: str, out_png: str):
+def render_fuselage_blueprint_overlay(
+    json_path: str,
+    sheet1_path: str,
+    out_png: str,
+    ref_json_path: Optional[str] = None,
+    ink_tint: Tuple[int, int, int] = (8, 35, 130),
+    side_title: Optional[str] = None,
+    top_title: Optional[str] = None,
+    opacity_fade: float = 0.78,
+):
     """
     Composite our isolated LEGO Macchi M.33 hull (Side & Top Planform, without cradle)
     directly behind the clean ink lines extracted from Sheet 1 of Macchi_M33_40in_oz4280.pdf!
     """
-    data = json.load(open(json_closed_path))
+    data = json.load(open(json_path))
     colors = {int(k): tuple(int(v["hex"].lstrip("#")[i:i+2], 16) for i in (0, 2, 4)) for k, v in data["colors"].items()}
     parts = data["parts"]
+    ref_parts = json.load(open(ref_json_path))["parts"] if ref_json_path else parts
 
-    xs = [v for p in parts for v in (p[0], p[1])]
-    ys = [v for p in parts for v in (p[2], p[3])]
-    zs = [v for p in parts for v in (p[4], p[5])]
+    xs = [v for p in ref_parts for v in (p[0], p[1])]
+    ys = [v for p in ref_parts for v in (p[2], p[3])]
+    zs = [v for p in ref_parts for v in (p[4], p[5])]
     ctr = (0.5 * (min(xs) + max(xs)), 0.5 * (min(ys) + max(ys)), 0.5 * (min(zs) + max(zs)))
 
     # 1) Render LEGO Side Profile (nose left -> yaw=-90 deg!) and Top Planform (nose left -> roll/rot)
     # Using yaw_deg = -90 renders Nose (low Z) at LEFT (-X screen) and Stern (high Z) at RIGHT (+X screen)!
     W, H = 1400, 900
     s_side = (W * 0.86) / (max(zs) - min(zs))
-    side_img, side_box = render_lego_panel(parts, colors, W, H // 2, yaw_deg=-90, pitch_deg=0, scale=s_side, center=ctr, opacity_fade=0.78)
-    # For Top view with Nose at LEFT and Stern at RIGHT matching Sheet 1 Planform, rotate +90 around pitch=90 then -90 yaw:
-    # Actually let's check render_lego_panel: x1 = x*cos(yaw) - z*sin(yaw); at yaw=-90, x1 = +z, so +Z goes RIGHT!
-    # At yaw=-90, pitch=90: y2 = -z1 = -(-x) = +x -> Nose (-Z) LEFT, Stern (+Z) RIGHT, Starboard (+X) UP!
-    top_img, top_box = render_lego_panel(parts, colors, W, H // 2, yaw_deg=-90, pitch_deg=90, scale=s_side, center=ctr, opacity_fade=0.78)
+    side_img, side_box = render_lego_panel(parts, colors, W, H // 2, yaw_deg=-90, pitch_deg=0, scale=s_side, center=ctr, opacity_fade=opacity_fade)
+    # At yaw=-90, pitch=90: Nose (-Z) LEFT, Stern (+Z) RIGHT, Starboard (+X) UP!
+    top_img, top_box = render_lego_panel(parts, colors, W, H // 2, yaw_deg=-90, pitch_deg=90, scale=s_side, center=ctr, opacity_fade=opacity_fade)
 
-    # 2) Extract Navy ink line-art from sheet1_hull_views.png (2400 x 1203)
+    if ref_json_path:
+        _, align_side_box = render_lego_panel(ref_parts, colors, W, H // 2, yaw_deg=-90, pitch_deg=0, scale=s_side, center=ctr, opacity_fade=opacity_fade)
+        _, align_top_box = render_lego_panel(ref_parts, colors, W, H // 2, yaw_deg=-90, pitch_deg=90, scale=s_side, center=ctr, opacity_fade=opacity_fade)
+    else:
+        align_side_box, align_top_box = side_box, top_box
+
+    # 2) Extract ink line-art from sheet1_hull_views.png (2400 x 1203)
     src = Image.open(sheet1_path).convert("L")
     px = src.load()
 
-    def extract_hull_ink(x0, y0, x1, y1, tint=(8, 35, 130)):
+    def extract_hull_ink(x0, y0, x1, y1, tint=ink_tint):
         sub = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
         sp = sub.load()
         for yy in range(y0, y1):
@@ -874,25 +888,24 @@ def render_fuselage_blueprint_overlay(json_closed_path: str, sheet1_path: str, o
         return sub
 
     # Side Hull ink bbox from grid_sheet1_hull_views.png: nose x=70 -> stern x=2130, y=104 (K turtledeck peak) -> y=401 (H_pre keel)
-    bp_side = extract_hull_ink(68, 102, 2132, 404)
+    bp_side = extract_hull_ink(68, 102, 2132, 404, tint=ink_tint)
     # Top Planform ink bbox: nose x=70 -> stern x=2130, centerline y=822 (flanks y=690..954)
-    bp_top  = extract_hull_ink(68, 690, 2132, 954)
+    bp_top  = extract_hull_ink(68, 690, 2132, 954, tint=ink_tint)
 
     # Resize each blueprint uniformly to match the exact LEGO hull length (lego_w = maxx - minx)
     # aligning horizontally center-to-center and vertically by datum / centerline!
-    lego_side_w = side_box[2] - side_box[0]
-    lego_side_h = side_box[3] - side_box[1]
+    lego_side_w = align_side_box[2] - align_side_box[0]
     sc_bp_side = lego_side_w / bp_side.size[0]
     bp_side_r = bp_side.resize((round(lego_side_w), round(bp_side.size[1] * sc_bp_side)), Image.Resampling.LANCZOS)
-    sx_off = round(side_box[0])
-    sy_off = round(side_box[3] - bp_side_r.size[1])  # align keel bottom (H_pre bottom = pixel 404) cleanly!
+    sx_off = round(align_side_box[0])
+    sy_off = round(align_side_box[3] - bp_side_r.size[1])  # align keel bottom (H_pre bottom = pixel 404) cleanly!
     side_img.alpha_composite(bp_side_r, (sx_off, sy_off))
 
-    lego_top_w = top_box[2] - top_box[0]
+    lego_top_w = align_top_box[2] - align_top_box[0]
     sc_bp_top = lego_top_w / bp_top.size[0]
     bp_top_r = bp_top.resize((round(lego_top_w), round(bp_top.size[1] * sc_bp_top)), Image.Resampling.LANCZOS)
-    tx_off = round(top_box[0])
-    ty_off = round(0.5 * (top_box[1] + top_box[3]) - bp_top_r.size[1] * 0.5)
+    tx_off = round(align_top_box[0])
+    ty_off = round(0.5 * (align_top_box[1] + align_top_box[3]) - bp_top_r.size[1] * 0.5)
     top_img.alpha_composite(bp_top_r, (tx_off, ty_off))
 
     canvas = Image.new("RGB", (W, H), (247, 249, 252))
@@ -900,8 +913,8 @@ def render_fuselage_blueprint_overlay(json_closed_path: str, sheet1_path: str, o
     canvas.paste(top_img.convert("RGB"), (0, H // 2))
     dr = ImageDraw.Draw(canvas)
     dr.line([(0, H // 2), (W, H // 2)], fill=(195, 202, 212), width=2)
-    dr.text((18, 12), "SIDE PROFILE OVERLAY: oz4280 Sheet 1 Blueprint (Navy Ink) vs v5 LEGO Fuselage (L = 112 studs = 89.6 cm)", fill=(25, 35, 55))
-    dr.text((18, H // 2 + 12), "TOP PLANFORM OVERLAY: oz4280 Sheet 1 vs v5 LEGO Fuselage (Max Beam = 14 studs = 11.2 cm)", fill=(25, 35, 55))
+    dr.text((18, 12), side_title or "SIDE PROFILE OVERLAY: oz4280 Sheet 1 Blueprint (Navy Ink) vs v5 LEGO Fuselage (L = 112 studs = 89.6 cm)", fill=(25, 35, 55))
+    dr.text((18, H // 2 + 12), top_title or "TOP PLANFORM OVERLAY: oz4280 Sheet 1 vs v5 LEGO Fuselage (Max Beam = 14 studs = 11.2 cm)", fill=(25, 35, 55))
     canvas.save(out_png)
     print(f"Saved blueprint overlay: {out_png}")
 
@@ -967,12 +980,14 @@ def main():
     json_path = os.path.join(out_dir, "macchi_m33_v5_fuselage_lab_viewer_data.json")
 
     scratch_dir = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0a6a1838-6e7f-4bbe-bb29-140e05926aed/scratch"
-    closed_json  = os.path.join(scratch_dir, "v5_fuselage_closed.json")
-    cutaway_json = os.path.join(scratch_dir, "v5_fuselage_cutaway.json")
+    closed_json   = os.path.join(scratch_dir, "v5_fuselage_closed.json")
+    cutaway_json  = os.path.join(scratch_dir, "v5_fuselage_cutaway.json")
+    skeleton_json = os.path.join(scratch_dir, "v5_fuselage_skeleton.json")
 
-    png_closed  = os.path.join(out_dir, "macchi_m33_v5_fuselage_closed_4view.png")
-    png_cutaway = os.path.join(out_dir, "macchi_m33_v5_fuselage_cutaway_4view.png")
-    png_overlay = os.path.join(out_dir, "macchi_m33_v5_fuselage_blueprint_overlay.png")
+    png_closed       = os.path.join(out_dir, "macchi_m33_v5_fuselage_closed_4view.png")
+    png_cutaway      = os.path.join(out_dir, "macchi_m33_v5_fuselage_cutaway_4view.png")
+    png_overlay      = os.path.join(out_dir, "macchi_m33_v5_fuselage_blueprint_overlay.png")
+    png_skel_overlay = os.path.join(out_dir, "macchi_m33_v5_fuselage_skeleton_blueprint_overlay.png")
 
     model.export_ldraw(ldr_path)
     sub_counts = export_fuselage_mpd(model, mpd_path)
@@ -987,6 +1002,14 @@ def main():
         json.dump(export_filtered_viewer_json(model, {"sub_culla_studio.ldr"}), f)
     with open(cutaway_json, "w") as f:
         json.dump(export_filtered_viewer_json(model, {"sub_culla_studio.ldr", "sub_fiancata_sx.ldr", "sub_ponte_prua.ldr", "sub_ponte_poppa.ldr"}), f)
+    skeleton_vdata = dict(full_vdata)
+    skeleton_vdata["parts"] = [
+        full_vdata["parts"][i]
+        for i, pp in enumerate(model.parts)
+        if pp.section in {"Longerons & Keel", "15 Hollow Formers A-P"}
+    ]
+    with open(skeleton_json, "w") as f:
+        json.dump(skeleton_vdata, f)
 
     render_4view(closed_json, png_closed)
     render_4view(cutaway_json, png_cutaway)
@@ -994,6 +1017,16 @@ def main():
     sheet1_png = os.path.join(scratch_dir, "m33_pages", "sheet1_hull_views.png")
     if os.path.exists(sheet1_png):
         render_fuselage_blueprint_overlay(closed_json, sheet1_png, png_overlay)
+        render_fuselage_blueprint_overlay(
+            skeleton_json,
+            sheet1_png,
+            png_skel_overlay,
+            ref_json_path=closed_json,
+            ink_tint=(210, 22, 28),
+            side_title="SIDE PROFILE OVERLAY (SOLO SCHELETRO): oz4280 Sheet 1 (Red Ink) vs 15 Centine A-P + Longheroni (557 pz)",
+            top_title="TOP PLANFORM OVERLAY (SOLO SCHELETRO): oz4280 Sheet 1 vs Chiglia, Longheroni & 15 Ordinate A-P",
+            opacity_fade=0.80,
+        )
 
     html_json = os.path.join(scratch_dir, "v5_fuselage_interactive.json")
     with open(html_json, "w") as f:

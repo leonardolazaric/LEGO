@@ -47,5 +47,6 @@ L'obiettivo è seguire la **vera carpenteria aeronautico-navale a centine e long
 - **Tavole 4 viste & Sovrapposizione Blueprint `oz4280` 1:1**:
   - [`macchi_m33_v5_fuselage_closed_4view.png`](macchi_m33_v5_fuselage_closed_4view.png) (scafo chiuso)
   - [`macchi_m33_v5_fuselage_cutaway_4view.png`](macchi_m33_v5_fuselage_cutaway_4view.png) (spaccato museo)
-  - [`macchi_m33_v5_fuselage_blueprint_overlay.png`](macchi_m33_v5_fuselage_blueprint_overlay.png) (profilo + pianta 1:1 sopra Tavola 1 `oz4280`)
+  - [`macchi_m33_v5_fuselage_blueprint_overlay.png`](macchi_m33_v5_fuselage_blueprint_overlay.png) (scafo chiuso 1:1 sopra Tavola 1 `oz4280`)
+  - [`macchi_m33_v5_fuselage_skeleton_blueprint_overlay.png`](macchi_m33_v5_fuselage_skeleton_blueprint_overlay.png) (solo scheletro 15 centine `A–P` + longheroni, 557 pz, sopra Tavola 1 `oz4280`)
 - **Export parti**: [`macchi_m33_v5_fuselage_lab.ldr`](macchi_m33_v5_fuselage_lab.ldr) · [`macchi_m33_v5_fuselage_lab_bricklink.xml`](macchi_m33_v5_fuselage_lab_bricklink.xml) · [`macchi_m33_v5_fuselage_lab_bom.csv`](macchi_m33_v5_fuselage_lab_bom.csv)
