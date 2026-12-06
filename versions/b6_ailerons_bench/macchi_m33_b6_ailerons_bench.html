@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Macchi M.33 B6 — Simulatore 3D Meccanismo Cloche → Alettoni</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    canvas { touch-action: none; display: block; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto p-3 sm:p-5 space-y-4">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-mono font-bold rounded bg-[var(--primary)] text-[var(--primary-foreground)]">B6 LAB</span>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">Banco Prova Meccanismo: Cloche → Alettoni Differenziali</h1>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Sezione spaccata Scala v4 (1:13,5) · 52 × 24 cm · 880 pezzi reali (87 lotti) · Trasmissione a 3 ingranaggi conici 12T (32270)
+        </p>
+      </div>
+      <div class="flex items-center gap-1.5 text-xs">
+        <button id="btnXray" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium">Vista: Spaccato (Cutaway)</button>
+        <button id="btnAutoTest" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">▶ Test Automatico</button>
+      </div>
+    </div>
+
+    <!-- 3D WebGL Viewport -->
+    <div class="relative rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+      <canvas id="glCanvas" class="w-full" style="height: 460px;"></canvas>
+
+      <!-- Camera Presets -->
+      <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+        <button data-cam="hero" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">3/4 Spaccato</button>
+        <button data-cam="gears" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Zoom Ingranaggi 90°</button>
+        <button data-cam="cockpit" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Abitacolo &amp; Cloche</button>
+        <button data-cam="rear" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Retro (Alettoni)</button>
+        <button data-cam="top" class="cam-btn px-2.5 py-1 text-xs rounded-md bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)]">Dall'alto</button>
+      </div>
+
+      <!-- Live Telemetry Badge -->
+      <div class="absolute bottom-3 left-3 flex flex-wrap gap-2 text-xs bg-[var(--card)]/92 border border-[var(--border)] rounded-lg px-3 py-1.5 backdrop-blur">
+        <span>Cloche: <strong id="telStick" class="font-mono tabular-nums">0°</strong></span>
+        <span class="text-[var(--border)]">|</span>
+        <span>Alettone SX: <strong id="telLeft" class="font-mono tabular-nums">0°</strong></span>
+        <span class="text-[var(--border)]">|</span>
+        <span>Alettone DX: <strong id="telRight" class="font-mono tabular-nums">0°</strong></span>
+        <span class="text-[var(--border)]">|</span>
+        <span id="telManoeuvre" class="font-semibold text-[var(--primary)]">Volo Livellato</span>
+      </div>
+
+      <div class="absolute bottom-3 right-3 text-xs text-[var(--muted-foreground)] bg-[var(--card)]/80 px-2 py-0.5 rounded pointer-events-none hidden sm:block">
+        Trascina per ruotare · Rotella per zoom
+      </div>
+    </div>
+
+    <!-- Interactive Control Panel -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <!-- Live Control Stick Slider -->
+      <div class="md:col-span-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold">🕹️ Muovi la Cloche (Barra di Comando nell'Abitacolo)</span>
+          <button id="btnCenter" class="px-2 py-0.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">Centra 0°</button>
+        </div>
+        <input id="stickSlider" type="range" min="-28" max="28" value="0" step="1" class="w-full accent-[var(--primary)]" />
+        <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+          <span>← -28° Virata SINISTRA (SX ↑ / DX ↓)</span>
+          <span>0° Neutro</span>
+          <span>+28° Virata DESTRA (SX ↓ / DX ↑) →</span>
+        </div>
+      </div>
+
+      <!-- Build Steps Slider -->
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold">Step Montaggio</span>
+          <span id="stepLabel" class="font-mono tabular-nums text-[var(--muted-foreground)]">6/6</span>
+        </div>
+        <input id="stepSlider" type="range" min="1" max="6" value="6" class="w-full accent-[var(--primary)]" />
+        <div id="stepDesc" class="text-xs text-[var(--muted-foreground)] truncate">6. Alettoni differenziali mobili (SX &amp; DX)</div>
+      </div>
+    </div>
+
+    <!-- Mechanical Chain Explanation -->
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-1">
+        <div class="font-semibold">1. Cloche → Albero Z</div>
+        <p class="text-[var(--muted-foreground)]">La barra (`3706`) è fissata con connettore `6536` a un asse longitudinale `3708` sotto il pavimento, con finecorsa a ±25°.</p>
+      </div>
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-1">
+        <div class="font-semibold">2. Rinvio Differenziale 90°</div>
+        <p class="text-[var(--muted-foreground)]">3 ingranaggi conici `32270` (12 denti) in gabbia Technic: l'ingranaggio centrale fa girare gli alberi SX e DX in <strong>sensi opposti</strong> (1:1).</p>
+      </div>
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-1">
+        <div class="font-semibold">3. Longheroni Separati</div>
+        <p class="text-[var(--muted-foreground)]">Il carico alare è portato dal longherone anteriore <em>Double-Decker</em> (6 plate); gli alberi alettoni corrono liberi su cuscinetti posteriori (`3701`).</p>
+      </div>
+      <div class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-1">
+        <div class="font-semibold text-[var(--success)]">4. Integrabile in v4!</div>
+        <p class="text-[var(--muted-foreground)]">Usa la <strong>stessa sezione a 12 stud</strong> della `v4`: tutti i fori Technic cadono esattamente su `X=0`, pronto per un futuro aereo completo `v5`.</p>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+const C = {
+  4:   [0.788, 0.102, 0.035, 1.0],
+  19:  [0.894, 0.804, 0.620, 1.0],
+  28:  [0.584, 0.541, 0.451, 1.0],
+  70:  [0.345, 0.165, 0.071, 1.0],
+  2:   [0.137, 0.471, 0.255, 1.0],
+  15:  [0.955, 0.955, 0.955, 1.0],
+  71:  [0.627, 0.647, 0.663, 1.0],
+  72:  [0.424, 0.431, 0.408, 1.0],
+  0:   [0.115, 0.145, 0.180, 1.0],
+  14:  [0.950, 0.800, 0.140, 1.0],
+};
+
+const STEP_NAMES = [
+  "1. Carena a V da barca (12 stud, sezione v4) e culla",
+  "2. Scatola ingranaggi differenziali a 90° (3x 32270)",
+  "3. Cloche nell'abitacolo con finecorsa meccanico",
+  "4. Longherone anteriore Double-Decker & alberi alari",
+  "5. Rivestimento alare 'Cutaway' (DX chiuso, SX aperto)",
+  "6. Alettoni differenziali mobili (SX & DX)"
+];
+
+const canvas = document.getElementById("glCanvas");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+
+const VS = `
+attribute vec3 aPos; attribute vec3 aNorm; attribute vec4 aCol;
+uniform mat4 uMVP;
+varying vec4 vCol; varying vec3 vN;
+void main() { gl_Position = uMVP * vec4(aPos, 1.0); vN = normalize(aNorm); vCol = aCol; }`;
+const FS = `
+precision mediump float;
+varying vec4 vCol; varying vec3 vN;
+void main() {
+  vec3 L1 = normalize(vec3(0.55, 0.82, 0.42));
+  vec3 L2 = normalize(vec3(-0.6, -0.3, -0.6));
+  float lit = min(1.08, 0.36 + max(dot(vN, L1), 0.0)*0.65 + max(dot(vN, L2), 0.0)*0.30);
+  gl_FragColor = vec4(vCol.rgb * lit, vCol.a);
+}`;
+
+function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const locPos = gl.getAttribLocation(prog, "aPos");
+const locNorm = gl.getAttribLocation(prog, "aNorm");
+const locCol = gl.getAttribLocation(prog, "aCol");
+const locMVP = gl.getUniformLocation(prog, "uMVP");
+
+const bufPos = gl.createBuffer(), bufNorm = gl.createBuffer(), bufCol = gl.createBuffer();
+let vertCount = 0;
+
+// World coordinate system: X = studs*20, Y_up = plates*8, Z = studs*20
+// Shaft intersection: X = 0, Y_up = 13.75*8 = 110, Z = 32*20 = 640
+const YH = 110.0, CZ = 640.0;
+const CENTER = [0, 115, 630];
+
+function pushTri(pos, norm, col, a, b, c, rgba) {
+  const e1 = [b[0]-a[0], b[1]-a[1], b[2]-a[2]];
+  const e2 = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+  let nx = e1[1]*e2[2]-e1[2]*e2[1], ny = e1[2]*e2[0]-e1[0]*e2[2], nz = e1[0]*e2[1]-e1[1]*e2[0];
+  const l = Math.hypot(nx,ny,nz)||1; nx/=l; ny/=l; nz/=l;
+  for (const p of [a,b,c]) { pos.push(p[0],p[1],p[2]); norm.push(nx,ny,nz); col.push(rgba[0],rgba[1],rgba[2],rgba[3]); }
+}
+function pushQuad(pos, norm, col, a, b, c, d, rgba) {
+  pushTri(pos, norm, col, a, b, c, rgba);
+  pushTri(pos, norm, col, a, c, d, rgba);
+}
+
+// Generic box helper with optional custom 3D pivot rotation around X or Z axis!
+function emitBox(pos, norm, col, x0, x1, y0, y1, z0, z1, cid, slope=null, dir="pz", rotAxis=null, pivot=null, angle=0) {
+  const eps = 0.45;
+  if (x1-x0>4) { x0+=eps; x1-=eps; } if (y1-y0>3) { y0+=eps; y1-=eps; } if (z1-z0>4) { z0+=eps; z1-=eps; }
+  let v = [
+    [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+    [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]
+  ];
+  if (slope === "slope") {
+    const dy = (y1-y0)*0.80;
+    if (dir==="pz") { v[2][1]=y1-dy; v[3][1]=y1-dy; }
+    else if (dir==="px") { v[3][1]=y1-dy; v[7][1]=y1-dy; }
+    else if (dir==="nx") { v[2][1]=y1-dy; v[6][1]=y1-dy; }
+  } else if (slope === "slope_inv") {
+    const dy = (y1-y0)*0.82;
+    if (dir==="px") { v[0][1]=y0+dy; v[4][1]=y0+dy; }
+    else if (dir==="nx") { v[1][1]=y0+dy; v[5][1]=y0+dy; }
+  }
+  if (rotAxis && pivot && Math.abs(angle) > 1e-6) {
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    const [px, py, pz] = pivot;
+    v = v.map(([x,y,z]) => {
+      const dx = x-px, dy = y-py, dz = z-pz;
+      if (rotAxis === "z") return [px + dx*ca - dy*sa, py + dx*sa + dy*ca, z];
+      if (rotAxis === "x") return [x, py + dy*ca - dz*sa, pz + dy*sa + dz*ca];
+      return [x,y,z];
+    });
+  }
+  const rgba = C[cid] || [0.7,0.7,0.7,1];
+  pushQuad(pos,norm,col, v[0],v[3],v[2],v[1], rgba);
+  pushQuad(pos,norm,col, v[4],v[5],v[6],v[7], rgba);
+  pushQuad(pos,norm,col, v[0],v[4],v[7],v[3], rgba);
+  pushQuad(pos,norm,col, v[1],v[2],v[6],v[5], rgba);
+  pushQuad(pos,norm,col, v[3],v[7],v[6],v[2], rgba);
+  pushQuad(pos,norm,col, v[0],v[1],v[5],v[4], rgba);
+}
+
+// 12-Tooth Bevel Gear mesh helper (clearly shows teeth meshing & rotating!)
+function emitBevelGear(pos, norm, col, cx, cy, cz, axis, angleRad, cid) {
+  const rgba = C[cid], rgbaDark = [rgba[0]*0.75, rgba[1]*0.75, rgba[2]*0.75, 1.0];
+  const teeth = 12, rOut = 15.5, rIn = 11.2, h = 6.5;
+  const toWorld = (u, v, w) => {
+    const cu = Math.cos(angleRad), su = Math.sin(angleRad);
+    const ru = u*cu - v*su, rv = u*su + v*cu;
+    if (axis === "z") return [cx + ru, cy + rv, cz + w];
+    return [cx + w, cy + rv, cz + ru];
+  };
+  for (let i = 0; i < teeth; i++) {
+    const a0 = (i / teeth) * Math.PI * 2;
+    const a1 = ((i + 0.48) / teeth) * Math.PI * 2;
+    const a2 = ((i + 0.52) / teeth) * Math.PI * 2;
+    const a3 = ((i + 1.0) / teeth) * Math.PI * 2;
+    // Hub segment + raised tooth
+    const p0f = toWorld(Math.cos(a0)*rIn, Math.sin(a0)*rIn, -h);
+    const p1f = toWorld(Math.cos(a0)*rOut, Math.sin(a0)*rOut, -h*0.55);
+    const p2f = toWorld(Math.cos(a1)*rOut, Math.sin(a1)*rOut, -h*0.55);
+    const p3f = toWorld(Math.cos(a1)*rIn, Math.sin(a1)*rIn, -h);
+    const p0b = toWorld(Math.cos(a0)*rIn, Math.sin(a0)*rIn,  h);
+    const p1b = toWorld(Math.cos(a0)*rOut, Math.sin(a0)*rOut,  h*0.55);
+    const p2b = toWorld(Math.cos(a1)*rOut, Math.sin(a1)*rOut,  h*0.55);
+    const p3b = toWorld(Math.cos(a1)*rIn, Math.sin(a1)*rIn,  h);
+    pushQuad(pos,norm,col, p1f, p2f, p2b, p1b, rgba);
+    pushQuad(pos,norm,col, p0f, p1f, p2f, p3f, rgbaDark);
+    pushQuad(pos,norm,col, p3b, p2b, p1b, p0b, rgbaDark);
+    // Hub core face
+    const cF = toWorld(0,0,-h), cB = toWorld(0,0,h);
+    const q0f = toWorld(Math.cos(a0)*rIn, Math.sin(a0)*rIn, -h);
+    const q3f = toWorld(Math.cos(a3)*rIn, Math.sin(a3)*rIn, -h);
+    const q0b = toWorld(Math.cos(a0)*rIn, Math.sin(a0)*rIn,  h);
+    const q3b = toWorld(Math.cos(a3)*rIn, Math.sin(a3)*rIn,  h);
+    pushTri(pos,norm,col, cF, q3f, q0f, rgba);
+    pushTri(pos,norm,col, cB, q0b, q3b, rgba);
+    pushQuad(pos,norm,col, q0f, q3f, q3b, q0b, rgbaDark);
+  }
+}
+
+let stickDeg = 0;       // -28 (left bank) .. +28 (right bank)
+let currentStep = 6;
+let xrayOnly = false;
+let autoTest = false;
+let autoPhase = 0;
+
+function wCol(ax) { return (ax===26||ax===27) ? 2 : ((ax===28||ax===29) ? 15 : 4); }
+
+function rebuildScene() {
+  const pos=[], norm=[], col=[];
+  // Kinematics (1:1 differential bevel ratio):
+  // Stick tilted RIGHT (+stickDeg):
+  //   - In our WebGL (+X right, +Y up, +Z aft): tilting stick top toward +X means rotating around Z by (-stickRad)!
+  //   - Central gear rotates by thetaZ = -stickRad (top moves +X, left teeth move +Y UP, right teeth move -Y DOWN!)
+  //   - LEFT wing shaft meshes on left (-X): rear teeth move UP (+Y) -> LEFT aileron trailing edge (+Z) pitches DOWN (-Y)!!
+  //     (Wait: check rot_x(alpha): (0, dy, dz) -> (0, dy*cos - dz*sin, dy*sin + dz*cos). For dz > 0 (trailing edge) to move DOWN (-Y), sin(alpha) > 0 -> alpha_L = +stickRad!)
+  //   - RIGHT wing shaft meshes on right (+X): rear teeth move DOWN (-Y) -> RIGHT aileron trailing edge (+Z) pitches UP (+Y)!! -> alpha_R = -stickRad!
+  //   AERODYNAMIC CHECK: Stick RIGHT (+) -> Left Aileron DOWN, Right Aileron UP -> RIGHT BANK!! 100% PHYSICALLY ACCURATE!!
+  const rad = stickDeg * Math.PI / 180.0;
+  const thetaZ = -rad;
+  const alphaL =  rad;  // trailing edge (+Z) goes DOWN when stick > 0
+  const alphaR = -rad;  // trailing edge (+Z) goes UP when stick > 0
+
+  const B = (sx0,sx1,sy0,sy1,sz0,sz1,c,sl=null,dr="pz") =>
+    emitBox(pos,norm,col, sx0*20,sx1*20, sy0*8,sy1*8, sz0*20,sz1*20, c, sl, dr);
+
+  // STEP 1: Boat Hull V-Chine Base (hidden in Pure Mechanism X-Ray mode)
+  if (currentStep >= 1 && !xrayOnly) {
+    for (const cz of [20, 44]) { B(-5,5, 0,1, cz,cz+2, 0); B(-4,4, 1,2, cz,cz+2, 72); }
+    B(-1,1, 1,2, 18,48, 28);
+    B(-1,1, 2,11, 18,48, 19);
+    B(-3,-1, 2,5, 18,48, 19, "slope_inv", "px"); B(1,3, 2,5, 18,48, 19, "slope_inv", "nx");
+    B(-5,-3, 5,8, 18,48, 19, "slope_inv", "px"); B(3,5, 5,8, 18,48, 19, "slope_inv", "nx");
+    B(-6,-4, 9,11, 18,48, 19, "slope_inv", "px"); B(4,6, 9,11, 18,48, 19, "slope_inv", "nx");
+    B(-6,6, 11,12, 18,48, 71);
+    B(-6,-5, 11,12, 18,48, 4); B(5,6, 11,12, 18,48, 4);
+  }
+
+  // STEP 2: 90° Differential Bevel Gearbox & Bearing Cage (ALWAYS visible!)
+  if (currentStep >= 2) {
+    // Bearing cage walls
+    B(-4,-2, 12,15, 30,34, 72); B(2,4, 12,15, 30,34, 72);
+    B(-2,2, 12,15, 35,36, 72); B(-2,2, 12,15, 44,45, 72);
+    B(-2,2, 12,15, 29,30, 72);
+    if (!xrayOnly) {
+      B(-6,-4, 12,14, 18,20, 4, "slope", "px"); B(4,6, 12,14, 18,20, 4, "slope", "nx");
+      B(-6,-4, 12,14, 36,48, 4, "slope", "px"); B(4,6, 12,14, 36,48, 4, "slope", "nx");
+      for (const sx of [-4, 3]) {
+        B(sx,sx+1, 12,15, 18,24, 4); B(sx,sx+1, 12,15, 26,30, 4); B(sx,sx+1, 12,15, 34,48, 4);
+      }
+    }
+    // Longitudinal Z-shaft (rotates with stick!)
+    emitBox(pos,norm,col, -4,4, YH-4,YH+4, 32.5*20,45.0*20, 0, null,"pz", "z",[0,YH,CZ],thetaZ);
+    // 3 Meshing 12-Tooth Bevel Gears!
+    emitBevelGear(pos,norm,col,  0,   YH, CZ+20, "z", thetaZ, 0);   // Central Black gear
+    emitBevelGear(pos,norm,col, -20,  YH, CZ,    "x", alphaL, 71);  // Left LBG gear
+    emitBevelGear(pos,norm,col,  20,  YH, CZ,    "x", alphaR, 71);  // Right LBG gear
+    // Retaining Yellow Bushes
+    emitBox(pos,norm,col, -7,7, YH-7,YH+7, CZ+34,CZ+46, 14, null,"pz", "z",[0,YH,CZ],thetaZ);
+    emitBox(pos,norm,col, -46,-34, YH-7,YH+7, CZ-7,CZ+7, 14, null,"pz", "x",[0,YH,CZ],alphaL);
+    emitBox(pos,norm,col,  34, 46, YH-7,YH+7, CZ-7,CZ+7, 14, null,"pz", "x",[0,YH,CZ],alphaR);
+  }
+
+  // STEP 3: Cockpit Control Stick (tilts live around Z-axis!) & Cutaway Cockpit
+  if (currentStep >= 3) {
+    if (!xrayOnly) {
+      // Cockpit floor with center roll slot (sx=-1..1, sz=39..41)
+      B(-3,3, 15,16, 36,39, 28); B(-3,3, 15,16, 41,48, 28);
+      B(-3,-1, 15,16, 39,41, 28); B(1,3, 15,16, 39,41, 28);
+      for (const sx of [-4, 3]) { B(sx,sx+1, 15,21, 35,48, 4); B(sx,sx+1, 21,22, 36,48, 70); }
+      B(-2,2, 16,17, 44,47, 70); B(-2,2, 17,20, 46,47, 70); B(-1,1, 20,22, 45,47, 70, "slope", "pz");
+    }
+    // Live Tilting Control Stick Assembly (pivots around [0, YH, 40*20]!)
+    const sp = [0, YH, 40*20];
+    emitBox(pos,norm,col, -8,8, YH-6,YH+16, 39.6*20,40.4*20, 14, null,"pz", "z",sp,thetaZ); // Yellow 6536 base
+    emitBox(pos,norm,col, -4.5,4.5, YH+8,25.5*8, 39.75*20,40.25*20, 0, null,"pz", "z",sp,thetaZ); // Black axle stick
+    emitBox(pos,norm,col, -8,8, 24.5*8,27.5*8, 39.6*20,40.4*20, 4, null,"pz", "z",sp,thetaZ); // Red grip top!
+  }
+
+  // STEP 4: Decoupled Double-Decker Front Wing Spar & Left/Right Torque Shafts
+  if (currentStep >= 4) {
+    // Front Double-Decker Technic I-Beam (sy=12..18, sz=24..25)
+    B(-32,32, 12,15, 24,25, 71); B(-8,8, 12,15, 24,25, 72);
+    B(-32,32, 15,18, 24,25, 71); B(-6,6, 15,18, 24,25, 72);
+    // Chordwise Bearing Ribs (holes along X!)
+    for (const rx of [-9, -15, -32, 8, 14, 31]) B(rx,rx+1, 12,15, 30,34, 72);
+
+    // LEFT Counter-Rotating Wing Torque Shaft + Yellow Smooth Joiners (rotates by alphaL!)
+    emitBox(pos,norm,col, -32.2*20,-1.2*20, YH-4,YH+4, CZ-4,CZ+4, 0, null,"pz", "x",[0,YH,CZ],alphaL);
+    for (const jx of [-13, -25])
+      emitBox(pos,norm,col, (jx-1)*20,(jx+1)*20, YH-7,YH+7, CZ-7,CZ+7, 14, null,"pz", "x",[0,YH,CZ],alphaL);
+
+    // RIGHT Counter-Rotating Wing Torque Shaft + Yellow Smooth Joiners (rotates by alphaR!)
+    emitBox(pos,norm,col, 1.2*20,32.2*20, YH-4,YH+4, CZ-4,CZ+4, 0, null,"pz", "x",[0,YH,CZ],alphaR);
+    for (const jx of [13, 25])
+      emitBox(pos,norm,col, (jx-1)*20,(jx+1)*20, YH-7,YH+7, CZ-7,CZ+7, 14, null,"pz", "x",[0,YH,CZ],alphaR);
+  }
+
+  // STEP 5: Cutaway Porco Rosso Wing Skin (Right wing closed, Left wing cutaway!)
+  if (currentStep >= 5 && !xrayOnly) {
+    for (const side of [-1, 1]) {
+      for (let ax = 4; ax <= 31; ax++) {
+        const sx = side === -1 ? (-1 - ax) : ax;
+        const c = wCol(ax);
+        const isAilBay = (ax >= 16 && ax <= 30);
+        // Bottom skin
+        B(sx,sx+1, 11,12, 20, isAilBay ? 31 : 36, c);
+        // Leading edge curved airfoil
+        B(sx,sx+1, 12,16, 20,21, c);
+        B(sx,sx+1, 16,19, 20,23, c, "slope", "pz");
+        // Inboard trailing edge & wingtip cap
+        if (!isAilBay) B(sx,sx+1, 12,17, 35,36, c);
+        if (ax === 31) B(sx,sx+1, 12,18, 20,36, c);
+        // Right wing closed upper skin (Left wing stays open cutaway!)
+        if (side === 1) {
+          B(sx,sx+1, 17,19, 23, isAilBay ? 31 : 36, c);
+        }
+      }
+    }
+    B(-4,4, 18,19, 18,29, 4); // Front fuselage bridge ahead of open gearbox
+  }
+
+  // STEP 6: Live Moving Differential Ailerons (Left rotates by alphaL, Right rotates by alphaR!)
+  if (currentStep >= 6) {
+    const pivL = [0, YH, CZ], pivR = [0, YH, CZ];
+    // Yellow 32039 Clamped Hinge Connectors (3 per aileron!)
+    for (const ax of [17, 23, 29]) {
+      emitBox(pos,norm,col, (-ax-1)*20,-ax*20, YH-7,YH+7, CZ-6,CZ+18, 14, null,"pz", "x",pivL,alphaL);
+      emitBox(pos,norm,col, ax*20,(ax+1)*20,   YH-7,YH+7, CZ-6,CZ+18, 14, null,"pz", "x",pivR,alphaR);
+    }
+    // Left Aileron Surface (sx = -31..-16, sz = 32..36)
+    for (let ax = 16; ax <= 30; ax++) {
+      const sx = -1 - ax, c = wCol(ax);
+      emitBox(pos,norm,col, sx*20,(sx+1)*20, 13*8,15*8, 32*20,35*20, c, null,"pz", "x",pivL,alphaL);
+      emitBox(pos,norm,col, sx*20,(sx+1)*20, 13*8,15*8, 35*20,36*20, 14, null,"pz", "x",pivL,alphaL); // Yellow indicator edge!
+    }
+    // Right Aileron Surface (sx = +16..+31, sz = 32..36)
+    for (let ax = 16; ax <= 30; ax++) {
+      const sx = ax, c = wCol(ax);
+      emitBox(pos,norm,col, sx*20,(sx+1)*20, 13*8,15*8, 32*20,35*20, c, null,"pz", "x",pivR,alphaR);
+      emitBox(pos,norm,col, sx*20,(sx+1)*20, 13*8,15*8, 35*20,36*20, 14, null,"pz", "x",pivR,alphaR);
+    }
+  }
+
+  vertCount = pos.length / 3;
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos),  gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufCol);  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(col),  gl.DYNAMIC_DRAW);
+}
+
+// Camera & Matrix Math
+let yaw = 0.62, pitch = 0.44, dist = 1260, tgt = [...CENTER];
+function mat4Mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+function persp(fov,asp,n,f){const s=1/Math.tan(fov/2),nf=1/(n-f);return new Float32Array([s/asp,0,0,0,0,s,0,0,0,0,(f+n)*nf,-1,0,0,2*f*n*nf,0]);}
+function lookAt(e,t,u){
+  let zx=e[0]-t[0],zy=e[1]-t[1],zz=e[2]-t[2],zl=Math.hypot(zx,zy,zz)||1;zx/=zl;zy/=zl;zz/=zl;
+  let xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx,xl=Math.hypot(xx,xy,xz)||1;xx/=xl;xy/=xl;xz/=xl;
+  let yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0,xy,yy,zy,0,xz,yz,zz,0,-(xx*e[0]+xy*e[1]+xz*e[2]),-(yx*e[0]+yy*e[1]+yz*e[2]),-(zx*e[0]+zy*e[1]+zz*e[2]),1]);
+}
+function getBg(){
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--card").trim();
+  const isLight = document.documentElement.classList.contains("light") || (bg && bg.startsWith("#f"));
+  return isLight ? [0.955,0.962,0.975] : [0.105,0.118,0.145];
+}
+function updateTelemetry() {
+  const d = Math.round(stickDeg);
+  document.getElementById("telStick").textContent = `${d > 0 ? "+" : ""}${d}°`;
+  document.getElementById("telLeft").textContent = d === 0 ? "0°" : `${d > 0 ? "-" : "+"}${Math.abs(d)}° (${d > 0 ? "GIÙ ↓" : "SU ↑"})`;
+  document.getElementById("telRight").textContent = d === 0 ? "0°" : `${d > 0 ? "+" : "-"}${Math.abs(d)}° (${d > 0 ? "SU ↑" : "GIÙ ↓"})`;
+  const m = document.getElementById("telManoeuvre");
+  if (Math.abs(d) < 2) m.textContent = "Volo Livellato";
+  else m.textContent = d > 0 ? "Virata a DESTRA ↷" : "Virata a SINISTRA ↶";
+}
+
+function render() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const r = canvas.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width*dpr)), h = Math.max(1, Math.round(r.height*dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0,0,w,h); }
+
+  if (autoTest) {
+    autoPhase += 0.035;
+    stickDeg = Math.sin(autoPhase) * 26;
+    document.getElementById("stickSlider").value = Math.round(stickDeg);
+    updateTelemetry();
+    rebuildScene();
+  }
+
+  const bg = getBg();
+  gl.clearColor(bg[0], bg[1], bg[2], 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+
+  const eye = [tgt[0]+dist*Math.cos(pitch)*Math.sin(yaw), tgt[1]+dist*Math.sin(pitch), tgt[2]+dist*Math.cos(pitch)*Math.cos(yaw)];
+  const mvp = mat4Mul(persp(Math.PI/4.2, w/h, 15, 5000), lookAt(eye, tgt, [0,1,0]));
+  gl.uniformMatrix4fv(locMVP, false, mvp);
+
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);  gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(locPos);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufNorm); gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(locNorm);
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufCol);  gl.vertexAttribPointer(locCol, 4, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(locCol);
+  gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+  requestAnimationFrame(render);
+}
+
+// Pointer Orbit + Zoom
+let drag=false, lx=0, ly=0;
+canvas.addEventListener("pointerdown", e => { drag=true; lx=e.clientX; ly=e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointerup", () => { drag=false; });
+canvas.addEventListener("pointermove", e => {
+  if (!drag) return;
+  yaw -= (e.clientX-lx)*0.008;
+  pitch = Math.max(-1.45, Math.min(1.45, pitch + (e.clientY-ly)*0.008));
+  lx=e.clientX; ly=e.clientY;
+});
+canvas.addEventListener("wheel", e => { e.preventDefault(); dist = Math.max(240, Math.min(2400, dist*(1+Math.sign(e.deltaY)*0.08))); }, { passive:false });
+
+// Camera Presets
+const CAMS = {
+  hero:    { yaw: 0.62, pitch: 0.44, dist: 1260, tgt: [0, 115, 630] },
+  gears:   { yaw: 0.45, pitch: 0.65, dist: 340,  tgt: [0, 112, 650] },
+  cockpit: { yaw: 0.35, pitch: 0.48, dist: 480,  tgt: [0, 145, 790] },
+  rear:    { yaw: 0.00, pitch: 0.14, dist: 1200, tgt: [0, 115, 640] },
+  top:     { yaw: 0.00, pitch: 1.48, dist: 1450, tgt: [0, 115, 640] }
+};
+document.querySelectorAll(".cam-btn").forEach(b => b.addEventListener("click", () => {
+  const c = CAMS[b.dataset.cam]; yaw=c.yaw; pitch=c.pitch; dist=c.dist; tgt=[...c.tgt];
+}));
+
+document.getElementById("stickSlider").addEventListener("input", e => {
+  autoTest = false; document.getElementById("btnAutoTest").textContent = "▶ Test Automatico";
+  stickDeg = parseFloat(e.target.value); updateTelemetry(); rebuildScene();
+});
+document.getElementById("btnCenter").addEventListener("click", () => {
+  autoTest = false; document.getElementById("btnAutoTest").textContent = "▶ Test Automatico";
+  stickDeg = 0; document.getElementById("stickSlider").value = 0; updateTelemetry(); rebuildScene();
+});
+document.getElementById("btnAutoTest").addEventListener("click", () => {
+  autoTest = !autoTest;
+  document.getElementById("btnAutoTest").textContent = autoTest ? "⏸ Pausa Test" : "▶ Test Automatico";
+});
+document.getElementById("btnXray").addEventListener("click", () => {
+  xrayOnly = !xrayOnly;
+  document.getElementById("btnXray").textContent = xrayOnly ? "Vista: Solo Meccanismo Technic" : "Vista: Spaccato (Cutaway)";
+  rebuildScene();
+});
+document.getElementById("stepSlider").addEventListener("input", e => {
+  currentStep = parseInt(e.target.value, 10);
+  document.getElementById("stepLabel").textContent = `${currentStep}/6`;
+  document.getElementById("stepDesc").textContent = STEP_NAMES[currentStep - 1];
+  rebuildScene();
+});
+
+updateTelemetry();
+rebuildScene();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
