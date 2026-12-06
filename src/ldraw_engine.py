@@ -218,13 +218,15 @@ PARTS: Dict[str, PartSpec] = {
                       (-30.0, 30.0, 0.0, 8.0, -60.0, 60.0), (3, 1, 6), shape="wedge_l"),
 
     # --- Technic Structural Bricks (verified: centered, X=[-10N, 10N], Y=[0,24], Z=[-10,10]) ---
-    "3700": _std_brick("3700", 1, 2,  "Technic Brick 1 x 2",  shape="technic_brick"),
-    "3701": _std_brick("3701", 1, 4,  "Technic Brick 1 x 4",  shape="technic_brick"),
-    "3894": _std_brick("3894", 1, 6,  "Technic Brick 1 x 6",  shape="technic_brick"),
-    "3702": _std_brick("3702", 1, 8,  "Technic Brick 1 x 8",  shape="technic_brick"),
-    "2730": _std_brick("2730", 1, 10, "Technic Brick 1 x 10", shape="technic_brick"),
-    "3895": _std_brick("3895", 1, 12, "Technic Brick 1 x 12", shape="technic_brick"),
-    "3703": _std_brick("3703", 1, 16, "Technic Brick 1 x 16", shape="technic_brick"),
+    "3700":   _std_brick("3700",   1, 2,  "Technic Brick 1 x 2",  shape="technic_brick"),
+    "32064a": _std_brick("32064a", 1, 2,  "Technic Brick 1 x 2 with Axle Hole", bl="32064", shape="technic_brick"),
+    "3701":   _std_brick("3701",   1, 4,  "Technic Brick 1 x 4",  shape="technic_brick"),
+    "3894":   _std_brick("3894",   1, 6,  "Technic Brick 1 x 6",  shape="technic_brick"),
+    "3702":   _std_brick("3702",   1, 8,  "Technic Brick 1 x 8",  shape="technic_brick"),
+    "2730":   _std_brick("2730",   1, 10, "Technic Brick 1 x 10", shape="technic_brick"),
+    "3895":   _std_brick("3895",   1, 12, "Technic Brick 1 x 12", shape="technic_brick"),
+    "3703":   _std_brick("3703",   1, 16, "Technic Brick 1 x 16", shape="technic_brick"),
+    "15573":  _std_plate("15573",  1, 2,  "Plate 1 x 2 Jumper with 1 Center Stud", shape="box"),
 
     # --- Technic Axles, Gears, Bushes & Connectors (verified LDraw .dat bboxes!) ---
     "2780":  PartSpec("2780.dat",  "2780",  "2780",  "Technic Pin with Friction",

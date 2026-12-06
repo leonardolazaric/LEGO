@@ -319,84 +319,77 @@ function rebuildScene() {
     emitBox(pos,norm,col,  34, 46, YH-7,YH+7, CZ-7,CZ+7, 14, null,"pz", "x",[0,YH,CZ],alphaR);
   }
 
-  // STEP 3: Cockpit Control Stick (tilts live around Z-axis!) & Cutaway Cockpit
+  // STEP 3: Cockpit Control Stick (32064a yellow clamp + 15573 jumper + round stick!)
   if (currentStep >= 3) {
     if (!xrayOnly) {
-      // Cockpit floor with center roll slot (sx=-1..1, sz=39..41)
       B(-3,3, 15,16, 36,39, 28); B(-3,3, 15,16, 41,48, 28);
       B(-3,-1, 15,16, 39,41, 28); B(1,3, 15,16, 39,41, 28);
       for (const sx of [-4, 3]) { B(sx,sx+1, 15,21, 35,48, 4); B(sx,sx+1, 21,22, 36,48, 70); }
       B(-2,2, 16,17, 44,47, 70); B(-2,2, 17,20, 46,47, 70); B(-1,1, 20,22, 45,47, 70, "slope", "pz");
     }
-    // Live Tilting Control Stick Assembly (pivots around [0, YH, 40*20]!)
-    const sp = [0, YH, 40*20];
-    emitBox(pos,norm,col, -8,8, YH-6,YH+16, 39.6*20,40.4*20, 14, null,"pz", "z",sp,thetaZ); // Yellow 6536 base
-    emitBox(pos,norm,col, -4.5,4.5, YH+8,25.5*8, 39.75*20,40.25*20, 0, null,"pz", "z",sp,thetaZ); // Black axle stick
-    emitBox(pos,norm,col, -8,8, 24.5*8,27.5*8, 39.6*20,40.4*20, 4, null,"pz", "z",sp,thetaZ); // Red grip top!
+    const sp = [0, YH, 40.5*20];
+    // Yellow 32064a brick (1x2 with cross axle hole) + Black 15573 jumper + Round stick column + Red grip
+    emitBox(pos,norm,col, -20,20, 12*8,15*8, 40*20,41*20, 14, null,"pz", "z",sp,thetaZ);
+    emitBox(pos,norm,col, -20,20, 15*8,16*8, 40*20,41*20, 0,  null,"pz", "z",sp,thetaZ);
+    emitBox(pos,norm,col, -8,8,   16*8,25*8, 40.1*20,40.9*20, 0, null,"pz", "z",sp,thetaZ);
+    emitBox(pos,norm,col, -8,8,   25*8,28*8, 40.1*20,40.9*20, 4, null,"pz", "z",sp,thetaZ);
   }
 
   // STEP 4: Decoupled Double-Decker Front Wing Spar & Left/Right Torque Shafts
   if (currentStep >= 4) {
-    // Front Double-Decker Technic I-Beam (sy=12..18, sz=24..25)
     B(-32,32, 12,15, 24,25, 71); B(-8,8, 12,15, 24,25, 72);
     B(-32,32, 15,18, 24,25, 71); B(-6,6, 15,18, 24,25, 72);
-    // Chordwise Bearing Ribs (holes along X!)
     for (const rx of [-9, -15, -32, 8, 14, 31]) B(rx,rx+1, 12,15, 30,34, 72);
 
-    // LEFT Counter-Rotating Wing Torque Shaft + Yellow Smooth Joiners (rotates by alphaL!)
-    emitBox(pos,norm,col, -32.2*20,-1.2*20, YH-4,YH+4, CZ-4,CZ+4, 0, null,"pz", "x",[0,YH,CZ],alphaL);
-    for (const jx of [-13, -25])
+    emitBox(pos,norm,col, -32.4*20,-0.6*20, YH-4,YH+4, CZ-4,CZ+4, 0, null,"pz", "x",[0,YH,CZ],alphaL);
+    for (const jx of [-12.5, -24.5])
       emitBox(pos,norm,col, (jx-1)*20,(jx+1)*20, YH-7,YH+7, CZ-7,CZ+7, 14, null,"pz", "x",[0,YH,CZ],alphaL);
 
-    // RIGHT Counter-Rotating Wing Torque Shaft + Yellow Smooth Joiners (rotates by alphaR!)
-    emitBox(pos,norm,col, 1.2*20,32.2*20, YH-4,YH+4, CZ-4,CZ+4, 0, null,"pz", "x",[0,YH,CZ],alphaR);
-    for (const jx of [13, 25])
+    emitBox(pos,norm,col, 0.6*20,32.4*20, YH-4,YH+4, CZ-4,CZ+4, 0, null,"pz", "x",[0,YH,CZ],alphaR);
+    for (const jx of [12.5, 24.5])
       emitBox(pos,norm,col, (jx-1)*20,(jx+1)*20, YH-7,YH+7, CZ-7,CZ+7, 14, null,"pz", "x",[0,YH,CZ],alphaR);
   }
 
-  // STEP 5: Cutaway Porco Rosso Wing Skin (Right wing closed, Left wing cutaway!)
+  // STEP 5: Cutaway Porco Rosso Wing Skin (stops cleanly at sz=30 leaving 1 full stud gap ahead of ailerons!)
   if (currentStep >= 5 && !xrayOnly) {
     for (const side of [-1, 1]) {
       for (let ax = 4; ax <= 31; ax++) {
         const sx = side === -1 ? (-1 - ax) : ax;
         const c = wCol(ax);
         const isAilBay = (ax >= 16 && ax <= 30);
-        // Bottom skin
-        B(sx,sx+1, 11,12, 20, isAilBay ? 31 : 36, c);
-        // Leading edge curved airfoil
+        B(sx,sx+1, 11,12, 20, isAilBay ? 30 : 36, c);
         B(sx,sx+1, 12,16, 20,21, c);
         B(sx,sx+1, 16,19, 20,23, c, "slope", "pz");
-        // Inboard trailing edge & wingtip cap
         if (!isAilBay) B(sx,sx+1, 12,17, 35,36, c);
         if (ax === 31) B(sx,sx+1, 12,18, 20,36, c);
-        // Right wing closed upper skin (Left wing stays open cutaway!)
         if (side === 1) {
-          B(sx,sx+1, 17,19, 23, isAilBay ? 31 : 36, c);
+          B(sx,sx+1, 17,19, 23, isAilBay ? 30 : 36, c);
         }
       }
     }
-    B(-4,4, 18,19, 18,29, 4); // Front fuselage bridge ahead of open gearbox
+    B(-4,4, 18,19, 18,29, 4);
   }
 
-  // STEP 6: Live Moving Differential Ailerons (Left rotates by alphaL, Right rotates by alphaR!)
+  // STEP 6: Zero-Collision Hollow-Leading-Edge Box Ailerons clamped on 3 x 32064a Yellow bricks per side!
   if (currentStep >= 6) {
     const pivL = [0, YH, CZ], pivR = [0, YH, CZ];
-    // Yellow 32039 Clamped Hinge Connectors (3 per aileron!)
-    for (const ax of [17, 23, 29]) {
-      emitBox(pos,norm,col, (-ax-1)*20,-ax*20, YH-7,YH+7, CZ-6,CZ+18, 14, null,"pz", "x",pivL,alphaL);
-      emitBox(pos,norm,col, ax*20,(ax+1)*20,   YH-7,YH+7, CZ-6,CZ+18, 14, null,"pz", "x",pivR,alphaR);
-    }
-    // Left Aileron Surface (sx = -31..-16, sz = 32..36)
-    for (let ax = 16; ax <= 30; ax++) {
-      const sx = -1 - ax, c = wCol(ax);
-      emitBox(pos,norm,col, sx*20,(sx+1)*20, 13*8,15*8, 32*20,35*20, c, null,"pz", "x",pivL,alphaL);
-      emitBox(pos,norm,col, sx*20,(sx+1)*20, 13*8,15*8, 35*20,36*20, 14, null,"pz", "x",pivL,alphaL); // Yellow indicator edge!
-    }
-    // Right Aileron Surface (sx = +16..+31, sz = 32..36)
-    for (let ax = 16; ax <= 30; ax++) {
-      const sx = ax, c = wCol(ax);
-      emitBox(pos,norm,col, sx*20,(sx+1)*20, 13*8,15*8, 32*20,35*20, c, null,"pz", "x",pivR,alphaR);
-      emitBox(pos,norm,col, sx*20,(sx+1)*20, 13*8,15*8, 35*20,36*20, 14, null,"pz", "x",pivR,alphaR);
+    // 3 x Yellow 32064a Technic Bricks 1x2 with Cross Axle Hole per aileron!
+    for (const sx of [-17, -22, -29])
+      emitBox(pos,norm,col, sx*20,(sx+1)*20, 12*8,15*8, 31*20,33*20, 14, null,"pz", "x",pivL,alphaL);
+    for (const sx of [16, 21, 28])
+      emitBox(pos,norm,col, sx*20,(sx+1)*20, 12*8,15*8, 31*20,33*20, 14, null,"pz", "x",pivR,alphaR);
+
+    // Left & Right Hollow-Box Aileron Skins (bottom sy=11, rear core sy=12..15 at sz=33..36, top sy=15..17!)
+    for (const side of [-1, 1]) {
+      const piv = side === -1 ? pivL : pivR;
+      const ang = side === -1 ? alphaL : alphaR;
+      for (let ax = 16; ax <= 30; ax++) {
+        const sx = side === -1 ? (-1 - ax) : ax, c = wCol(ax);
+        emitBox(pos,norm,col, sx*20,(sx+1)*20, 11*8,12*8, 31*20,36*20, c, null,"pz", "x",piv,ang); // bottom skin
+        emitBox(pos,norm,col, sx*20,(sx+1)*20, 12*8,15*8, 33*20,36*20, c, null,"pz", "x",piv,ang); // trailing core behind shaft
+        emitBox(pos,norm,col, sx*20,(sx+1)*20, 15*8,17*8, 31*20,35*20, c, null,"pz", "x",piv,ang); // top skin
+        emitBox(pos,norm,col, sx*20,(sx+1)*20, 15*8,17*8, 35*20,36*20, 14, null,"pz", "x",piv,ang); // yellow indicator edge
+      }
     }
   }
 

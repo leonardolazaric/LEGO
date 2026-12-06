@@ -249,8 +249,12 @@ def _build_even_b6_bench() -> LDrawModel:
             m.fill_layer(ribs, sy0=sy, kind="plate", grain=("x" if sy % 2 else "z"), stagger=sy % 2)
 
     # Full-width 12-stud Chine Floor Deck (sy = 11, sx = -6..+6, sz = 18..48)
+    # Leave a recessed 4x4 gearbox sump (sx = -2..+2, sz = 30..34) directly beneath the 3 bevel gears
+    # so the 12T gear teeth (outer radius 15 LDU) clear the floor plate with 8 LDU to spare!
     m.fill_layer(
-        {(sx, sz): (RED if sx in (-6, 5) else LBG) for sz in range(18, 48) for sx in range(-6, 6)},
+        {(sx, sz): (RED if sx in (-6, 5) else LBG)
+         for sz in range(18, 48) for sx in range(-6, 6)
+         if not (-2 <= sx < 2 and 30 <= sz < 34)},
         sy0=11, kind="plate", grain="x"
     )
 
@@ -260,13 +264,14 @@ def _build_even_b6_bench() -> LDrawModel:
     m.next_step("Scatola ingranaggi differenziali a 90° (3x 32270) e cuscinetti Technic", "Differential Gearbox")
 
     # Rigid Bearing Cage at sy = 12..15 (exact Technic pin-hole plane at cy = 13.75!):
-    # 1) Left & Right Wing-Shaft Bearing Walls (1x4 Technic bricks 3701 along Z at sz=30..34 -> middle hole at Z = 32.0!)
-    for bx in (-4, -3, 2, 3):
-        m.place_grid("3701", DBG, bx, 12, 30, high_dir="px")  # 4 holes/studs along Z: holes at Z = 31.0, 32.0, 33.0!
-    # 2) Rear Longitudinal Control-Shaft Bearing Bulkheads (1x4 Technic bricks 3701 along X at sx=-2..+2 -> middle hole at X = 0.0!)
-    m.place_grid("3701", DBG, -2, 12, 35, high_dir="pz")  # front cockpit bearing (just behind central bevel gear!)
+    # 1) Left & Right Wing-Shaft Bearing Walls at sx = -4 (X=[-80,-60]) and sx = +3 (X=[+60,+80])
+    #    leaving X=[-60,-30] & [+30,+60] cleanly open for the Yellow 3713 retaining bushes!
+    for bx in (-4, 3):
+        m.place_grid("3701", DBG, bx, 12, 30, high_dir="px")  # Holes at Z = 31.0, 32.0, 33.0!
+    # 2) Rear Longitudinal Control-Shaft Bearing Bulkheads (1x4 Technic bricks 3701 along X -> middle hole at X = 0.0!)
+    m.place_grid("3701", DBG, -2, 12, 35, high_dir="pz")  # front cockpit bearing
     m.place_grid("3701", DBG, -2, 12, 44, high_dir="pz")  # rear cockpit shaft bearing!
-    # 3) Front gearbox wall (closes front of gearbox cleanly at sz = 29, leaving sz=30..35 wide open for gears!)
+    # 3) Front gearbox wall (closes front of gearbox cleanly at sz = 29)
     m.place_grid("3010", DBG, -2, 12, 29, high_dir="pz")
 
     # Side fuselage outer walls at sy = 12..15 + Tumblehome curved Red boat chine shoulders (ahead & behind wing root!)
@@ -283,30 +288,29 @@ def _build_even_b6_bench() -> LDrawModel:
         m.place_grid("3009", RED, sx, 12, 42, high_dir="px")  # sz = 42..48 (rear cockpit wall)
 
     # --- THE 3-GEAR 90° DIFFERENTIAL BEVEL TRANSMISSION (EXACT 0.000 LDU MESH!) ---
-    # 1) Longitudinal Control Stick Roll Shaft (3708 Axle 12, Black, along Z from sz=33.0 to sz=45.0, center cz=39.0!)
-    m.place_free("3708", BLACK, cx_stud=CX, cy_plate=YH, cz_stud=39.0, rot=rot_y_mat(90), custom_shape="axle_z")
+    # 1) Longitudinal Control Stick Roll Shaft (3708 Axle 12, Black, along Z from sz=32.52 to sz=44.48, center cz=38.5!)
+    m.place_free("3708", BLACK, cx_stud=CX, cy_plate=YH, cz_stud=38.5, rot=rot_y_mat(90), custom_shape="axle_z")
 
     # 2) Central 12T Double Bevel Gear (32270, Black, R=I) on Z-shaft at cz = 33.0 (+1.0 stud behind intersection Z=32.0!)
     m.place_free("32270", BLACK, cx_stud=CX, cy_plate=YH, cz_stud=CZ + 1.0, rot=rot_y_mat(0), custom_shape="gear_z")
     # Axial retaining Bush (3713, Yellow) on Z-shaft right behind central gear at cz = 34.0!
     m.place_free("3713", YELLOW, cx_stud=CX, cy_plate=YH, cz_stud=CZ + 2.0, rot=rot_y_mat(0), custom_shape="bush_z")
 
-    # 3) LEFT Wing 12T Double Bevel Gear (32270, LBG, R=rot_y(90)) on Left X-shaft at cx = -1.0 (-1.0 stud left of X=0!)
+    # 3) LEFT Wing 12T Double Bevel Gear (32270, LBG, R=rot_y(90)) on Left X-shaft at cx = -1.0
     m.place_free("32270", LBG, cx_stud=CX - 1.0, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="gear_x_l")
     m.place_free("3713", YELLOW, cx_stud=CX - 2.0, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="bush_x")
 
-    # 4) RIGHT Wing 12T Double Bevel Gear (32270, LBG, R=rot_y(90)) on Right X-shaft at cx = +1.0 (+1.0 stud right of X=0!)
+    # 4) RIGHT Wing 12T Double Bevel Gear (32270, LBG, R=rot_y(90)) on Right X-shaft at cx = +1.0
     m.place_free("32270", LBG, cx_stud=CX + 1.0, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="gear_x_r")
     m.place_free("3713", YELLOW, cx_stud=CX + 2.0, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="bush_x")
 
     # ========================================================================
-    # STEP 3: Cockpit Control Stick (Cloche) with Travel-Limiter Slot & Seat
+    # STEP 3: Cockpit Control Stick (Cloche) — 100% Zero-Collision 32064a + 15573 Clamp!
     # ========================================================================
-    m.next_step("Cloche (barra di comando) nell'abitacolo con finecorsa meccanico (+/-25°)", "Cockpit & Cloche")
+    m.next_step("Cloche (barra di comando) con blocco 32064a su asse Z + jumper 15573 e finecorsa", "Cockpit & Cloche")
 
-    # Upper cockpit walls & cutaway floor (sy = 15..20)
-    # Cockpit floor sits at sy = 15 (Dark Tan planks) with a clean 2-stud lateral slot at sz = 39..41, sx = -1..+1
-    # acting as a natural mechanical travel stop (~±25°) for the tilting control stick!
+    # Cockpit floor sits at sy = 15 (Dark Tan planks) with a clean 2-stud lateral slot at sz = 39..42, sx = -1..+1
+    # leaving full clearance around the 32064a clamp & 15573 jumper plate while acting as a ±25° travel stop!
     cockpit_floor = {}
     for sz in range(36, 48):
         for sx in range(-3, 3):
@@ -323,7 +327,6 @@ def _build_even_b6_bench() -> LDrawModel:
                 if m.is_free(sx, sx + 1, sy, sy + 1, sz, sz + 1):
                     wcells[(sx, sz)] = RED
         m.fill_layer(wcells, sy0=sy, kind="plate", grain="z", stagger=sy % 2)
-    # Leather coaming rim along cockpit sides (sy = 21)
     for sz in range(36, 48, 2):
         m.place_grid("3069b", BROWN, -4, 21, sz, high_dir="px")
         m.place_grid("3069b", BROWN,  3, 21, sz, high_dir="px")
@@ -333,105 +336,92 @@ def _build_even_b6_bench() -> LDrawModel:
     m.place_grid("3010",  BROWN, -2, 17, 46, high_dir="pz")
     m.place_grid("15068", BROWN, -1, 20, 45, high_dir="pz")
 
-    # --- FUNCTIONAL CONTROL STICK ASSEMBLY (clamped to Z-shaft at cz = 40.0!) ---
-    # Perpendicular Axle Connector (6536, Yellow) clamped on the longitudinal Z-axle at (0.0, 13.75, 40.0)
-    m.place_free("6536", YELLOW, cx_stud=CX, cy_plate=YH + 0.5, cz_stud=40.0, rot=rot_x_mat(180), custom_shape="stick_base")
-    # Retaining Bushes on Z-axle flanking the stick connector (cz = 39.0 and 41.0)
-    m.place_free("3713", YELLOW, cx_stud=CX, cy_plate=YH, cz_stud=39.0, rot=rot_y_mat(0), custom_shape="bush_z")
-    m.place_free("3713", YELLOW, cx_stud=CX, cy_plate=YH, cz_stud=41.0, rot=rot_y_mat(0), custom_shape="bush_z")
-    # Vertical Control Stick Shaft (3706 Axle 6, Black, rising from sy = 14.5 up to sy = 25.5!)
-    m.place_free("3706", BLACK, cx_stud=CX, cy_plate=20.0, cz_stud=40.0, rot=rot_z_mat(90), custom_shape="stick_shaft")
-    # Red Ergonomic Control Stick Grip at top (3062b Round Brick centered at cx=0, cy=25.5, cz=40.0!)
-    m.place_free("3062b", RED, cx_stud=CX, cy_plate=25.5, cz_stud=40.0, rot=rot_y_mat(0), custom_shape="stick_grip")
+    # --- ZERO-COLLISION CONTROL STICK ASSEMBLY (clamped to Z-shaft via 32064a!) ---
+    # 1) 32064a (Technic Brick 1x2 with Axle Hole, Yellow) at sx=-1..+1, sy=12..15, sz=40 (high_dir="pz")!
+    #    Its cross-shaped axle hole sits at X=0.0, Y=-110.0 LDU along Z -> 0.000 LDU exact lock on Z-shaft!
+    m.place_grid("32064a", YELLOW, -1, 12, 40, high_dir="pz")
+    # Retaining Bushes on Z-axle flanking 32064a cleanly (at cz = 39.5 and cz = 41.5 -> Z=[780..800] & [820..840]!)
+    m.place_free("3713", YELLOW, cx_stud=CX, cy_plate=YH, cz_stud=39.5, rot=rot_y_mat(0), custom_shape="bush_z")
+    m.place_free("3713", YELLOW, cx_stud=CX, cy_plate=YH, cz_stud=41.5, rot=rot_y_mat(0), custom_shape="bush_z")
+    # 2) 15573 (Plate 1x2 Jumper with 1 Center Stud, Black) snapped onto top studs of 32064a (sy=15..16)!
+    m.place_grid("15573", BLACK, -1, 15, 40, high_dir="pz")
+    # 3) Vertical Control Stick Column stacked on 15573's exact center stud (X=0.0, Z=810 = cz=40.5!):
+    m.place_free("3062b", BLACK, cx_stud=CX, cy_plate=17.5, cz_stud=40.5, rot=rot_y_mat(0), custom_shape="stick_shaft")
+    m.place_free("3062b", BLACK, cx_stud=CX, cy_plate=20.5, cz_stud=40.5, rot=rot_y_mat(0), custom_shape="stick_shaft")
+    m.place_free("3062b", BLACK, cx_stud=CX, cy_plate=23.5, cz_stud=40.5, rot=rot_y_mat(0), custom_shape="stick_shaft")
+    m.place_free("3062b", RED,   cx_stud=CX, cy_plate=26.5, cz_stud=40.5, rot=rot_y_mat(0), custom_shape="stick_grip")
 
     # ========================================================================
     # STEP 4: Decoupled Double-Decker Front Wing Spar & Counter-Rotating Aileron Torque Shafts
     # ========================================================================
     m.next_step("Longherone anteriore Double-Decker (6 plate) e alberi di torsione alettoni", "Wing Spar & Torque Shafts")
 
-    # 1) FRONT MAIN SPAR (sz = 24..26): Double-Decker Staggered Technic I-Beam (sy = 12..15 + sy = 15..18)!
-    #    Completely decoupled from the moving aileron shafts at sz = 32!
-    #    Lower Tier (sy = 12..15): 3703 (-8..+8) + 3703 (-24..-8, +8..+24) + 3702 (-32..-24, +24..+32)
+    # 1) FRONT MAIN SPAR (sz = 24): Double-Decker Staggered Technic I-Beam (sy = 12..15 + sy = 15..18)!
     m.place_grid("3703", DBG,  -8, 12, 24, high_dir="pz")
     m.place_grid("3703", LBG, -24, 12, 24, high_dir="pz")
     m.place_grid("3703", LBG,   8, 12, 24, high_dir="pz")
     m.place_grid("3702", LBG, -32, 12, 24, high_dir="pz")
     m.place_grid("3702", LBG,  24, 12, 24, high_dir="pz")
-    #    Upper Staggered Tier (sy = 15..18): 3895 (-6..+6) + 3703 (-22..-6, +6..+22) + 2730 (-32..-22, +22..+32)
     m.place_grid("3895", DBG,  -6, 15, 24, high_dir="pz")
     m.place_grid("3703", LBG, -22, 15, 24, high_dir="pz")
     m.place_grid("3703", LBG,   6, 15, 24, high_dir="pz")
     m.place_grid("2730", LBG, -32, 15, 24, high_dir="pz")
     m.place_grid("2730", LBG,  22, 15, 24, high_dir="pz")
 
-    # 2) INBOARD REAR BEARING SPARS (sz = 31..33 -> technics along X at sz=31? Wait: pin holes of an X-running Technic brick
-    #    run ALONG Z, NOT ALONG X!!
-    #    WHOA!! STOP AND CHECK THAT RIGHT NOW!!
-    #    A Technic brick running ALONG X (`high_dir="pz"`) has its holes pointing ALONG Z (front-to-back)!
-    #    To act as a **RADIAL BEARING** for an X-running wing torque shaft (`along X`), the bearing Technic bricks
-    #    MUST be oriented **ALONG Z (`high_dir="px"`)** so their pin holes point **ALONG X**!!
-    #    WHAT AN ABSOLUTELY ESSENTIAL REAL-WORLD LEGO TECHNIC CATCH!!
-    #    So at rib stations along the wing (`sx = -9, -15, -32` on Left; `sx = +8, +14, +31` on Right!),
-    #    we place **Chordwise Technic Bearing Ribs (`3701` 1x4 along Z at `sz = 30..34`, `sy = 12..15`)** whose
-    #    center pin hole sits **DEAD ON `Z = 32.0`, `Y = 13.75`**, guiding the X-shaft with silky-smooth zero friction!!
+    # 2) Chordwise Technic Bearing Ribs (3701 along Z -> pin holes run ALONG X at Z=32.0, Y_hole=13.75!)
     for rib_x in (-9, -15, -32, 8, 14, 31):
-        m.place_grid("3701", DBG, rib_x, 12, 30, high_dir="px")  # Holes point ALONG X at Z=31, 32, 33!
+        m.place_grid("3701", DBG, rib_x, 12, 30, high_dir="px")
 
-    # 3) LEFT & RIGHT COUNTER-ROTATING AILERON TORQUE SHAFTS (straight & horizontal at cy=13.75, cz=32.0!)
-    #    Left Shaft: spans X = -1.0 out to X = -32.0 (31 studs!)
-    #      - Axle 12 (3708): X = -1.0 .. -13.0 (center -7.0)
-    #      - Smooth Axle Joiner 2L (59443, Yellow): center X = -13.0 (joins axles cleanly at -12..-14!)
-    #      - Axle 12 (3708): X = -13.0 .. -25.0 (center -19.0)
-    #      - Smooth Axle Joiner 2L (59443, Yellow): center X = -25.0
-    #      - Axle 8  (3707): X = -25.0 .. -33.0 (center -29.0, ends cleanly inside outer wingtip bearing rib at -32!)
-    m.place_free("3708",  BLACK,  cx_stud=-7.0,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_l")
-    m.place_free("59443", YELLOW, cx_stud=-13.0, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="joiner_l")
-    m.place_free("3708",  BLACK,  cx_stud=-19.0, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_l")
-    m.place_free("59443", YELLOW, cx_stud=-25.0, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="joiner_l")
-    m.place_free("3707",  BLACK,  cx_stud=-28.5, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_l")
+    # 3) LEFT & RIGHT COUNTER-ROTATING AILERON TORQUE SHAFTS (ZERO AXLE-TO-AXLE OVERLAP!)
+    #    Each joiner (59443, 2L) bridges two axles cleanly with a 0.04-stud internal divider clearance:
+    #    Left:  Axle 12 [-12.48..-0.52] -> Joiner [-13.5..-11.5] -> Axle 12 [-24.48..-12.52] -> Joiner [-25.5..-23.5] -> Axle 8 [-32.48..-24.52]
+    m.place_free("3708",  BLACK,  cx_stud=-6.50,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_l")
+    m.place_free("59443", YELLOW, cx_stud=-12.50, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="joiner_l")
+    m.place_free("3708",  BLACK,  cx_stud=-18.50, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_l")
+    m.place_free("59443", YELLOW, cx_stud=-24.50, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="joiner_l")
+    m.place_free("3707",  BLACK,  cx_stud=-28.50, cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_l")
 
-    #    Right Shaft: exact mirror X = +1.0 out to X = +32.0!
-    m.place_free("3708",  BLACK,  cx_stud=7.0,   cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_r")
-    m.place_free("59443", YELLOW, cx_stud=13.0,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="joiner_r")
-    m.place_free("3708",  BLACK,  cx_stud=19.0,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_r")
-    m.place_free("59443", YELLOW, cx_stud=25.0,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="joiner_r")
-    m.place_free("3707",  BLACK,  cx_stud=28.5,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_r")
+    #    Right: Exact mirror [+0.52..+12.48] -> Joiner [+11.5..+13.5] -> [+12.52..+24.48] -> Joiner [+23.5..+25.5] -> [+24.52..+32.48]
+    m.place_free("3708",  BLACK,  cx_stud=6.50,   cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_r")
+    m.place_free("59443", YELLOW, cx_stud=12.50,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="joiner_r")
+    m.place_free("3708",  BLACK,  cx_stud=18.50,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_r")
+    m.place_free("59443", YELLOW, cx_stud=24.50,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(90), custom_shape="joiner_r")
+    m.place_free("3707",  BLACK,  cx_stud=28.50,  cy_plate=YH, cz_stud=CZ, rot=rot_y_mat(0),  custom_shape="axle_r")
 
     # ========================================================================
     # STEP 5: Cutaway Porco Rosso Wing Structure (Right Wing Clad, Left Wing Cutaway!)
+    # Stationary wing cuts off cleanly at sz = 30 inside aileron bay -> 1 full stud swing gap!
     # ========================================================================
-    m.next_step("Struttura alare 'Cutaway' Rosso Corsa (ala DX chiusa, ala SX e gearbox aperti)", "Cutaway Wing Skin")
+    m.next_step("Struttura alare 'Cutaway' Rosso Corsa (1 stud di luce davanti agli alettoni)", "Cutaway Wing Skin")
 
     def w_col(ax: int) -> int:
         if ax in (26, 27): return GREEN
         if ax in (28, 29): return WHITE
         return RED
 
-    # 1) Lower Wing Skin Plate (sy = 11 across entire span, leaving aileron cutouts |sx|=16..31, sz=32..36 FREE!)
+    # 1) Lower Stationary Wing Skin Plate (sy = 11; stops cleanly at sz = 30 in aileron bay ax = 16..30!)
     bot_wing = {}
     for sx in list(range(-32, -4)) + list(range(4, 32)):
         ax = -1 - sx if sx < 0 else sx
         for sz in range(20, 36):
-            # Leave moving aileron bay COMPLETELY CLEAR (|sx| = 16..31 -> sx in -31..-16 and +16..+31, sz >= 31!)
-            if (16 <= ax <= 30) and sz >= 31:
-                continue
+            if (16 <= ax <= 30) and sz >= 30:
+                continue  # 1-stud air gap (sz=30) + moving aileron bay (sz=31..36) completely clear!
             if m.is_free(sx, sx + 1, 11, 12, sz, sz + 1):
                 bot_wing[(sx, sz)] = w_col(ax)
     m.fill_layer(bot_wing, sy0=11, kind="plate", grain="x")
 
-    # 2) Leading Edge Wing Box & Ribs (sz = 20..24 and sz = 25..31)
+    # 2) Leading Edge Wing Box & Ribs
     for sy in range(12, 18):
         wcore = {}
         for sx in list(range(-32, -4)) + list(range(4, 32)):
             ax = -1 - sx if sx < 0 else sx
             for sz in range(20, 36):
-                # Keep moving aileron bay clear (sz >= 31 for ax = 16..30)
-                if (16 <= ax <= 30) and sz >= 31:
+                if (16 <= ax <= 30) and sz >= 30:
                     continue
-                # Keep shaft tunnel clear along sz = 31..33 at sy = 12..15!
+                # Keep shaft tunnel completely clear along sz = 31..33 at sy = 12..15!
                 if sy <= 14 and 31 <= sz <= 33:
                     continue
-                # Keep LEFT wing upper-rear inspection bay open (sx < -4, sz >= 25, sy >= 15) for cutaway visibility!
+                # Keep LEFT wing upper-rear inspection bay open (cutaway window!)
                 if sx < -4 and sz >= 25 and sy >= 15 and ax < 31:
                     continue
                 if not m.is_free(sx, sx + 1, sy, sy + 1, sz, sz + 1):
@@ -439,24 +429,24 @@ def _build_even_b6_bench() -> LDrawModel:
                 is_le = (sz == 20 and sy <= 15)
                 is_te_inboard = (sz == 35 and ax <= 15)
                 is_rib = (ax in (4, 8, 14, 15, 22, 31))
-                is_top = (sy == 17 and sz >= 23 and sx >= 4)  # Right wing closed top deck!
+                is_top = (sy == 17 and sz >= 23 and sx >= 4)
                 if is_le or is_te_inboard or is_rib or is_top:
                     wcore[(sx, sz)] = w_col(ax) if (is_le or is_te_inboard or is_top or ax == 31) else LBG
         if wcore:
             m.fill_layer(wcore, sy0=sy, kind="plate", grain=("x" if sy % 2 else "z"), stagger=sy % 2)
 
-    # 3) Sculpted 3-Stud Rounded Airfoil Leading Edge (50950 in Red/Green/White across ENTIRE span!)
+    # 3) Sculpted 3-Stud Rounded Airfoil Leading Edge (50950 across ENTIRE span!)
     for sx in list(range(-32, -4)) + list(range(4, 32)):
         ax = -1 - sx if sx < 0 else sx
         if m.is_free(sx, sx + 1, 16, 19, 20, 23):
             m.place_grid("50950", w_col(ax), sx, 16, 20, high_dir="pz")
 
-    # 4) Smooth Tiled Upper Skin on RIGHT Wing (closed production wing look!) + Inboard Left leading band
+    # 4) Smooth Tiled Upper Skin on RIGHT Wing (stops cleanly at sz = 30 ahead of Right Aileron!)
     top_tiles = {}
     for sx in range(4, 32):
         ax = sx
         for sz in range(23, 36):
-            if (16 <= ax <= 30) and sz >= 31:
+            if (16 <= ax <= 30) and sz >= 30:
                 continue
             if m.is_free(sx, sx + 1, 18, 19, sz, sz + 1):
                 top_tiles[(sx, sz)] = w_col(ax)
@@ -466,35 +456,84 @@ def _build_even_b6_bench() -> LDrawModel:
     m.fill_layer({(sx, sz): RED for sx in range(-4, 4) for sz in range(18, 29) if m.is_free(sx, sx + 1, 18, 19, sz, sz + 1)}, sy0=18, kind="tile", grain="x")
 
     # ========================================================================
-    # STEP 6: Differential Moving Ailerons (Left & Right, 15 studs x 4 studs each!)
-    # Clamped directly onto the counter-rotating wing torque shafts via 32039!
+    # STEP 6: Zero-Collision Moving Differential Ailerons (Mounted on 3 x 32064a per side!)
+    # Real LEGO Technic-to-System attachment:
+    #   - 3 x 32064a (Yellow Technic Brick 1x2 with Cross Axle Hole) threaded onto the shaft
+    #     at sz = 31..33, sy = 12..15 -> LOCKED 1:1 rotationally to the shaft, ZERO collision!
+    #   - Lower Aileron Skin Plate (sy = 11..12, sz = 31..36) clips onto BOTTOM of 32064a!
+    #   - Upper Aileron Skin Plate (sy = 15..16) + Tiles (sy = 16..17) clip onto TOP STUDS of 32064a!
+    #   - Trailing Edge Core (sy = 12..15, sz = 33..36) sits BEHIND the shaft -> ZERO collision
+    #     with the axle or 59443 joiners!
     # ========================================================================
-    m.next_step("Alettoni differenziali mobili (SX & DX) fissati agli alberi di torsione", "Moving Ailerons")
+    m.next_step("Alettoni mobili fissati su 3x 32064a (foro croce + stud) — ZERO collisioni in Studio", "Moving Ailerons")
 
-    # Each aileron spans 15 studs in X (Left: sx = -31..-16; Right: sx = +16..+31) and 4 studs in chord (sz = 32..36)!
-    # Hinged directly on the torque shaft at Z = 32.0, Y = 13.75 plates!
     for side in (-1, 1):
-        # 3 Axle-Clamped Hinge Connectors (32039, Yellow) per aileron at |sx| = 17, 23, 29
-        for ax_h in (17, 23, 29):
-            cx_h = (-ax_h - 0.5) if side == -1 else (ax_h + 0.5)
-            m.place_free("32039", YELLOW, cx_stud=cx_h, cy_plate=YH, cz_stud=CZ + 0.5, rot=rot_y_mat(0), custom_shape="aileron_hinge")
+        # 1) 3 x 32064a (Yellow Technic Brick 1x2 with Axle Hole) threaded on rotating shaft!
+        #    Note: Joiner 2 is at |X| = 24.5 (occupying sx = -26..-24 on Left, +23..+25 on Right).
+        #    So clamp stations at sx = -17, -22, -29 (Left) and sx = +16, +21, +28 (Right) clear the joiner completely!
+        clamp_sxs = (-17, -22, -29) if side == -1 else (16, 21, 28)
+        for sx_c in clamp_sxs:
+            m.place_grid("32064a", YELLOW, sx_c, 12, 31, high_dir="px")
 
-        # Moving Aileron Aerodynamic Body (2 plates thick: sy = 13..15 + smooth top tiles sy = 15)
-        # Note: Placed at Neutral 0° in LDraw so BrickLink Studio's Hinge Tool can pivot them cleanly!
-        # Trailing edge (sz = 35) accented with bright Yellow (14) motion-indicator tiles!
+        # 2) Hollow-Leading-Edge Box Aileron wrapping cleanly AROUND the rotating shaft:
         sxs = range(-31, -16) if side == -1 else range(16, 31)
-        ail_bot = {}
-        ail_top = {}
+        ail_bot = {}    # sy = 11 (below shaft, clipped to bottom of 32064a!)
+        ail_rear = {}   # sy = 12..14 (strictly behind shaft at sz = 33..36!)
+        ail_top = {}    # sy = 15 (above shaft, clipped to top studs of 32064a!)
+        ail_tile = {}   # sy = 16 (smooth aerodynamic top + Yellow indicator trailing edge!)
+
         for sx in sxs:
             ax = -1 - sx if sx < 0 else sx
             col = w_col(ax)
-            for sz in range(32, 36):
+            for sz in range(31, 36):
                 ail_bot[(sx, sz)] = col
-                ail_top[(sx, sz)] = YELLOW if sz == 35 else col
-        m.fill_layer(ail_bot, sy0=13, kind="plate", grain="x")
-        m.fill_layer(ail_top, sy0=14, kind="tile",  grain="x")
+                ail_top[(sx, sz)] = col
+                ail_tile[(sx, sz)] = YELLOW if sz == 35 else col
+            for sz in range(33, 36):
+                ail_rear[(sx, sz)] = col
+
+        m.fill_layer(ail_bot,  sy0=11, kind="plate", grain="x")
+        for sy_r in (12, 13, 14):
+            m.fill_layer(ail_rear, sy0=sy_r, kind="plate", grain=("x" if sy_r % 2 else "z"), stagger=sy_r % 2)
+        m.fill_layer(ail_top,  sy0=15, kind="plate", grain="x")
+        m.fill_layer(ail_tile, sy0=16, kind="tile",  grain="x")
 
     return m
+
+
+def audit_technic_collisions(model: LDrawModel):
+    """
+    Strict BrickLink-Studio-style 3D AABB audit checking EVERY Technic part
+    (axles, gears, bushes, joiners) against all other parts, flagging any illegal
+    intersections (allowing only legal axle-through-hole passes in 3701 / 32064a / 32270 / 3713 / 59443).
+    """
+    AXLE_KEYS = {"3705", "3706", "3707", "3708"}
+    HOLE_KEYS = {"3700", "3701", "3702", "3703", "3894", "3895", "2730", "32064a", "32270", "3713", "59443"}
+    issues = []
+    n = len(model.parts)
+    eps = 0.5  # LDU tolerance for flush face contact
+    for i in range(n):
+        pi = model.parts[i]
+        if PARTS[pi.part_key].solid_voxels:
+            continue  # voxel-vs-voxel already audited
+        bx0, bx1, by0, by1, bz0, bz1 = pi.wbbox
+        for j in range(n):
+            if i == j:
+                continue
+            pj = model.parts[j]
+            # Allow legal axle-through-hole insertion (and legal gear-teeth mesh between 32270 gears!)
+            if pi.part_key in AXLE_KEYS and pj.part_key in HOLE_KEYS:
+                continue
+            if pj.part_key in AXLE_KEYS and pi.part_key in HOLE_KEYS:
+                continue
+            if pi.part_key == "32270" and pj.part_key == "32270":
+                continue
+            cx0, cx1, cy0, cy1, cz0, cz1 = pj.wbbox
+            if (bx0 + eps < cx1 and bx1 - eps > cx0 and
+                by0 + eps < cy1 and by1 - eps > cy0 and
+                bz0 + eps < cz1 and bz1 - eps > cz0):
+                issues.append(f"3D overlap: {pi.part_key}({pi.custom_shape}) vs {pj.part_key}({pj.section}) at X[{max(bx0,cx0):.1f},{min(bx1,cx1):.1f}] Y[{max(by0,cy0):.1f},{min(by1,cy1):.1f}] Z[{max(bz0,cz0):.1f},{min(bz1,cz1):.1f}]")
+    return issues
 
 
 def main():
@@ -508,22 +547,26 @@ def main():
     model = build_b6_ailerons_bench()
 
     print(f"=== {model.title} ===")
-    print(f"Total parts placed : {len(model.parts)}")
-    print(f"Voxel collisions   : {len(model.collisions)}")
-    if model.collisions:
-        for c in model.collisions[:20]:
-            print("  COLLISION:", c)
+    print(f"Total parts placed    : {len(model.parts)}")
+    print(f"Voxel collisions      : {len(model.collisions)}")
+    for c in model.collisions[:15]:
+        print("  VOXEL:", c)
+
+    tech_issues = audit_technic_collisions(model)
+    print(f"Technic 3D collisions : {len(tech_issues)}")
+    for t in tech_issues[:15]:
+        print("  STUDIO:", t)
 
     rb_gz = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0a6a1838-6e7f-4bbe-bb29-140e05926aed/scratch/catalog/elements.csv.gz"
     missing = model.verify_catalog(rb_gz)
-    print(f"Catalog mismatches : {len(missing)}")
+    print(f"Catalog mismatches    : {len(missing)}")
     for msg in missing:
         print("  CATALOG:", msg)
 
     xs = [v for p in model.parts for v in (p.wbbox[0], p.wbbox[1])]
     ys = [v for p in model.parts for v in (p.wbbox[2], p.wbbox[3])]
     zs = [v for p in model.parts for v in (p.wbbox[4], p.wbbox[5])]
-    print(f"Physical dimensions: {(max(xs)-min(xs))*0.04:.1f} cm span x {(max(zs)-min(zs))*0.04:.1f} cm len x {(max(ys)-min(ys))*0.04:.1f} cm H")
+    print(f"Physical dimensions   : {(max(xs)-min(xs))*0.04:.1f} cm span x {(max(zs)-min(zs))*0.04:.1f} cm len x {(max(ys)-min(ys))*0.04:.1f} cm H")
 
     ldr_path = os.path.join(out_dir, "macchi_m33_b6_ailerons_bench.ldr")
     xml_path = os.path.join(out_dir, "macchi_m33_b6_ailerons_bench_bricklink.xml")
