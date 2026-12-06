@@ -23,3 +23,13 @@ Sezione spaccata (*cutaway testbed*) costruita nella stessa scala **`v4` (~1:13,
 ## Statistiche `B6`
 - **Dimensioni banco prova**: 52,0 cm apertura × 24,0 cm lunghezza × 9,0 cm altezza
 - **Pezzi**: **961 pezzi** (90 lotti BrickLink), **0 collisioni voxel**, **0 collisioni 3D Technic/Studio**, **100% pezzi reali verificati**
+
+## File per BrickLink Studio (`.mpd` a 4 submodel per rotazione in 1 clic)
+Oltre al classico `.ldr` piatto, è presente **`macchi_m33_b6_ailerons_bench.mpd`** suddiviso in 4 submodel con il perno d'origine già centrato sugli alberi Technic (`0, -110, 640`):
+- `struttura_fissa.ldr` (802 pezzi): scafo, culla, longherone, cuscinetti e ala fissa
+- `sub_cloche.ldr` (11 pezzi): cloche completa + albero Z + ingranaggio centrale
+- `sub_alettone_sx.ldr` (74 pezzi): ingranaggio + semialbero SX + 3× `32064a` + alettone sinistro
+- `sub_alettone_dx.ldr` (74 pezzi): ingranaggio + semialbero DX + 3× `32064a` + alettone destro
+
+In Studio basta cliccare uno dei 3 submodel mobili (o selezionarlo nella *Step List* a destra) e premere **`H` (Hinge)** per ruotarlo attorno all'albero.
+

@@ -536,6 +536,95 @@ def audit_technic_collisions(model: LDrawModel):
     return issues
 
 
+def export_b6_mpd(model: LDrawModel, filepath: str) -> Dict[str, int]:
+    """
+    Export B6 as an LDraw Multi-Part Document (.mpd) with 4 BrickLink Studio submodels:
+      - struttura_fissa.ldr  (origin 0, 0, 0)
+      - sub_cloche.ldr       (origin 0, -110, 640 — exact Z-shaft axis!)
+      - sub_alettone_sx.ldr  (origin 0, -110, 640 — exact X-hinge axis!)
+      - sub_alettone_dx.ldr  (origin 0, -110, 640 — exact X-hinge axis!)
+    In BrickLink Studio each moving assembly is selectable with 1 click and rotates
+    cleanly around its Technic axle using Hinge (H).
+    """
+    os.makedirs(os.path.dirname(filepath), exist_ok=True)
+    fmt = lambda v: "0" if abs(v) < 1e-6 else f"{v:.4f}".rstrip("0").rstrip(".")
+
+    PIVOT = (0.0, -110.0, 640.0)
+    groups = {
+        "struttura_fissa.ldr": [],
+        "sub_cloche.ldr": [],
+        "sub_alettone_sx.ldr": [],
+        "sub_alettone_dx.ldr": [],
+    }
+    origins = {
+        "struttura_fissa.ldr": (0.0, 0.0, 0.0),
+        "sub_cloche.ldr": PIVOT,
+        "sub_alettone_sx.ldr": PIVOT,
+        "sub_alettone_dx.ldr": PIVOT,
+    }
+    titles = {
+        "struttura_fissa.ldr": "Struttura fissa (scafo, culla, longherone, cuscinetti e ala fissa)",
+        "sub_cloche.ldr": "Gruppo mobile Cloche (asse Z, ingranaggio centrale, 32064a, jumper 15573, asta)",
+        "sub_alettone_sx.ldr": "Gruppo mobile Alettone Sinistro (ingranaggio, semialbero SX, 3x 32064a, alettone)",
+        "sub_alettone_dx.ldr": "Gruppo mobile Alettone Destro (ingranaggio, semialbero DX, 3x 32064a, alettone)",
+    }
+
+    for pp in model.parts:
+        if (pp.custom_shape in ("axle_z", "gear_z", "bush_z", "stick_shaft", "stick_grip") or
+                (pp.section == "Cockpit & Cloche" and pp.part_key in ("32064a", "15573"))):
+            groups["sub_cloche.ldr"].append(pp)
+        elif (pp.custom_shape in ("gear_x_l", "axle_l", "joiner_l") or
+                (pp.custom_shape == "bush_x" and pp.tx < 0) or
+                (pp.section == "Moving Ailerons" and pp.tx < 0)):
+            groups["sub_alettone_sx.ldr"].append(pp)
+        elif (pp.custom_shape in ("gear_x_r", "axle_r", "joiner_r") or
+                (pp.custom_shape == "bush_x" and pp.tx >= 0) or
+                (pp.section == "Moving Ailerons" and pp.tx >= 0)):
+            groups["sub_alettone_dx.ldr"].append(pp)
+        else:
+            groups["struttura_fissa.ldr"].append(pp)
+
+    assert sum(len(v) for v in groups.values()) == len(model.parts), "Submodel part count mismatch!"
+
+    main_name = os.path.basename(filepath)
+    lines = [
+        f"0 FILE {main_name}",
+        f"0 {model.title} (MPD Submodels)",
+        f"0 Name: {main_name}",
+        f"0 Author: {model.author}",
+        "0 !LDRAW_ORG Model",
+        "0 !LICENSE Redistributable under CCAL version 2.0",
+        "",
+    ]
+    for sub_name in ("struttura_fissa.ldr", "sub_cloche.ldr", "sub_alettone_sx.ldr", "sub_alettone_dx.ldr"):
+        ox, oy, oz = origins[sub_name]
+        lines.append(f"1 16 {fmt(ox)} {fmt(oy)} {fmt(oz)} 1 0 0 0 1 0 0 0 1 {sub_name}")
+    lines.extend(["0 NOFILE", ""])
+
+    for sub_name in ("struttura_fissa.ldr", "sub_cloche.ldr", "sub_alettone_sx.ldr", "sub_alettone_dx.ldr"):
+        ox, oy, oz = origins[sub_name]
+        lines.extend([
+            f"0 FILE {sub_name}",
+            f"0 {titles[sub_name]}",
+            f"0 Name: {sub_name}",
+            f"0 Author: {model.author}",
+            "0 !LDRAW_ORG Model",
+            "",
+        ])
+        for pp in groups[sub_name]:
+            spec = PARTS[pp.part_key]
+            rstr = " ".join(fmt(v) for v in pp.rot)
+            lines.append(
+                f"1 {pp.color} {fmt(pp.tx - ox)} {fmt(pp.ty - oy)} {fmt(pp.tz - oz)} {rstr} {spec.ldraw}"
+            )
+        lines.extend(["0 NOFILE", ""])
+
+    with open(filepath, "w") as f:
+        f.write("\n".join(lines))
+
+    return {k: len(v) for k, v in groups.items()}
+
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     parser = argparse.ArgumentParser(description="Build Macchi M.33 B6 Differential Ailerons Cutaway Testbed.")
@@ -569,12 +658,15 @@ def main():
     print(f"Physical dimensions   : {(max(xs)-min(xs))*0.04:.1f} cm span x {(max(zs)-min(zs))*0.04:.1f} cm len x {(max(ys)-min(ys))*0.04:.1f} cm H")
 
     ldr_path = os.path.join(out_dir, "macchi_m33_b6_ailerons_bench.ldr")
+    mpd_path = os.path.join(out_dir, "macchi_m33_b6_ailerons_bench.mpd")
     xml_path = os.path.join(out_dir, "macchi_m33_b6_ailerons_bench_bricklink.xml")
     csv_path = os.path.join(out_dir, "macchi_m33_b6_ailerons_bench_bom.csv")
     json_path = os.path.join(out_dir, "macchi_m33_b6_viewer_data.json")
     png_path = os.path.join(out_dir, "macchi_m33_b6_4view_render.png")
 
     model.export_ldraw(ldr_path)
+    sub_counts = export_b6_mpd(model, mpd_path)
+    print("MPD submodels         :", sub_counts)
     model.export_bricklink_xml(xml_path)
     model.export_bom_csv(csv_path)
     vdata = model.export_viewer_data()
