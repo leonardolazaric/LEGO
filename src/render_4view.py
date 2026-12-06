@@ -179,11 +179,12 @@ def render_4view(json_path: str, out_png: str):
                             img[off] = r; img[off + 1] = g; img[off + 2] = bl
 
     span_ldu = max(xs) - min(xs)
+    height_ldu = max(ys) - min(ys)
     len_ldu = max(zs) - min(zs)
-    s_side = (600 * 0.78) / max(len_ldu, 1.0)
-    s_front = (600 * 0.84) / max(span_ldu, 1.0)
+    s_side = min((600 * 0.78) / max(len_ldu, 1.0), (450 * 0.80) / max(height_ldu, 1.0))
+    s_front = min((600 * 0.84) / max(span_ldu, 1.0), (450 * 0.80) / max(height_ldu, 1.0))
     s_top = min((600 * 0.78) / max(span_ldu, 1.0), (450 * 0.80) / max(len_ldu, 1.0))
-    s_iso = (600 * 0.76) / max(span_ldu, len_ldu, 1.0)
+    s_iso = min((600 * 0.76) / max(span_ldu, len_ldu, 1.0), (450 * 0.76) / max(height_ldu, 1.0))
 
     draw_view(0,   0,   600, 450, yaw_deg=90,  pitch_deg=0,   scale=s_side)   # Side Profile
     draw_view(600, 0,   600, 450, yaw_deg=180, pitch_deg=0,   scale=s_front)  # Front View

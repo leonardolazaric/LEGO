@@ -1,0 +1,72 @@
+LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLink_Color,Quantity
+3460.dat,3460,3460,Plate 1 x 8,Red,4,5,299
+3024.dat,3024,3024,Plate 1 x 1,Tan,19,2,215
+3024.dat,3024,3024,Plate 1 x 1,Red,4,5,194
+3023.dat,3023,3023,Plate 1 x 2,Red,4,5,168
+3023.dat,3023,3023,Plate 1 x 2,Tan,19,2,118
+2780.dat,2780,2780,Technic Pin with Friction,Black,0,11,115
+3710.dat,3710,3710,Plate 1 x 4,Red,4,5,84
+32803.dat,32803,32803,Slope Curved 2 x 2 Inverted,Tan,19,2,56
+3623.dat,3623,3623,Plate 1 x 3,Red,4,5,56
+15068.dat,15068,15068,Slope Curved 2 x 2 x 2/3,Red,4,5,52
+3666.dat,3666,3666,Plate 1 x 6,Red,4,5,48
+3022.dat,3022,3022,Plate 2 x 2,Tan,19,2,44
+3024.dat,3024,3024,Plate 1 x 1,Dark Bluish Gray,72,85,38
+85984.dat,85984,85984,Slope 30 1 x 2 x 2/3,Red,4,5,34
+3021.dat,3021,3021,Plate 2 x 3,Tan,19,2,32
+3710.dat,3710,3710,Plate 1 x 4,Tan,19,2,30
+3623.dat,3623,3623,Plate 1 x 3,Tan,19,2,25
+3795.dat,3795,3795,Plate 2 x 6,Tan,19,2,24
+87079.dat,87079,87079,Tile 2 x 4 with Groove,Red,4,5,23
+3021.dat,3021,3021,Plate 2 x 3,Red,4,5,22
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Light Bluish Gray,71,86,22
+3020.dat,3020,3020,Plate 2 x 4,Red,4,5,20
+32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Light Bluish Gray,71,86,18
+3020.dat,3020,3020,Plate 2 x 4,Tan,19,2,17
+3021.dat,3021,3021,Plate 2 x 3,Dark Tan,28,69,17
+3023.dat,3023,3023,Plate 1 x 2,Dark Tan,28,69,17
+3022.dat,3022,3022,Plate 2 x 2,Red,4,5,9
+3022.dat,3022,3022,Plate 2 x 2,Dark Tan,28,69,9
+3069b.dat,3069b,3069b,Tile 1 x 2 with Groove,Red,4,5,9
+3024.dat,3024,3024,Plate 1 x 1,Dark Tan,28,69,8
+3024.dat,3024,3024,Plate 1 x 1,Reddish Brown,70,88,8
+32278.dat,32278,32278,Technic Beam 1 x 15 Thick,Dark Bluish Gray,72,85,7
+32525.dat,32525,32525,Technic Beam 1 x 11 Thick,Dark Bluish Gray,72,85,7
+3460.dat,3460,3460,Plate 1 x 8,Tan,19,2,7
+32278.dat,32278,32278,Technic Beam 1 x 15 Thick,Black,0,11,6
+32525.dat,32525,32525,Technic Beam 1 x 11 Thick,Black,0,11,6
+3795.dat,3795,3795,Plate 2 x 6,Dark Tan,28,69,6
+3034.dat,3034,3034,Plate 2 x 8,Red,4,5,5
+3034.dat,3034,3034,Plate 2 x 8,Tan,19,2,5
+3832.dat,3832,3832,Plate 2 x 10,Black,0,11,5
+3832.dat,3832,3832,Plate 2 x 10,Tan,19,2,5
+26603.dat,26603,26603,Tile 2 x 3,Red,4,5,4
+3666.dat,3666,3666,Plate 1 x 6,Tan,19,2,4
+3710.dat,3710,3710,Plate 1 x 4,Dark Tan,28,69,4
+3795.dat,3795,3795,Plate 2 x 6,Red,4,5,4
+40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Dark Bluish Gray,72,85,4
+3004.dat,3004,3004,Brick 1 x 2,Reddish Brown,70,88,3
+3020.dat,3020,3020,Plate 2 x 4,Dark Tan,28,69,3
+3023.dat,3023,3023,Plate 1 x 2,Black,0,11,3
+3832.dat,3832,3832,Plate 2 x 10,Red,4,5,3
+6636.dat,6636,6636,Tile 1 x 6,Reddish Brown,70,88,3
+3022.dat,3022,3022,Plate 2 x 2,Reddish Brown,70,88,2
+3031.dat,3031,3031,Plate 4 x 4,Red,4,5,2
+3032.dat,3032,3032,Plate 4 x 6,Red,4,5,2
+3034.dat,3034,3034,Plate 2 x 8,Dark Bluish Gray,72,85,2
+3035.dat,3035,3035,Plate 4 x 8,Red,4,5,2
+3062b.dat,3062b,3062b,Brick Round 1 x 1,Black,0,11,2
+3460.dat,3460,3460,Plate 1 x 8,Black,0,11,2
+3460.dat,3460,3460,Plate 1 x 8,Dark Bluish Gray,72,85,2
+3623.dat,3623,3623,Plate 1 x 3,Dark Tan,28,69,2
+3701.dat,3701,3701,Technic Brick 1 x 4,Dark Bluish Gray,72,85,2
+3795.dat,3795,3795,Plate 2 x 6,Reddish Brown,70,88,2
+3832.dat,3832,3832,Plate 2 x 10,Reddish Brown,70,88,2
+40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Black,0,11,2
+41239.dat,41239,41239,Technic Beam 1 x 13 Thick,Black,0,11,2
+4162.dat,4162,4162,Tile 1 x 8,Reddish Brown,70,88,2
+3010.dat,3010,3010,Brick 1 x 4,Dark Bluish Gray,72,85,1
+3062b.dat,3062b,3062b,Brick Round 1 x 1,Red,4,5,1
+32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Dark Bluish Gray,72,85,1
+3710.dat,3710,3710,Plate 1 x 4,Black,0,11,1
+3795.dat,3795,3795,Plate 2 x 6,Black,0,11,1
