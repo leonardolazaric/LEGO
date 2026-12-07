@@ -188,6 +188,7 @@ const PALETTE = {palette_json};
 
 // Open/Cutaway excluded submodel stems per study (matches closed vs open PNGs)
 const OPEN_EXCLUDES = {{
+  s5b: new Set(["sub_pale_classiche"]),
   s1b: new Set(["sub_carenatura_sx_classica", "sub_carenatura_dx_classica"]),
   s1: new Set(["sub_carenatura_sx", "sub_carenatura_dx"]),
   s2: new Set(["sub_pelle_sx", "sub_pelle_dx", "sub_dorso_chiuso"]),
@@ -197,6 +198,7 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
+  s5b: "5B · Comandi Rotore Classico LEGO (~1:10)",
   s1b: "1B · Trasmissione Classica LEGO (~1:18)",
   s1:  "1 · Nacelle & Trasmissione (~1:22)",
   s2:  "2 · Fusoliera & Coda H (~1:25)",
@@ -206,7 +208,7 @@ const TAB_LABELS = {{
 }};
 
 // ==================== GLOBAL STATE ====================
-let activeId = "s1b";
+let activeId = "s5b";
 let gl = null, prog = null;
 let cam = {{ yaw: 0.72, pitch: 0.42, dist: 950, target: [0, 120, 0] }};
 let centerModel = [0, 120, 0];
@@ -218,6 +220,7 @@ let clipZLimit = 9999;
 
 // Kinematic states
 const kin = {{
+  s5bColl: 5, s5bCycPitch: 0, s5bCycRoll: 0, s5bAzim: 0, s5bSpin: true,
   s1bTilt: 0, s1bSpin: true,
   s1Tilt: 0, s1Spin: true,
   s2ClipPct: 100,
@@ -463,8 +466,71 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if (sh.includes("worm_gear") || sh.includes("ae1107c") || sh.includes("ujoint")) {{
-      const isY = sh.includes("ae1107c");
+    if (sh.includes("turntable")) {{
+      const rOut = 0.5 * (lx1 - lx0), rIn = rOut * 0.84, segs = 28;
+      const ctr = xf(0, 0.5*(ly0+ly1), 0);
+      const cA = xf(0, ly0, 0), cB = xf(0, ly1, 0);
+      const aPts = [], bPts = [];
+      for (let k = 0; k < segs; k++) {{
+        const a = (k * 2 * Math.PI) / segs;
+        const rad = (k % 2 === 0) ? rOut : rIn;
+        aPts.push(xf(rad*Math.cos(a), ly0, rad*Math.sin(a)));
+        bPts.push(xf(rad*Math.cos(a), ly1, rad*Math.sin(a)));
+      }}
+      const nB = [cB[0]-cA[0], cB[1]-cA[1], cB[2]-cA[2]];
+      const nl = Math.hypot(nB[0], nB[1], nB[2]) || 1;
+      nB[0]/=nl; nB[1]/=nl; nB[2]/=nl;
+      const nA = [-nB[0], -nB[1], -nB[2]];
+      for (let k = 0; k < segs; k++) {{
+        const k2 = (k + 1) % segs;
+        pushQuad(arr, aPts[k], aPts[k2], bPts[k2], bPts[k], ctr, rgb);
+        pushTri(arr, cB, bPts[k], bPts[k2], nB, rgb);
+        pushTri(arr, cA, aPts[k2], aPts[k], nA, rgb);
+      }}
+      return;
+    }}
+
+    if (sh.includes("rotor_star")) {{
+      for (const deg of [0, 120, 240]) {{
+        const rad = deg * Math.PI / 180, ca = Math.cos(rad), sa = Math.sin(rad);
+        const cs = [];
+        for (const lz of [-9, 49]) {{
+          for (const ly of [ly0, ly1]) {{
+            for (const lx of [-9, 9]) {{
+              cs.push(xf(lx*ca - lz*sa, ly, lx*sa + lz*ca));
+            }}
+          }}
+        }}
+        addBox8(arr, cs, rgb);
+      }}
+      return;
+    }}
+
+    if (sh.includes("ball_link")) {{
+      const emitSub = (ax0, ax1, ay0, ay1, az0, az1) => {{
+        const cs = [];
+        for (const lz of [az0, az1])
+          for (const ly of [ay0, ay1])
+            for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
+        addBox8(arr, cs, rgb);
+      }};
+      emitSub(-3.5, 3.5, -3.5, 3.5, lz0 + 10, lz1 - 10);
+      emitSub(-8.5, 8.5, -5.0, 5.0, lz0, lz0 + 16);
+      emitSub(-8.5, 8.5, -5.0, 5.0, lz1 - 16, lz1);
+      return;
+    }}
+
+    if (sh.includes("rotor_blade")) {{
+      const cs = [
+        xf(-18, ly0, lz0), xf(18, ly0, lz0), xf(-14, ly1, lz0), xf(14, ly1, lz0),
+        xf(-11, ly0, lz1), xf(11, ly0, lz1), xf(-11, ly1, lz1), xf(11, ly1, lz1),
+      ];
+      addBox8(arr, cs, rgb);
+      return;
+    }}
+
+    if (sh.includes("worm_gear") || sh.includes("ae1107c") || sh.includes("ujoint") || sh.includes("gimbal_ball")) {{
+      const isY = sh.includes("ae1107c") || sh.includes("gimbal_ball");
       const segs = 12;
       const rad = 0.5 * (lx1 - lx0);
       const ctr = xf(0, isY ? 0.5*(ly0+ly1) : 0, isY ? 0 : 0.5*(lz0+lz1));
@@ -557,6 +623,20 @@ function addPartMesh(arr, pt) {{
 function bucketKeyOf(studyId, gname, pt) {{
   const sh = String(pt[8] || "");
   const cx = 0.5 * (pt[0] + pt[1]);
+  if (studyId === "s5b") {{
+    if (sh === "crank_axle" || sh === "crank_12t" || sh === "crank_24t") return gname + "::crank_x";
+    if (sh === "mast_shaft" || sh === "mast_20t" || sh === "mast_joiner" || sh === "hub_rotor_star") return gname + "::spin_mast";
+    if (sh === "coll_pinion_axle" || sh === "coll_pinion_8t" || sh === "coll_lever_24t") return gname + "::coll_pinion";
+    if (sh === "coll_rack" || sh === "coll_fork") return gname + "::coll_rack";
+    if (sh === "cyclic_stick") return gname + "::cyc_stick";
+    if (sh === "cyc_pitch_link") return gname + "::cyc_pitch_link";
+    if (sh === "cyc_roll_link") return gname + "::cyc_roll_link";
+    if (sh.startsWith("stat_")) return gname + "::stat_swash";
+    if (sh.startsWith("rot_")) return gname + "::rot_swash";
+    if (sh.startsWith("pitch_link_")) return gname + "::pitch_link_" + sh.split("_")[2];
+    if (sh.startsWith("blade_")) return gname + "::blade_" + sh.split("_")[1];
+    return gname;
+  }}
   if (studyId === "s1b") {{
     if (gname === "sub_banco_classico") {{
       if (sh === "mwgb_12t_z" || sh === "mwgb_acc_axle" || sh === "mwgb_16t_drv") return gname + "::mwgb_drv";
@@ -630,6 +710,43 @@ function computeBucketMatrix(study, bkey, t) {{
   const parts = bkey.split("::");
   if (parts.length < 2) return m4Id();
   const tag = parts[1];
+
+  if (study.meta.id === "s5b") {{
+    const dy = (kin.s5bColl - 5.0) * 1.4;
+    const pDeg = kin.s5bCycPitch, rDeg = kin.s5bCycRoll;
+    const pRad = pDeg * Math.PI / 180, rRad = rDeg * Math.PI / 180;
+    const azDeg = kin.s5bAzim, azRad = azDeg * Math.PI / 180;
+    const rArm = meta.rArm || 40.0;
+    const swY = meta.swashY || 220, rwY = meta.rotSwashY || 256, bY = meta.bladeY || 452;
+
+    if (tag === "crank_x")     return m4PivotXYZ(0, meta.crankY || 38, 0, azDeg * (20 / 12), 0, 0);
+    if (tag === "spin_mast")   return m4RotY(-azRad);
+    if (tag === "coll_pinion") return m4PivotXYZ(meta.collPinionX || 100, meta.collPinionY || 142, 0, 0, 0, -dy * 5.73);
+    if (tag === "coll_rack")   return m4Trans(0, dy, 0);
+    if (tag === "cyc_stick")   return m4PivotXYZ(0, meta.stickY || 82, meta.stickZ || 150, pDeg * 1.5, 0, -rDeg * 1.5);
+    if (tag === "cyc_pitch_link") return m4Trans(0, dy + rArm * Math.sin(pRad), 0);
+    if (tag === "cyc_roll_link")  return m4Trans(0, dy + rArm * (-0.5 * Math.sin(pRad) - 0.866 * Math.sin(rRad)), 0);
+    if (tag === "stat_swash")  return m4Mul(m4Trans(0, dy, 0), m4PivotXYZ(0, swY, 0, pDeg, 0, rDeg));
+    if (tag === "rot_swash")   return m4Mul(m4Trans(0, dy, 0), m4Mul(m4PivotXYZ(0, rwY, 0, pDeg, 0, rDeg), m4RotY(-azRad)));
+    if (tag.startsWith("pitch_link_")) {{
+      const k = parseInt(tag.slice(11), 10);
+      const cur = (k * 120 + (meta.pitchOffDeg || 30.0)) * Math.PI / 180 + azRad;
+      const d = dy + rArm * (Math.cos(cur)*Math.sin(pRad) + Math.sin(cur)*Math.sin(rRad));
+      return m4Mul(m4Trans(0, d, 0), m4RotY(-azRad));
+    }}
+    if (tag.startsWith("blade_")) {{
+      const k = parseInt(tag.slice(6), 10);
+      const angDeg = k * 120;
+      const angRad = angDeg * Math.PI / 180;
+      const cur = angRad + (meta.pitchOffDeg || 30.0) * Math.PI / 180 + azRad;
+      const theta = (kin.s5bColl - 5.0) * 1.4 + (pDeg * Math.cos(cur) + rDeg * Math.sin(cur));
+      // 32125 arm k points along (sin(ang), 0, cos(ang)) -> align to +Z via rotY(-ang), feather around Z at bY, restore + spin azimuth!
+      const toZ = m4Mul(m4RotY(-angRad), m4Trans(0, -bY, 0));
+      const twist = m4RotZ(theta * Math.PI / 180);
+      const fromZ = m4Mul(m4Trans(0, bY, 0), m4RotY(angRad));
+      return m4Mul(m4RotY(-azRad), m4Mul(fromZ, m4Mul(twist, toZ)));
+    }}
+  }}
 
   if (study.meta.id === "s1b") {{
     const spinDeg = kin.s1bSpin ? (t * 48) : 0; // Base interconnect/rotor RPM (engine spins 9x faster!)
@@ -797,7 +914,7 @@ function selectStudy(sid) {{
 function renderTabs() {{
   const nav = document.getElementById("study-tabs");
   nav.innerHTML = "";
-  for (const sid of ["s1b", "s1", "s2", "s3", "s4", "s5"]) {{
+  for (const sid of ["s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
     const btn = document.createElement("button");
     btn.className = "px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition " +
       (sid === activeId ? "tab-active" : "tab-idle");
@@ -866,7 +983,17 @@ function makeSlider(id, label, min, max, step, val, unit, onInput) {{
 
 function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
-  if (activeId === "s1b") {{
+  if (activeId === "s5b") {{
+    pan.innerHTML =
+      makeSlider("s5bcol", "Collettivo Orange (Manopola 24T → Pignone 8T → Cremagliera 3743)", -4, 18, 0.5, kin.s5bColl, "°", "v => kin.s5bColl = v") +
+      makeSlider("s5bcp",  "Ciclico Pitch (Joystick 61903 → Biella 32005a)", -12, 12, 0.5, kin.s5bCycPitch, "°", "v => kin.s5bCycPitch = v") +
+      makeSlider("s5bcr",  "Ciclico Roll (Joystick 61903 → Biella 32005a)", -12, 12, 0.5, kin.s5bCycRoll, "°", "v => kin.s5bCycRoll = v") +
+      makeSlider("s5baz",  "Azimuth Rotore (Manovella Yellow 24T → 12T/20T)", 0, 360, 1, Math.round(kin.s5bAzim), "°", "v => {{ kin.s5bSpin=false; kin.s5bAzim = v; document.getElementById('s5b-spin-chk').checked=false; }}") +
+      `<label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
+        <input id="s5b-spin-chk" type="checkbox" class="accent-emerald-500" ${{kin.s5bSpin ? "checked" : ""}} onchange="kin.s5bSpin = this.checked" />
+        Rotazione automatica rotore & manovella 1,67× (osserva ralla 28T, bielle 32293 & passo pale 62743)
+      </label>`;
+  }} else if (activeId === "s1b") {{
     pan.innerHTML =
       makeSlider("s1bt", "Manovella Tilt 24:1 (Vite 4716 → 24T Blue, 0°→90°)", 0, 90, 1, kin.s1bTilt, "°", "v => kin.s1bTilt = v") +
       `<label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
@@ -941,6 +1068,11 @@ function frame(ts) {{
     const lbl = document.getElementById("val-s5az");
     if (lbl) lbl.textContent = Math.round(kin.s5Azim) + "°";
   }}
+  if (activeId === "s5b" && kin.s5bSpin) {{
+    kin.s5bAzim = (kin.s5bAzim + dt * 55) % 360;
+    const lbl = document.getElementById("val-s5baz");
+    if (lbl) lbl.textContent = Math.round(kin.s5bAzim) + "°";
+  }}
 
   const canvas = gl.canvas;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -992,7 +1124,7 @@ function frame(ts) {{
 
 window.addEventListener("DOMContentLoaded", () => {{
   initGL();
-  selectStudy("s1b");
+  selectStudy("s5b");
   requestAnimationFrame(frame);
 }});
 </script>
@@ -1003,7 +1135,7 @@ window.addEventListener("DOMContentLoaded", () => {{
 
 def main():
     studies = {}
-    for s_key in ("s1b", "s1", "s2", "s3", "s4", "s5"):
+    for s_key in ("s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
         p = Path(SCRATCH_DIR) / f"v22_{s_key}_interactive.json"
         with open(p, "r") as f:
             studies[s_key] = compact_study(json.load(f))

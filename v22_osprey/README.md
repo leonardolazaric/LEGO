@@ -15,16 +15,18 @@ Serie di **5 studi preliminari isolati** del convertiplano **Bell-Boeing V-22 Os
 | **2 · Fusoliera & Coda H** | [`s2_fuselage_tail/`](s2_fuselage_tail/) | **~1:25** | **68,0 × 24,0 × 11,2 cm** | **1.241** | **61** | `0 / 0 / 0` | Scheletro a **12 centine ad anello F1–F12** + 4 longheroni + coda bi-deriva H · **Senza ala (solo sella Orange), portellone posteriore chiuso fisso non apribile** |
 | **3 · Semiala & Flaperoni FBW** | [`s3_wing_flaperons/`](s3_wing_flaperons/) | **~1:15** | **16,0 × 35,2 × 7,0 cm** | **416** | **68** | `0 / 0 / 0` | Scatola alare 2 longheroni + 7 centine + flaperoni interno/esterno indipendenti · **Puro Fly-By-Wire locale (nessuno stick/rinvio alla cabina)** |
 | **4 · Cabina Piloti Isolata** | [`s4_cockpit/`](s4_cockpit/) | **~1:14** | **19,2 × 14,4 × 7,4 cm** | **405** | **70** | `0 / 0 / 0` | Doppi sedili corazzati, **4 MFD**, doppi ciclici e doppie manette **TCL**, canopy trasparente · **Modulo isolato (bus FBW terminato su paratia)** |
-| **5 · Rotore Ciclico & Collettivo** | [`s5_rotor_swashplate/`](s5_rotor_swashplate/) | **~1:10** | **31,5 × 27,3 × 13,8 cm** | **121** | **27** | `0 / 0 / 0` | Piatto fisso `Blue`, piatto rotante `+14,04° Yellow`, collettivo `Orange`, 3 bielle `Red`, 3 servocomandi `Green` · **Senza motore, senza nacelle, senza ogiva/spinner** |
+| **5B · Comandi Rotore Classico LEGO** *(funzionante)* | [`s5b_classic_rotor_controls/`](s5b_classic_rotor_controls/) | **~1:10** | **23,8 × 27,5 × 19,5 cm** | **106** | **46** | `0 / 0 / 0` | **Meccanismo ciclico & collettivo funzionante 100% classico LEGO Technic**: manovella `24T → 12T⊥20T`, collettivo a **cremagliera `3743` + pignone `8T` `3647`** + forcella `3709`, stick ciclico 2 assi su **cardano `61903`** + 2 bielle sferiche `32005a`/`6628`, piatto oscillante su **sfera passante `53585`** + **ralla 28T `99009`/`99010`** + stelle `32125` (`+30°`), mozzo esposto `32125`/`44374` + 3 bielle sferiche `32293` + 3 pale aerodinamiche `62743` · **Senza motore, senza nacelle, senza ogiva/spinner** |
+| **5 · Rotore Ciclico & Collettivo** *(studless)* | [`s5_rotor_swashplate/`](s5_rotor_swashplate/) | **~1:10** | **31,5 × 27,3 × 13,8 cm** | **121** | **27** | `0 / 0 / 0` | Piatto fisso `Blue`, piatto rotante `+14,04° Yellow`, collettivo `Orange`, 3 bielle `Red`, 3 servocomandi `Green` · **Senza motore, senza nacelle, senza ogiva/spinner** |
 
 ---
 
 ## Dashboard 3D Interattiva Unificata (WebGL1)
 
-- **Visualizzatore unificato a 6 tab**: [`v22_osprey_5_studies_lab.html`](v22_osprey_5_studies_lab.html)
+- **Visualizzatore unificato a 7 tab**: [`v22_osprey_5_studies_lab.html`](v22_osprey_5_studies_lab.html)
 - Funzionalità per ogni studio:
   - Toggle istantaneo **Chiuso / Spaccato (*Cutaway*)** e attivazione/disattivazione dei singoli sotto-assiemi `.mpd`.
-  - **Studio 1B (Classico LEGO)**: Ingranaggi dentati 3D animati con rapporti meccanici reali (`AE1107C 9× → PRGB -3× → Rotore/Cardano 1× → Freno 40T 1,67×`) + manovella tilt **24:1** accoppiata alle viti senza fine `4716` (`0° → 90°`).
+  - **Studio 5B (Comandi Rotore Classico LEGO)**: Cinematica accoppiata reale di **Collettivo** (volantino `24T` → pignone `8T` → cremagliera `3743` → forcella `3709` → sfera `53585`), **Ciclico Pitch/Roll** (stick 2 assi su cardano `61903` → bielle `32005a` → ralla 28T `99009`/`99010`), **Rotazione Rotore** (manovella `1,67×` → `12T⊥20T` → albero + stella `32125` + 3 bielle `32293` + variazione passo reale sulle 3 pale `62743`).
+  - **Studio 1B (Trasmissione Classica LEGO)**: Ingranaggi dentati 3D animati con rapporti meccanici reali (`AE1107C 9× → PRGB -3× → Rotore/Cardano 1× → Freno 40T 1,67×`) + manovella tilt **24:1** accoppiata alle viti senza fine `4716` (`0° → 90°`).
   - **Studio 1**: Tilt continuo delle nacelle `0° → 90°` attorno a `(Y=150, Z=20)` e rotazione concentrica di alberi e coppie coniche.
   - **Studio 2**: Sezionatore longitudinale *Hardware Clip Z* attraverso le 12 centine `F1–F12`, la sella alare vuota e la rampa sigillata.
   - **Studio 3**: Movimentazione indipendente di Flaperon Interno (`-25°..+65°`), Flaperon Esterno (`-25°..+65°`) e bielle locali FBW.
@@ -39,11 +41,11 @@ Serie di **5 studi preliminari isolati** del convertiplano **Bell-Boeing V-22 Os
 | :--- | :---: | :--- |
 | **LBG / DBG** | `71 / 72` | Struttura primaria cava (centine, longheroni, ordinate, banchi di prova) |
 | **White** | `15` | Gusci aerodinamici e carenature sottili rimovibili con 1 clic (*cutaway*) |
-| **Red** | `4` | Motori turboshaft `AE1107C` (S1), Flaperoni mobili (S3), bielle passo/squadrette (S5), impugnature manovra |
-| **Yellow** | `14` | Coppie coniche e trasmissioni `32270` (S1), piatto rotante / estremità pale (S5), aste attuatori FBW (S3) e stick |
-| **Blue** | `1` | Attuatori tilt e attuatori locali FBW (S1/S3), piatto oscillante fisso non-rotante (S5) |
-| **Orange** | `25` | Sella carosello ala vuota (S2), bus ottico FBW e anelli passaggio albero (S3/S4), slitta Collettivo (S5) |
-| **Green / Lime** | `2 / 27` | Calcolatori FCC & 4 Display `MFD` vetro-cabina (S3/S4), 3 servocomandi fissi piatto ciclico (S5) |
+| **Red** | `4` | Motori turboshaft `AE1107C` (S1), Flaperoni mobili (S3), bielle passo/squadrette (S5/S5B), impugnature manovra |
+| **Yellow** | `14` | Coppie coniche e trasmissioni `32270` (S1/S5B), piatto rotante / estremità pale (S5/S5B), aste attuatori FBW (S3) e stick |
+| **Blue** | `1` | Attuatori tilt e attuatori locali FBW (S1/S3), piatto oscillante fisso non-rotante (S5/S5B) |
+| **Orange** | `25` | Sella carosello ala vuota (S2), bus ottico FBW e anelli passaggio albero (S3/S4), cremagliera/slitta Collettivo (S5/S5B) |
+| **Green / Lime** | `2 / 27` | Calcolatori FCC & 4 Display `MFD` vetro-cabina (S3/S4), comandi e tiranti piatto ciclico (S5/S5B) |
 | **Trans-Clear** | `47` | Vetratura anteriore `3823` e lucernari superiori cabina (S4) |
 
 ---
@@ -64,5 +66,6 @@ python3 src/v22/build_s2_fuselage_tail.py
 python3 src/v22/build_s3_wing_flaperons.py
 python3 src/v22/build_s4_cockpit.py
 python3 src/v22/build_s5_rotor_swashplate.py
+python3 src/v22/build_s5b_classic_rotor_controls.py
 python3 src/v22/build_v22_lab_dashboard.py
 ```

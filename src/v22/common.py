@@ -75,11 +75,12 @@ R_GEAR_X: Tuple[float, ...] = (0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0)
 R_GEAR_Y: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0)
 
 # Part categories for OBB Technic audit
-PIN_KEYS: Set[str] = {"2780", "3673", "6558"}
+PIN_KEYS: Set[str] = {"2780", "3673", "6558", "6628"}
 AXLE_KEYS: Set[str] = {"3704", "32062", "4519", "3705", "32073", "3706", "3707", "3708", "30374"}
-LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677"}
-HOLE_BRICK_KEYS: Set[str] = {"6541", "3700", "32000", "3701", "3894", "3702", "2730", "3895", "3703", "32064a", "3709", "3738"}
-CONNECTOR_KEYS: Set[str] = {"59443", "6538b", "61903", "6536", "32039"}
+LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677", "44374"}
+HOLE_BRICK_KEYS: Set[str] = {"6541", "3700", "32000", "3701", "3894", "3702", "2730", "3895", "3703", "32064a", "3709", "3738", "32125"}
+CONNECTOR_KEYS: Set[str] = {"59443", "6538b", "61903", "6536", "32039", "99009", "99010", "53585", "62743"}
+BALL_LINK_KEYS: Set[str] = {"32005a", "32293"}
 GEAR_KEYS: Set[str] = {"3647", "4019", "3648b", "3649", "3650c", "6589", "32270", "32269", "4716"}
 BEVEL_KEYS: Set[str] = {"32270", "32269", "6589", "3650c"}
 GEAR_PITCH_R: Dict[str, float] = {
@@ -188,6 +189,17 @@ def audit_technic_obb_collisions(
             if (ki in PIN_KEYS and kj in pin_carriers) or (kj in PIN_KEYS and ki in pin_carriers):
                 continue
             if (ki in AXLE_KEYS and kj in axle_carriers) or (kj in AXLE_KEYS and ki in axle_carriers):
+                continue
+            # Towball pin 6628 snapping cleanly into ball-socket link 32005a / 32293
+            if (ki == "6628" and kj in BALL_LINK_KEYS) or (kj == "6628" and ki in BALL_LINK_KEYS):
+                continue
+            # Snap-together 2-part 28T turntable (99009 + 99010) & central gimbal ball 53585 inside open turntable center
+            if {ki, kj} == {"99009", "99010"} or (
+                "53585" in (ki, kj) and ({ki, kj} & {"99009", "99010"})
+            ):
+                continue
+            # Pinion gear meshing cleanly onto 3743 Gear Rack
+            if ("3743" in (ki, kj)) and (({ki, kj} - {"3743"}) <= GEAR_KEYS):
                 continue
 
             if obbs[i] is None:

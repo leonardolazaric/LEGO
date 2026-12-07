@@ -138,9 +138,69 @@ def render_4view(json_path: str, out_png: str):
                         emit_tri(c_b, b_pts[k2], b_pts[k], rgb, is_trans)
                     continue
 
-                if "worm_gear" in sh or "ae1107c" in sh:
-                    # Cylindrical barrel / worm screw along local Z (or Y for 3941)
-                    is_y_cyl = ("ae1107c" in sh)
+                if "turntable" in sh:
+                    # 28-tooth cylindrical turntable ring along local Y
+                    r_out = 0.5 * (lx1 - lx0)
+                    r_in = r_out * 0.84
+                    segs = 28
+                    b_pts, t_pts = [], []
+                    for k in range(segs):
+                        ang = (k * 2.0 * math.pi) / segs
+                        rad = r_out if (k % 2 == 0) else r_in
+                        b_pts.append(_xf(rad * math.cos(ang), ly0, rad * math.sin(ang)))
+                        t_pts.append(_xf(rad * math.cos(ang), ly1, rad * math.sin(ang)))
+                    c_b = _xf(0.0, ly0, 0.0); c_t = _xf(0.0, ly1, 0.0)
+                    for k in range(segs):
+                        k2 = (k + 1) % segs
+                        emit_quad(b_pts[k], b_pts[k2], t_pts[k2], t_pts[k], rgb, is_trans)
+                        emit_tri(c_t, t_pts[k], t_pts[k2], rgb, is_trans)
+                        emit_tri(c_b, b_pts[k2], b_pts[k], rgb, is_trans)
+                    continue
+
+                if "rotor_star" in sh:
+                    # 3-blade 120-deg star (32125 / 44374): central hub + 3 arms at 0 (+Z), 120, 240 deg
+                    def _emit_local_box(x0l, x1l, y0l, y1l, z0l, z1l, ang_deg=0.0):
+                        ca, sa = math.cos(math.radians(ang_deg)), math.sin(math.radians(ang_deg))
+                        lv = [
+                            (x0l, y0l, z0l), (x1l, y0l, z0l), (x1l, y1l, z0l), (x0l, y1l, z0l),
+                            (x0l, y0l, z1l), (x1l, y0l, z1l), (x1l, y1l, z1l), (x0l, y1l, z1l),
+                        ]
+                        vv = [_xf(vx * ca - vz * sa, vy, vx * sa + vz * ca) for vx, vy, vz in lv]
+                        for a, b, ci, d in ((0,1,2,3),(4,7,6,5),(0,3,7,4),(1,5,6,2),(3,2,6,7),(0,4,5,1)):
+                            emit_quad(vv[a], vv[b], vv[ci], vv[d], rgb, is_trans)
+                    for ang_arm in (0.0, 120.0, 240.0):
+                        _emit_local_box(-9.0, 9.0, ly0, ly1, -9.0, 49.0, ang_arm)
+                    continue
+
+                if "ball_link" in sh:
+                    # Slim pushrod shaft with end socket collars along local Z (0..L)
+                    def _emit_sub(x0l, x1l, y0l, y1l, z0l, z1l):
+                        lv = [
+                            (x0l, y0l, z0l), (x1l, y0l, z0l), (x1l, y1l, z0l), (x0l, y1l, z0l),
+                            (x0l, y0l, z1l), (x1l, y0l, z1l), (x1l, y1l, z1l), (x0l, y1l, z1l),
+                        ]
+                        vv = [_xf(vx, vy, vz) for vx, vy, vz in lv]
+                        for a, b, ci, d in ((0,1,2,3),(4,7,6,5),(0,3,7,4),(1,5,6,2),(3,2,6,7),(0,4,5,1)):
+                            emit_quad(vv[a], vv[b], vv[ci], vv[d], rgb, is_trans)
+                    _emit_sub(-3.5, 3.5, -3.5, 3.5, lz0 + 10.0, lz1 - 10.0)
+                    _emit_sub(-8.5, 8.5, -5.0, 5.0, lz0, lz0 + 16.0)
+                    _emit_sub(-8.5, 8.5, -5.0, 5.0, lz1 - 16.0, lz1)
+                    continue
+
+                if "rotor_blade" in sh:
+                    # Sleek tapered 2x16 aerodynamic rotor blade along -Z (62743: Z=[-300, +20])
+                    lv = [
+                        (-11.0, ly0, lz1), (11.0, ly0, lz1), (11.0, ly1, lz1), (-11.0, ly1, lz1),
+                        (-18.0, ly0, lz0), (18.0, ly0, lz0), (14.0, ly1, lz0), (-14.0, ly1, lz0),
+                    ]
+                    vv = [_xf(vx, vy, vz) for vx, vy, vz in lv]
+                    for a, b, ci, d in ((0,1,2,3),(4,7,6,5),(0,3,7,4),(1,5,6,2),(3,2,6,7),(0,4,5,1)):
+                        emit_quad(vv[a], vv[b], vv[ci], vv[d], rgb, is_trans)
+                    continue
+
+                if "worm_gear" in sh or "ae1107c" in sh or "gimbal_ball" in sh:
+                    # Cylindrical barrel / worm screw along local Z (or Y for 3941 / 53585)
+                    is_y_cyl = ("ae1107c" in sh or "gimbal_ball" in sh)
                     segs = 12
                     if is_y_cyl:
                         rad = 0.5 * (lx1 - lx0)
