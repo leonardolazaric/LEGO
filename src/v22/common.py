@@ -1,0 +1,384 @@
+"""
+Shared utilities for Bell-Boeing V-22 Osprey preliminary lightweight LEGO studies.
+
+Features:
+- Laboratory color legend constants (strictly verified against Rebrickable catalog)
+- Exact 3D Oriented Bounding Box (SAT 15-axis) Technic/kinematic collision auditor
+- Multi-submodel BrickLink Studio MPD exporter
+- Standard export & verification pipeline (0 voxel, 0 OBB, 0 catalog) + interactive JSON
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+from collections import defaultdict
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from ldraw_engine import (
+    BLACK,
+    BLUE,
+    BROWN,
+    COLORS,
+    DARK_TAN,
+    DBG,
+    GOLD,
+    GREEN,
+    LBG,
+    LIME,
+    ORANGE,
+    PARTS,
+    RED,
+    ROT_Y,
+    TAN,
+    TRANS_CLEAR,
+    TRANS_LIGHT_BLUE,
+    WHITE,
+    YELLOW,
+    LDrawModel,
+    PlacedPart,
+    mat_mul3,
+    rot_x_mat,
+    rot_y_mat,
+    rot_z_mat,
+)
+from render_4view import render_4view
+
+REBRICKABLE_ELEMENTS_GZ = (
+    "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
+    "0a6a1838-6e7f-4bbe-bb29-140e05926aed/scratch/catalog/elements.csv.gz"
+)
+SCRATCH_DIR = (
+    "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
+    "0a6a1838-6e7f-4bbe-bb29-140e05926aed/scratch"
+)
+
+# Common LDraw rotation helpers (length axis Z/Y/X for Technic liftarms, pins, axles)
+R_LONG_Z: Tuple[float, ...] = (0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)   # L=Z, holes=X, thk=Y(18)
+R_RIB_Y:  Tuple[float, ...] = (0.0, 1.0, 0.0, 0.0, 0.0, -1.0, -1.0, 0.0, 0.0)  # L=Y, holes=X, thk=Z(18)
+R_RIB_YZ: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0)   # L=Y, holes=Z, thk=X(18)
+R_LONG_X: Tuple[float, ...] = (0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0)   # L=X, holes=Y, thk=Z(18)
+R_BEAM_X_HZ: Tuple[float, ...] = (0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)  # L=X, holes=Z, thk=Y(18)
+R_BEAM_Z_HY: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)  # L=Z, holes=Y, thk=X(18)
+
+# Pins & Axles naturally lie along local X in LDraw:
+R_PIN_X: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+R_PIN_Y: Tuple[float, ...] = (0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)
+R_PIN_Z: Tuple[float, ...] = (0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0)
+
+# Bush / Bevel Gear naturally have bore along local Z in LDraw:
+R_GEAR_Z: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+R_GEAR_X: Tuple[float, ...] = (0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0)
+R_GEAR_Y: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0)
+
+# Part categories for OBB Technic audit
+PIN_KEYS: Set[str] = {"2780", "3673", "6558"}
+AXLE_KEYS: Set[str] = {"32062", "4519", "3705", "32073", "3706", "3707", "3708", "30374"}
+LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677"}
+HOLE_BRICK_KEYS: Set[str] = {"6541", "3700", "3701", "3894", "3702", "2730", "3895", "3703", "32064a"}
+CONNECTOR_KEYS: Set[str] = {"59443", "6536", "32039"}
+GEAR_KEYS: Set[str] = {"32270"}
+BUSH_KEYS: Set[str] = {"3713", "32123b"}
+CONE_HOLE_KEYS: Set[str] = {"3943b", "3941"}
+
+
+def _obb_of_part(pp: PlacedPart, shrink: float = 0.35):
+    spec = PARTS[pp.part_key]
+    lx0, lx1, ly0, ly1, lz0, lz1 = spec.bbox
+    lcx = 0.5 * (lx0 + lx1)
+    lcy = 0.5 * (ly0 + ly1)
+    lcz = 0.5 * (lz0 + lz1)
+    hx = max(0.1, 0.5 * (lx1 - lx0) - shrink)
+    hy = max(0.1, 0.5 * (ly1 - ly0) - shrink)
+    hz = max(0.1, 0.5 * (lz1 - lz0) - shrink)
+    r = pp.rot
+    cx = pp.tx + r[0] * lcx + r[1] * lcy + r[2] * lcz
+    cy = pp.ty + r[3] * lcx + r[4] * lcy + r[5] * lcz
+    cz = pp.tz + r[6] * lcx + r[7] * lcy + r[8] * lcz
+    axes = (
+        (r[0], r[3], r[6]),
+        (r[1], r[4], r[7]),
+        (r[2], r[5], r[8]),
+    )
+    return (cx, cy, cz), axes, (hx, hy, hz)
+
+
+def _dot(a, b) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _cross(a, b):
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def obb_overlap(obb_a, obb_b) -> bool:
+    ca, aa, ea = obb_a
+    cb, ab, eb = obb_b
+    d = (cb[0] - ca[0], cb[1] - ca[1], cb[2] - ca[2])
+
+    # Build 15 candidate separating axes (3 A, 3 B, 9 cross products)
+    cand_axes = list(aa) + list(ab)
+    for i in range(3):
+        for j in range(3):
+            cp = _cross(aa[i], ab[j])
+            if cp[0] * cp[0] + cp[1] * cp[1] + cp[2] * cp[2] > 1e-8:
+                cand_axes.append(cp)
+
+    for L in cand_axes:
+        dist = abs(_dot(d, L))
+        ra = ea[0] * abs(_dot(aa[0], L)) + ea[1] * abs(_dot(aa[1], L)) + ea[2] * abs(_dot(aa[2], L))
+        rb = eb[0] * abs(_dot(ab[0], L)) + eb[1] * abs(_dot(ab[1], L)) + eb[2] * abs(_dot(ab[2], L))
+        if dist >= ra + rb:
+            return False
+    return True
+
+
+def audit_technic_obb_collisions(
+    model: LDrawModel,
+    extra_allowed_fn: Optional[Callable[[PlacedPart, PlacedPart], bool]] = None,
+) -> List[str]:
+    """
+    Studio-grade exact 3D Oriented Bounding Box (15-axis SAT) collision check.
+    Permits only legal Technic pin/axle passes through holes and meshing bevel gear pairs.
+    """
+    issues: List[str] = []
+    pin_carriers = HOLE_BRICK_KEYS | LIFTARM_KEYS | CONNECTOR_KEYS
+    axle_carriers = HOLE_BRICK_KEYS | LIFTARM_KEYS | CONNECTOR_KEYS | GEAR_KEYS | BUSH_KEYS | CONE_HOLE_KEYS
+
+    n = len(model.parts)
+    obbs = [None] * n
+    is_grid_solid = [
+        (PARTS[p.part_key].solid_voxels and p.high_dir != "custom")
+        for p in model.parts
+    ]
+    eps_coarse = 0.6
+
+    for i in range(n):
+        pi = model.parts[i]
+        bi = pi.wbbox
+        ki = pi.part_key
+        gi = is_grid_solid[i]
+        for j in range(i + 1, n):
+            gj = is_grid_solid[j]
+            if gi and gj:
+                # Already strictly audited by integer 3D voxel occupancy map
+                continue
+            pj = model.parts[j]
+            bj = pj.wbbox
+            if not (
+                bi[0] + eps_coarse < bj[1] and bi[1] - eps_coarse > bj[0]
+                and bi[2] + eps_coarse < bj[3] and bi[3] - eps_coarse > bj[2]
+                and bi[4] + eps_coarse < bj[5] and bi[5] - eps_coarse > bj[4]
+            ):
+                continue
+
+            kj = pj.part_key
+            if (ki in PIN_KEYS and kj in pin_carriers) or (kj in PIN_KEYS and ki in pin_carriers):
+                continue
+            if (ki in AXLE_KEYS and kj in axle_carriers) or (kj in AXLE_KEYS and ki in axle_carriers):
+                continue
+
+            if obbs[i] is None:
+                obbs[i] = _obb_of_part(pi)
+            if obbs[j] is None:
+                obbs[j] = _obb_of_part(pj)
+            if not obb_overlap(obbs[i], obbs[j]):
+                continue
+
+            if ki in GEAR_KEYS and kj in GEAR_KEYS:
+                ci, cj = obbs[i][0], obbs[j][0]
+                dist = math.dist(ci, cj)
+                if dist >= 22.0:
+                    continue
+            if extra_allowed_fn is not None and extra_allowed_fn(pi, pj):
+                continue
+
+            issues.append(
+                f"3D OBB overlap: {ki}({pi.section}/{pi.custom_shape}) vs "
+                f"{kj}({pj.section}/{pj.custom_shape}) near "
+                f"X[{max(bi[0], bj[0]):.1f},{min(bi[1], bj[1]):.1f}] "
+                f"Y[{max(bi[2], bj[2]):.1f},{min(bi[3], bj[3]):.1f}] "
+                f"Z[{max(bi[4], bj[4]):.1f},{min(bi[5], bj[5]):.1f}]"
+            )
+    return issues
+
+
+def export_mpd(
+    model: LDrawModel,
+    filepath: str,
+    submodel_defs: Sequence[Tuple[str, str]],
+    classify_fn: Callable[[PlacedPart], str],
+) -> Dict[str, int]:
+    os.makedirs(os.path.dirname(filepath), exist_ok=True)
+    fmt = lambda v: "0" if abs(v) < 1e-6 else f"{v:.4f}".rstrip("0").rstrip(".")
+
+    groups: Dict[str, List[PlacedPart]] = {name: [] for name, _ in submodel_defs}
+    for pp in model.parts:
+        gname = classify_fn(pp)
+        if gname not in groups:
+            raise KeyError(f"Unregistered submodel '{gname}' for section '{pp.section}'")
+        groups[gname].append(pp)
+    assert sum(len(v) for v in groups.values()) == len(model.parts)
+
+    main_name = os.path.basename(filepath)
+    lines = [
+        f"0 FILE {main_name}",
+        f"0 {model.title} (MPD {len(submodel_defs)} Submodels)",
+        f"0 Name: {main_name}",
+        f"0 Author: {model.author}",
+        "0 !LDRAW_ORG Model",
+        "0 !LICENSE Redistributable under CCAL version 2.0",
+        "",
+    ]
+    for name, _ in submodel_defs:
+        lines.append(f"1 16 0 0 0 1 0 0 0 1 0 0 0 1 {name}")
+    lines.extend(["0 NOFILE", ""])
+
+    for name, desc in submodel_defs:
+        lines.extend([
+            f"0 FILE {name}",
+            f"0 {desc}",
+            f"0 Name: {name}",
+            f"0 Author: {model.author}",
+            "0 !LDRAW_ORG Model",
+            "",
+        ])
+        for pp in groups[name]:
+            spec = PARTS[pp.part_key]
+            rstr = " ".join(fmt(v) for v in pp.rot)
+            lines.append(f"1 {pp.color} {fmt(pp.tx)} {fmt(pp.ty)} {fmt(pp.tz)} {rstr} {spec.ldraw}")
+        lines.extend(["0 NOFILE", ""])
+
+    with open(filepath, "w") as f:
+        f.write("\n".join(lines))
+    return {name: len(groups[name]) for name, _ in submodel_defs}
+
+
+def export_filtered_viewer_json(
+    model: LDrawModel,
+    classify_fn: Callable[[PlacedPart], str],
+    exclude_groups: Set[str],
+) -> dict:
+    vdata = model.export_viewer_data()
+    vdata["parts"] = [
+        vdata["parts"][i]
+        for i, pp in enumerate(model.parts)
+        if classify_fn(pp) not in exclude_groups
+    ]
+    return vdata
+
+
+def export_interactive_study_data(
+    model: LDrawModel,
+    submodel_defs: Sequence[Tuple[str, str]],
+    classify_fn: Callable[[PlacedPart], str],
+    meta: dict,
+) -> dict:
+    vdata = model.export_viewer_data()
+    groups: Dict[str, list] = {name.replace(".ldr", ""): [] for name, _ in submodel_defs}
+    for i, pp in enumerate(model.parts):
+        gkey = classify_fn(pp).replace(".ldr", "")
+        raw = vdata["parts"][i]
+        compact = [round(v, 1) if isinstance(v, (int, float)) else v for v in raw[:10]]
+        if len(raw) > 10:
+            compact.append(raw[10])  # preserve exact local bbox + transform for OBB/tilted parts!
+        groups[gkey].append(compact)
+    return {
+        "meta": meta,
+        "groups": groups,
+    }
+
+
+def finalize_study(
+    study_id: str,
+    model: LDrawModel,
+    out_dir: str,
+    prefix: str,
+    submodel_defs: Sequence[Tuple[str, str]],
+    classify_fn: Callable[[PlacedPart], str],
+    open_exclude_groups: Set[str],
+    meta: dict,
+    extra_allowed_fn: Optional[Callable[[PlacedPart, PlacedPart], bool]] = None,
+) -> dict:
+    os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(SCRATCH_DIR, exist_ok=True)
+
+    print(f"=== {model.title} ===")
+    print(f"Total parts placed      : {len(model.parts)}")
+    print(f"Voxel collisions        : {len(model.collisions)}")
+    for c in model.collisions[:15]:
+        print("  VOXEL:", c)
+
+    obb_issues = audit_technic_obb_collisions(model, extra_allowed_fn=extra_allowed_fn)
+    print(f"Technic 3D OBB overlaps : {len(obb_issues)}")
+    for o in obb_issues[:15]:
+        print("  STUDIO_OBB:", o)
+
+    missing = model.verify_catalog(REBRICKABLE_ELEMENTS_GZ)
+    print(f"Catalog mismatches      : {len(missing)}")
+    for msg in missing[:15]:
+        print("  CATALOG:", msg)
+
+    xs = [v for p in model.parts for v in (p.wbbox[0], p.wbbox[1])]
+    ys = [v for p in model.parts for v in (p.wbbox[2], p.wbbox[3])]
+    zs = [v for p in model.parts for v in (p.wbbox[4], p.wbbox[5])]
+    dims_cm = (
+        round((max(zs) - min(zs)) * 0.04, 1),
+        round((max(xs) - min(xs)) * 0.04, 1),
+        round((max(ys) - min(ys)) * 0.04, 1),
+    )
+    print(f"Model dimensions        : {dims_cm[0]:.1f} cm L x {dims_cm[1]:.1f} cm W x {dims_cm[2]:.1f} cm H")
+
+    ldr_path  = os.path.join(out_dir, f"{prefix}.ldr")
+    mpd_path  = os.path.join(out_dir, f"{prefix}.mpd")
+    xml_path  = os.path.join(out_dir, f"{prefix}_bricklink.xml")
+    csv_path  = os.path.join(out_dir, f"{prefix}_bom.csv")
+    json_path = os.path.join(out_dir, f"{prefix}_viewer_data.json")
+    closed_json = os.path.join(SCRATCH_DIR, f"{study_id}_closed.json")
+    open_json   = os.path.join(SCRATCH_DIR, f"{study_id}_open.json")
+    png_closed  = os.path.join(out_dir, f"{prefix}_closed_4view.png")
+    png_open    = os.path.join(out_dir, f"{prefix}_open_4view.png")
+    inter_json  = os.path.join(SCRATCH_DIR, f"{study_id}_interactive.json")
+
+    model.export_ldraw(ldr_path)
+    sub_counts = export_mpd(model, mpd_path, submodel_defs, classify_fn)
+    print("MPD submodels           :", sub_counts)
+    model.export_bricklink_xml(xml_path)
+    model.export_bom_csv(csv_path)
+
+    full_vdata = model.export_viewer_data()
+    with open(json_path, "w") as f:
+        json.dump(full_vdata, f)
+    with open(closed_json, "w") as f:
+        json.dump(full_vdata, f)
+    with open(open_json, "w") as f:
+        json.dump(export_filtered_viewer_json(model, classify_fn, open_exclude_groups), f)
+
+    render_4view(closed_json, png_closed)
+    render_4view(open_json, png_open)
+
+    full_meta = dict(meta)
+    full_meta.update({
+        "partCount": len(model.parts),
+        "lotCount": len(full_vdata["bom"]),
+        "dimsCm": list(dims_cm),
+        "submodels": sub_counts,
+        "voxelCollisions": len(model.collisions),
+        "obbCollisions": len(obb_issues),
+        "catalogErrors": len(missing),
+    })
+    with open(inter_json, "w") as f:
+        json.dump(export_interactive_study_data(model, submodel_defs, classify_fn, full_meta), f)
+
+    assert len(model.collisions) == 0, f"{study_id} has {len(model.collisions)} voxel collisions!"
+    assert len(obb_issues) == 0, f"{study_id} has {len(obb_issues)} Technic OBB collisions!"
+    assert len(missing) == 0, f"{study_id} has {len(missing)} catalog mismatches!"
+    print(f"VERIFIED 0/0/0 CLEAN    : {prefix} ({len(model.parts)} pcs, {len(full_vdata['bom'])} lots)\n")
+    return full_meta

@@ -17,8 +17,25 @@ LEGO/
 │   ├── build_b6_ailerons_bench.py  # Generatore B6 (Banco prova spaccato Cloche -> Alettoni differenziali)
 │   ├── build_v5_wing_lab.py        # Generatore v5 Wing Lab (Semiala cava Technic: Flap + Alettone)
 │   ├── build_v5_fuselage_lab.py    # Generatore v5 Fuselage Lab (15 Centine A-P + Longheroni Technic)
+│   ├── v22/                        # Moduli parametrici Bell-Boeing V-22 Osprey (5 studi + WebGL Lab)
+│   │   ├── common.py               # Audit SAT 3D OBB a 15 assi + exporter MPD multi-submodel
+│   │   ├── build_s1_nacelles_drivetrain.py
+│   │   ├── build_s2_fuselage_tail.py
+│   │   ├── build_s3_wing_flaperons.py
+│   │   ├── build_s4_cockpit.py
+│   │   ├── build_s5_rotor_swashplate.py
+│   │   └── build_v22_lab_dashboard.py
 │   ├── render_4view.py             # Renderer ortografico a 4 viste
 │   └── render_overlay.py           # Renderer sovrapposizione Disegno Originale vs LEGO
+├── v22_osprey/                     # 5 Studi Preliminari V-22 Osprey (scale differenziate, colori da laboratorio)
+│   ├── reference/                  # Disegni tecnici originali Bell-Boeing V-22 (Osprey1, trittico, trasmissione)
+│   ├── s1_nacelles_drivetrain/     # ~1:22 · 296 pz — Twin nacelles (AE1107C + TAGB/MWGB/PRGB), no ala, no rotori
+│   ├── s2_fuselage_tail/           # ~1:25 · 1.241 pz — Fusoliera cava F1–F12 + coda H, portellone chiuso fisso, no ala
+│   ├── s3_wing_flaperons/          # ~1:15 · 416 pz — Semiala cava 2 longheroni/7 centine + flaperoni FBW (no stick)
+│   ├── s4_cockpit/                 # ~1:14 · 405 pz — Cabina piloti isolata (4 MFD, doppi ciclici/TCL, canopy)
+│   ├── s5_rotor_swashplate/        # ~1:10 · 121 pz — Rotore esposto + piatto ciclico/collettivo (no motore/nacelle/spinner)
+│   ├── v22_osprey_5_studies_lab.html
+│   └── README.md
 └── versions/
     ├── v1/                         # 1:20 · 961 pezzi   — Prima versione completa
     ├── v2/                         # 1:20 · 901 pezzi   — Carena a V da barca + fiancate rastremate
@@ -31,7 +48,7 @@ LEGO/
 
 ---
 
-## Cronologia Versioni
+## Cronologia Versioni — Macchi M.33
 
 | Versione | Scala | Dimensioni (L × P × H) | Pezzi | Lotti | Novità principali | Cartella |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
@@ -43,11 +60,25 @@ LEGO/
 | **`v2`** | ~1:20 | 48,0 × 43,2 × 12,4 cm | 901 | 99 | Nuova carena a V da barca in *Tan* (`3660` + `32803`), prua curva continua, *redan* da 4 plate, fiancate rastremate | [`versions/v2/`](versions/v2/) · [Changelog](versions/v2/CHANGELOG.md) |
 | **`v1`** | ~1:20 | 48,0 × 43,2 × 12,4 cm | 961 | 112 | Prima versione completa 1:20 con longheroni Technic, pilone aperto, radiatori in ottone e deriva tricolore | [`versions/v1/`](versions/v1/) |
 
-Ogni cartella `versions/vX/` contiene i file pronti all'uso:
-- `macchi_m33_porco_rosso.ldr` (o `.mpd` multi-submodel per `B6`, `v5_wing_lab` e `v5_fuselage_lab`) — File LDraw per **BrickLink Studio** / **LeoCAD**
+---
+
+## Bell-Boeing V-22 Osprey — 5 Studi Preliminari (`v22_osprey/`)
+
+Cinque progetti di studio modulari con struttura cava leggera, **scale diverse** e **colori da laboratorio** (audit `0` voxel / `0` 3D OBB / `0` errori catalogo Rebrickable). Tutti i dettagli e le legende sono in [`v22_osprey/README.md`](v22_osprey/README.md) e nella dashboard 3D [`v22_osprey/v22_osprey_5_studies_lab.html`](v22_osprey/v22_osprey_5_studies_lab.html).
+
+| Studio | Scala | Dimensioni | Pezzi | Lotti | Descrizione | Cartella |
+| :--- | :---: | :---: | :---: | :---: | :--- | :--- |
+| **Studio 1** *(Nacelle & Trasmissione)* | **~1:22** | **18,8 × 46,4 × 8,3 cm** | **296** | **48** | Due nacelle (`Red` AE1107C) + trasmissione passante `TAGB/MWGB/PRGB` (`Yellow`), attuatori tilt `Blue` (**no ala, no rotori**) | [`v22_osprey/s1_nacelles_drivetrain/`](v22_osprey/s1_nacelles_drivetrain/) |
+| **Studio 2** *(Fusoliera & Coda H)* | **~1:25** | **68,0 × 24,0 × 11,2 cm** | **1.241** | **61** | Fusoliera cava a 12 centine `F1–F12` + coda bi-deriva ad H, rampa posteriore sigillata chiusa (**no ala**) | [`v22_osprey/s2_fuselage_tail/`](v22_osprey/s2_fuselage_tail/) |
+| **Studio 3** *(Semiala & Flaperoni FBW)* | **~1:15** | **16,0 × 35,2 × 7,0 cm** | **416** | **68** | Semiala cava 2 longheroni/7 centine + flaperoni interno/esterno con attuatori locali (**puro FBW, no stick cabina**) | [`v22_osprey/s3_wing_flaperons/`](v22_osprey/s3_wing_flaperons/) |
+| **Studio 4** *(Cabina Piloti Isolata)* | **~1:14** | **19,2 × 14,4 × 7,4 cm** | **405** | **70** | Cabina isolata stagna: doppi sedili corazzati, **4 MFD**, doppi ciclici & doppie **TCL**, canopy *Trans-Clear* | [`v22_osprey/s4_cockpit/`](v22_osprey/s4_cockpit/) |
+| **Studio 5** *(Rotore Ciclico & Collettivo)* | **~1:10** | **31,5 × 27,3 × 13,8 cm** | **121** | **27** | Banco cinematica rotore tri-pala: piatto fisso `Blue`, piatto rotante `Yellow`, collettivo `Orange`, bielle `Red` (**no motore/nacelle/spinner**) | [`v22_osprey/s5_rotor_swashplate/`](v22_osprey/s5_rotor_swashplate/) |
+
+Ogni cartella modello contiene i file pronti all'uso:
+- `.ldr` / `.mpd` multi-submodel per **BrickLink Studio** / **LeoCAD**
 - `*_bricklink.xml` — Import diretto in **BrickLink Wanted List**
 - `*_bom.csv` — Distinta base completa (LDraw / Rebrickable / BrickLink)
-- `*_4view_render.png` e `*_overlay_4view.png` — Render 4 viste e sovrapposizione con disegno originale
+- `*_4view_render.png` / `*_closed_4view.png` / `*_open_4view.png`
 
 ---
 
@@ -58,4 +89,6 @@ python3 src/build_macchi_m33_v4.py     # Rigenera versions/v4/
 python3 src/build_b6_ailerons_bench.py # Rigenera versions/b6_ailerons_bench/
 python3 src/build_v5_wing_lab.py       # Rigenera versions/v5_wing_lab/
 python3 src/build_v5_fuselage_lab.py   # Rigenera versions/v5_fuselage_lab/
+python3 src/v22/build_v22_lab_dashboard.py # Rigenera dashboard WebGL 5 studi V-22
 ```
+

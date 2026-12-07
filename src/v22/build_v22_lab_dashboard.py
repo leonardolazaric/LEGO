@@ -1,0 +1,905 @@
+"""
+Unified 5-Tab Interactive WebGL1 Lab Dashboard Generator for the Bell-Boeing V-22 Osprey Studies (s1..s5).
+
+Reads `scratch/v22_s{1..5}_interactive.json` and emits a standalone HTML5/WebGL1 application to:
+  1. <LEGO_ROOT>/v22_osprey/v22_osprey_5_studies_lab.html
+  2. <ARTIFACT_DIR>/v22_osprey_5_studies_lab.html
+
+Strict constraints:
+  - Only allowed external CDN: https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js
+  - Zero external Three.js/CDNs; pure inline WebGL1 double-sided shader + Y-up OBB transforms + 2-pass alpha
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import SCRATCH_DIR
+
+ARTIFACT_DIR = (
+    "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
+    "0a6a1838-6e7f-4bbe-bb29-140e05926aed"
+)
+
+# Authentic LEGO/LDraw hex RGB LUT keyed by LDraw color ID
+LEGO_PALETTE = {
+    0:   [30, 34, 41],      # Black
+    1:   [20, 92, 185],     # Blue
+    2:   [26, 138, 69],     # Green
+    4:   [206, 36, 36],     # Red
+    14:  [245, 200, 32],    # Yellow
+    15:  [243, 246, 250],   # White
+    19:  [222, 201, 152],   # Tan
+    25:  [245, 118, 22],    # Orange
+    27:  [158, 212, 54],    # Lime
+    28:  [149, 134, 101],   # Dark Tan
+    41:  [140, 206, 238],   # Trans-Light Blue
+    47:  [218, 236, 250],   # Trans-Clear (rendered with alpha blend 0.36)
+    70:  [104, 66, 40],     # Reddish Brown
+    71:  [163, 169, 177],   # Light Bluish Gray (LBG)
+    72:  [96, 104, 114],    # Dark Bluish Gray (DBG)
+    297: [194, 152, 62],    # Pearl Gold
+}
+
+
+def compact_study(raw: dict) -> dict:
+    """Round floats to 1 decimal place (3 for rotation entries) to keep bundle slim & exact."""
+    out_groups = {}
+    for gname, plist in raw["groups"].items():
+        cparts = []
+        for p in plist:
+            cp = [
+                round(p[0], 1), round(p[1], 1),
+                round(p[2], 1), round(p[3], 1),
+                round(p[4], 1), round(p[5], 1),
+                int(p[6]), int(p[7]), str(p[8]), str(p[9]),
+            ]
+            if len(p) > 10 and p[10] is not None:
+                lb6, t3, r9 = p[10]
+                cp.append([
+                    [round(v, 1) for v in lb6],
+                    [round(v, 1) for v in t3],
+                    [round(v, 4) for v in r9],
+                ])
+            cparts.append(cp)
+        out_groups[gname] = cparts
+    return {"meta": raw["meta"], "groups": out_groups}
+
+
+def build_html(studies: dict) -> str:
+    studies_json = json.dumps(studies, separators=(",", ":"))
+    palette_json = json.dumps(LEGO_PALETTE, separators=(",", ":"))
+
+    return f"""<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bell-Boeing V-22 Osprey — 5 Studi Preliminari LEGO Technic Lab</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  html, body {{ margin: 0; padding: 0; height: 100%; background: #0b111c; color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; overflow: hidden; }}
+  canvas {{ display: block; width: 100%; height: 100%; cursor: grab; }}
+  canvas:active {{ cursor: grabbing; }}
+  ::-webkit-scrollbar {{ width: 6px; }}
+  ::-webkit-scrollbar-thumb {{ background: #334155; border-radius: 3px; }}
+  .tab-active {{ background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border-color: #60a5fa; box-shadow: 0 2px 10px rgba(37,99,235,0.45); }}
+  .tab-idle {{ background: rgba(30,41,59,0.75); color: #94a3b8; border-color: rgba(71,85,105,0.6); }}
+  .tab-idle:hover {{ background: rgba(51,65,85,0.9); color: #f8fafc; }}
+</style>
+</head>
+<body class="flex flex-col h-screen select-none">
+
+<!-- Top Navigation Header & 5-Study Tabs -->
+<header class="bg-slate-900/95 border-b border-slate-700/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center font-black text-white text-xs shadow">V22</div>
+    <div>
+      <h1 class="text-sm font-bold text-white tracking-tight">Bell-Boeing V-22 Osprey · 5 Studi Preliminari di Laboratorio (Scale Miste)</h1>
+      <p id="hdr-sub" class="text-[11px] text-slate-400">Architettura leggera a centine/longheroni + gusci rimovibili · Verificato 0/0/0 Rebrickable</p>
+    </div>
+  </div>
+  <nav id="study-tabs" class="flex flex-wrap gap-1.5"></nav>
+</header>
+
+<!-- Main Split Workspace -->
+<div class="flex-1 flex min-h-0 relative">
+
+  <!-- WebGL1 Canvas Stage -->
+  <div class="flex-1 relative bg-gradient-to-b from-slate-950 via-[#0f172a] to-slate-900">
+    <canvas id="gl-canvas"></canvas>
+
+    <!-- Floating Info & Exclusion HUD -->
+    <div class="absolute top-3 left-3 pointer-events-none max-w-md space-y-1.5">
+      <div class="bg-slate-900/85 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-2 shadow-lg">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="badge-scale" class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-sky-500/20 text-sky-300 border border-sky-500/40"></span>
+          <span id="badge-pcs"   class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"></span>
+          <span id="badge-dims"  class="px-2 py-0.5 text-[10px] font-medium rounded bg-slate-700/70 text-slate-200 border border-slate-600"></span>
+          <span id="badge-audit" class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-600/30 text-emerald-200 border border-emerald-400/50">0 Voxel · 0 OBB · 0 Cat</span>
+        </div>
+        <div id="badge-title" class="text-xs font-semibold text-white mt-1"></div>
+        <div id="badge-exclusions" class="text-[11px] text-amber-300 mt-0.5 font-medium"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Camera Preset Pill Bar -->
+    <div class="absolute bottom-3 left-3 flex flex-wrap gap-1.5 bg-slate-900/85 backdrop-blur border border-slate-700/80 rounded-lg p-1.5 shadow-lg">
+      <button onclick="setCamPreset('iso')"   class="px-2.5 py-1 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Iso 3/4</button>
+      <button onclick="setCamPreset('front')" class="px-2.5 py-1 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Fronte</button>
+      <button onclick="setCamPreset('side')"  class="px-2.5 py-1 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Lato</button>
+      <button onclick="setCamPreset('top')"   class="px-2.5 py-1 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 text-slate-200">Alto</button>
+      <button onclick="setCamPreset('reset')" class="px-2.5 py-1 text-[11px] font-medium rounded bg-blue-600/80 hover:bg-blue-500 text-white">Reset Camera</button>
+    </div>
+
+    <!-- Hint Bottom Right -->
+    <div class="absolute bottom-3 right-3 text-[10px] text-slate-400 bg-slate-900/75 px-2.5 py-1 rounded border border-slate-800 pointer-events-none">
+      Orbita: Tasto Sx · Pan: Tasto Dx / Shift+Sx · Zoom: Rotella
+    </div>
+  </div>
+
+  <!-- Right Control Sidebar -->
+  <aside class="w-80 bg-slate-900/95 border-l border-slate-700/80 flex flex-col overflow-y-auto shrink-0 z-10 p-3.5 space-y-4">
+
+    <!-- Quick Cutaway Presets + Submodels -->
+    <section class="space-y-2">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Sotto-assiemi MPD & Cutaway</h2>
+        <div class="flex gap-1">
+          <button onclick="setCutaway(false)" class="px-2 py-0.5 text-[10px] rounded bg-slate-700 hover:bg-slate-600 text-white font-semibold">Chiuso</button>
+          <button onclick="setCutaway(true)"  class="px-2 py-0.5 text-[10px] rounded bg-amber-600 hover:bg-amber-500 text-white font-semibold">Spaccato</button>
+        </div>
+      </div>
+      <div id="submodel-toggles" class="space-y-1.5"></div>
+    </section>
+
+    <!-- Dynamic Per-Study Kinematics Section -->
+    <section class="border-t border-slate-800 pt-3 space-y-2.5">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Cinematica & Analisi Studio</h2>
+      <div id="kinematics-panel" class="space-y-2.5 text-xs"></div>
+    </section>
+
+    <!-- Laboratory Color Legend -->
+    <section class="border-t border-slate-800 pt-3 space-y-1.5">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Legenda Colori da Laboratorio</h2>
+      <div class="grid grid-cols-2 gap-1.5 text-[10px] text-slate-300">
+        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#a3a9b1] border border-slate-600"></span>LBG/DBG: Struttura</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#f3f6fa] border border-slate-600"></span>White: Guscio Rimov.</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#ce2424] border border-slate-600"></span>Red: Motore / Flap / Bielle</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#f5c820] border border-slate-600"></span>Yellow: Coppie Coniche / Rot.</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#145cb9] border border-slate-600"></span>Blue: Attuatori / Fisso</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#f57616] border border-slate-600"></span>Orange: Bus FBW / Collettivo</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#1a8a45] border border-slate-600"></span>Green/Lime: Avionica MFD / Servo</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#daecfa]/50 border border-slate-500"></span>Trans-Clear: Canopy</div>
+      </div>
+    </section>
+
+  </aside>
+</div>
+
+<script>
+// ==================== EMBEDDED STUDY DATA ====================
+const STUDIES = {studies_json};
+const PALETTE = {palette_json};
+
+// Open/Cutaway excluded submodel stems per study (matches closed vs open PNGs)
+const OPEN_EXCLUDES = {{
+  s1: new Set(["sub_carenatura_sx", "sub_carenatura_dx"]),
+  s2: new Set(["sub_pelle_sx", "sub_pelle_dx", "sub_dorso_chiuso"]),
+  s3: new Set(["sub_pelle_sup_int", "sub_pelle_sup_est"]),
+  s4: new Set(["sub_guscio_esterno_cabina", "sub_vetratura_canopy"]),
+  s5: new Set(["sub_pale_rotore"])
+}};
+
+const TAB_LABELS = {{
+  s1: "1 · Nacelle & Trasmissione (~1:22)",
+  s2: "2 · Fusoliera & Coda H (~1:25)",
+  s3: "3 · Semiala & Flaperoni FBW (~1:15)",
+  s4: "4 · Cabina Isolata (~1:14)",
+  s5: "5 · Rotore & Swashplate (~1:10)"
+}};
+
+// ==================== GLOBAL STATE ====================
+let activeId = "s1";
+let gl = null, prog = null;
+let cam = {{ yaw: 0.72, pitch: 0.42, dist: 950, target: [0, 120, 0] }};
+let centerModel = [0, 120, 0];
+let baseRadius = 400;
+let groupVisible = {{}};
+let drawBuckets = []; // {{ bucketKey, groupName, opaqueBuf, opaqueCount, transBuf, transCount }}
+let simTime = 0;
+let clipZLimit = 9999;
+
+// Kinematic states
+const kin = {{
+  s1Tilt: 0, s1Spin: true,
+  s2ClipPct: 100,
+  s3Inb: 0, s3Outb: 0,
+  s4Pitch: 0, s4Roll: 0, s4Tcl: 45,
+  s5Coll: 5, s5CycPitch: 0, s5CycRoll: 0, s5Azim: 0, s5Spin: true
+}};
+
+// ==================== 4x4 MATRIX MATH (Column-Major for WebGL) ====================
+function m4Id() {{
+  return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+}}
+function m4Mul(a, b) {{
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {{
+    for (let r = 0; r < 4; r++) {{
+      o[c*4+r] = a[0*4+r]*b[c*4+0] + a[1*4+r]*b[c*4+1] + a[2*4+r]*b[c*4+2] + a[3*4+r]*b[c*4+3];
+    }}
+  }}
+  return o;
+}}
+function m4Trans(x, y, z) {{
+  const m = m4Id(); m[12]=x; m[13]=y; m[14]=z; return m;
+}}
+function m4RotX(rad) {{
+  const c=Math.cos(rad), s=Math.sin(rad);
+  return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]);
+}}
+function m4RotY(rad) {{
+  const c=Math.cos(rad), s=Math.sin(rad);
+  return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+}}
+function m4RotZ(rad) {{
+  const c=Math.cos(rad), s=Math.sin(rad);
+  return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]);
+}}
+function m4PivotX(py, pz, deg) {{
+  return m4Mul(m4Trans(0, py, pz), m4Mul(m4RotX(deg * Math.PI / 180), m4Trans(0, -py, -pz)));
+}}
+function m4PivotXYZ(px, py, pz, rxDeg, ryDeg, rzDeg) {{
+  let m = m4Id();
+  if (rzDeg) m = m4Mul(m4RotZ(rzDeg * Math.PI / 180), m);
+  if (rxDeg) m = m4Mul(m4RotX(rxDeg * Math.PI / 180), m);
+  if (ryDeg) m = m4Mul(m4RotY(ryDeg * Math.PI / 180), m);
+  return m4Mul(m4Trans(px, py, pz), m4Mul(m, m4Trans(-px, -py, -pz)));
+}}
+function m4Persp(fovy, aspect, near, far) {{
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}}
+function m4LookAt(eye, ctr, up) {{
+  let zx=eye[0]-ctr[0], zy=eye[1]-ctr[1], zz=eye[2]-ctr[2];
+  let len=Math.hypot(zx,zy,zz)||1; zx/=len; zy/=len; zz/=len;
+  let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+  len=Math.hypot(xx,xy,xz)||1; xx/=len; xy/=len; xz/=len;
+  const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([
+    xx, yx, zx, 0,
+    xy, yy, zy, 0,
+    xz, yz, zz, 0,
+    -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+    -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+    -(zx*eye[0]+zy*eye[1]+zz*eye[2]),
+    1
+  ]);
+}}
+
+// ==================== WEBGL1 SHADERS ====================
+const VS_SRC = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec3 aCol;
+  uniform mat4 uProj;
+  uniform mat4 uView;
+  uniform mat4 uModel;
+  varying vec3 vNorm;
+  varying vec3 vCol;
+  varying float vWorldZ;
+  void main() {{
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldZ = wp.z;
+    vNorm = normalize(mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNorm);
+    vCol = aCol;
+    gl_Position = uProj * uView * wp;
+  }}
+`;
+const FS_SRC = `
+  precision mediump float;
+  varying vec3 vNorm;
+  varying vec3 vCol;
+  varying float vWorldZ;
+  uniform float uAlpha;
+  uniform float uClipZ;
+  void main() {{
+    if (vWorldZ > uClipZ) discard;
+    vec3 n = normalize(vNorm);
+    if (!gl_FrontFacing) n = -n;
+    vec3 l1 = normalize(vec3(0.45, 0.85, 0.55));
+    vec3 l2 = normalize(vec3(-0.6, 0.3, -0.7));
+    float d1 = max(dot(n, l1), 0.0);
+    float d2 = max(dot(n, l2), 0.0);
+    float hemi = 0.42 + 0.14 * n.y;
+    vec3 lit = vCol * clamp(hemi + 0.52 * d1 + 0.22 * d2, 0.25, 1.12);
+    gl_FragColor = vec4(lit, uAlpha);
+  }}
+`;
+
+function initGL() {{
+  const canvas = document.getElementById("gl-canvas");
+  gl = canvas.getContext("webgl", {{ antialias: true, alpha: false }}) || canvas.getContext("experimental-webgl");
+  function compile(type, src) {{
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s;
+  }}
+  prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS_SRC));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS_SRC));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  prog.aPos   = gl.getAttribLocation(prog, "aPos");
+  prog.aNorm  = gl.getAttribLocation(prog, "aNorm");
+  prog.aCol   = gl.getAttribLocation(prog, "aCol");
+  prog.uProj  = gl.getUniformLocation(prog, "uProj");
+  prog.uView  = gl.getUniformLocation(prog, "uView");
+  prog.uModel = gl.getUniformLocation(prog, "uModel");
+  prog.uAlpha = gl.getUniformLocation(prog, "uAlpha");
+  prog.uClipZ = gl.getUniformLocation(prog, "uClipZ");
+  gl.enableVertexAttribArray(prog.aPos);
+  gl.enableVertexAttribArray(prog.aNorm);
+  gl.enableVertexAttribArray(prog.aCol);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+
+  // Orbit/Pan/Zoom mouse handlers
+  let drag = null;
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  canvas.addEventListener("mousedown", e => {{
+    drag = {{ btn: e.button, shift: e.shiftKey, x: e.clientX, y: e.clientY }};
+  }});
+  window.addEventListener("mouseup", () => drag = null);
+  window.addEventListener("mousemove", e => {{
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.btn === 2 || drag.shift) {{
+      const s = cam.dist * 0.0014;
+      const rightX = Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
+      cam.target[0] -= dx * s * rightX;
+      cam.target[2] -= dx * s * rightZ;
+      cam.target[1] += dy * s;
+    }} else {{
+      cam.yaw   -= dx * 0.008;
+      cam.pitch  = Math.max(-1.45, Math.min(1.45, cam.pitch + dy * 0.008));
+    }}
+  }});
+  canvas.addEventListener("wheel", e => {{
+    e.preventDefault();
+    cam.dist = Math.max(80, Math.min(4500, cam.dist * (e.deltaY > 0 ? 1.12 : 0.89)));
+  }}, {{ passive: false }});
+}}
+
+// ==================== GEOMETRY MESH BUILDER ====================
+function pushTri(arr, v0, v1, v2, n, rgb) {{
+  arr.push(
+    v0[0],v0[1],v0[2], n[0],n[1],n[2], rgb[0],rgb[1],rgb[2],
+    v1[0],v1[1],v1[2], n[0],n[1],n[2], rgb[0],rgb[1],rgb[2],
+    v2[0],v2[1],v2[2], n[0],n[1],n[2], rgb[0],rgb[1],rgb[2]
+  );
+}}
+function pushQuad(arr, v0, v1, v2, v3, ctr, rgb) {{
+  const ux = v1[0]-v0[0], uy = v1[1]-v0[1], uz = v1[2]-v0[2];
+  const vx = v2[0]-v0[0], vy = v2[1]-v0[1], vz = v2[2]-v0[2];
+  let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+  const nl = Math.hypot(nx, ny, nz) || 1;
+  nx /= nl; ny /= nl; nz /= nl;
+  const fx = (v0[0]+v2[0])*0.5 - ctr[0], fy = (v0[1]+v2[1])*0.5 - ctr[1], fz = (v0[2]+v2[2])*0.5 - ctr[2];
+  if (nx*fx + ny*fy + nz*fz < 0) {{ nx = -nx; ny = -ny; nz = -nz; }}
+  const n = [nx, ny, nz];
+  pushTri(arr, v0, v1, v2, n, rgb);
+  pushTri(arr, v0, v2, v3, n, rgb);
+}}
+function addBox8(arr, c, rgb) {{
+  // c: 8 corners [0..7] where bit 0=x, bit 1=y, bit 2=z
+  const ctr = [
+    0.125*(c[0][0]+c[1][0]+c[2][0]+c[3][0]+c[4][0]+c[5][0]+c[6][0]+c[7][0]),
+    0.125*(c[0][1]+c[1][1]+c[2][1]+c[3][1]+c[4][1]+c[5][1]+c[6][1]+c[7][1]),
+    0.125*(c[0][2]+c[1][2]+c[2][2]+c[3][2]+c[4][2]+c[5][2]+c[6][2]+c[7][2]),
+  ];
+  pushQuad(arr, c[0],c[1],c[3],c[2], ctr, rgb); // z0
+  pushQuad(arr, c[4],c[6],c[7],c[5], ctr, rgb); // z1
+  pushQuad(arr, c[0],c[4],c[5],c[1], ctr, rgb); // y0
+  pushQuad(arr, c[2],c[3],c[7],c[6], ctr, rgb); // y1
+  pushQuad(arr, c[0],c[2],c[6],c[4], ctr, rgb); // x0
+  pushQuad(arr, c[1],c[5],c[7],c[3], ctr, rgb); // x1
+}}
+
+function addPartMesh(arr, pt) {{
+  const [x0, x1, y0, y1, z0, z1, col, step, shape, hdir] = pt;
+  const rawRgb = PALETTE[col] || [180, 185, 195];
+  const rgb = [rawRgb[0]/255, rawRgb[1]/255, rawRgb[2]/255];
+
+  if (pt.length > 10 && pt[10]) {{
+    const [lb6, t3, r9] = pt[10];
+    const [lx0, lx1, ly0, ly1, lz0, lz1] = lb6;
+    const corners = [];
+    for (let bz = 0; bz < 2; bz++) {{
+      const lz = bz ? lz1 : lz0;
+      for (let by = 0; by < 2; by++) {{
+        const ly = by ? ly1 : ly0;
+        for (let bx = 0; bx < 2; bx++) {{
+          const lx = bx ? lx1 : lx0;
+          corners.push([
+            t3[0] + r9[0]*lx + r9[1]*ly + r9[2]*lz,
+            -(t3[1] + r9[3]*lx + r9[4]*ly + r9[5]*lz),
+            t3[2] + r9[6]*lx + r9[7]*ly + r9[8]*lz,
+          ]);
+        }}
+      }}
+    }}
+    addBox8(arr, corners, rgb);
+    return;
+  }}
+
+  if (shape === "cyl") {{
+    const cx = (x0+x1)*0.5, cz = (z0+z1)*0.5;
+    const rx = (x1-x0)*0.5, rz = (z1-z0)*0.5;
+    const segs = 10, ctr = [cx, (y0+y1)*0.5, cz];
+    for (let i = 0; i < segs; i++) {{
+      const a0 = i*2*Math.PI/segs, a1 = (i+1)*2*Math.PI/segs;
+      const b0 = [cx+rx*Math.cos(a0), y0, cz+rz*Math.sin(a0)];
+      const b1 = [cx+rx*Math.cos(a1), y0, cz+rz*Math.sin(a1)];
+      const t0 = [cx+rx*Math.cos(a0), y1, cz+rz*Math.sin(a0)];
+      const t1 = [cx+rx*Math.cos(a1), y1, cz+rz*Math.sin(a1)];
+      pushQuad(arr, b0, b1, t1, t0, ctr, rgb);
+      pushTri(arr, [cx, y1, cz], t0, t1, [0,1,0], rgb);
+      pushTri(arr, [cx, y0, cz], b1, b0, [0,-1,0], rgb);
+    }}
+    return;
+  }}
+
+  if (shape === "slope_curved" || shape === "slope_cheese" || shape === "windscreen" || shape === "slope_curved_inv") {{
+    const inv = (shape === "slope_curved_inv");
+    const corners = [
+      [x0,y0,z0], [x1,y0,z0], [x0,y1,z0], [x1,y1,z0],
+      [x0,y0,z1], [x1,y0,z1], [x0,y1,z1], [x1,y1,z1]
+    ];
+    const yTip = inv ? y1 - Math.min(8, (y1-y0)*0.7) : y0 + Math.min(8, (y1-y0)*0.35);
+    if (!inv) {{
+      if (hdir === "pz") {{ corners[2][1] = yTip; corners[3][1] = yTip; }}
+      else if (hdir === "nz") {{ corners[6][1] = yTip; corners[7][1] = yTip; }}
+      else if (hdir === "px") {{ corners[2][1] = yTip; corners[6][1] = yTip; }}
+      else if (hdir === "nx") {{ corners[3][1] = yTip; corners[7][1] = yTip; }}
+    }} else {{
+      if (hdir === "pz") {{ corners[0][1] = yTip; corners[1][1] = yTip; }}
+      else if (hdir === "nz") {{ corners[4][1] = yTip; corners[5][1] = yTip; }}
+      else if (hdir === "px") {{ corners[0][1] = yTip; corners[4][1] = yTip; }}
+      else if (hdir === "nx") {{ corners[1][1] = yTip; corners[5][1] = yTip; }}
+    }}
+    addBox8(arr, corners, rgb);
+    return;
+  }}
+
+  // Standard box/tile slightly inset 0.3 LDU for crisp LEGO brick seam definition!
+  const ins = 0.25;
+  const ax0=x0+ins, ax1=x1-ins, ay0=y0+ins, ay1=y1-ins, az0=z0+ins, az1=z1-ins;
+  addBox8(arr, [
+    [ax0,ay0,az0], [ax1,ay0,az0], [ax0,ay1,az0], [ax1,ay1,az0],
+    [ax0,ay0,az1], [ax1,ay0,az1], [ax0,ay1,az1], [ax1,ay1,az1]
+  ], rgb);
+}}
+
+// Assign each part a stable kinematic bucket key
+function bucketKeyOf(studyId, gname, pt) {{
+  const sh = String(pt[8] || "");
+  const cx = 0.5 * (pt[0] + pt[1]);
+  if (studyId === "s1") {{
+    if (gname === "sub_albero_interconnessione") {{
+      if (sh === "interconnect_axle" || sh === "gear_mwgb_x" || sh.startsWith("gear_tagb_in")) return gname + "::spin_x";
+      if (sh === "mwgb_acc_axle" || sh === "gear_mwgb_z") return gname + "::spin_mwgb_z";
+      return gname;
+    }}
+    if (gname === "sub_nacella_sx_struttura" || gname === "sub_carenatura_sx") {{
+      if (sh === "eng_main_axle" || sh === "gear_eng_out") return gname + "::nac_sx_eng";
+      if (sh === "pylon_driveshaft" || sh === "prgb_output_stub_collar" || sh === "gear_prgb_hi" || sh === "gear_tagb_pylon") return gname + "::nac_sx_pyl";
+      if (sh === "prgb_drop_axle") return gname + "::nac_sx_drop";
+      return gname + "::nac_sx";
+    }}
+    if (gname === "sub_nacella_dx_struttura" || gname === "sub_carenatura_dx") {{
+      if (sh === "eng_main_axle" || sh === "gear_eng_out") return gname + "::nac_dx_eng";
+      if (sh === "pylon_driveshaft" || sh === "prgb_output_stub_collar" || sh === "gear_prgb_hi" || sh === "gear_tagb_pylon") return gname + "::nac_dx_pyl";
+      if (sh === "prgb_drop_axle") return gname + "::nac_dx_drop";
+      return gname + "::nac_dx";
+    }}
+    return gname;
+  }}
+  if (studyId === "s3") {{
+    if (gname === "sub_flaperon_interno") return gname + "::flap_inb";
+    if (gname === "sub_flaperon_esterno") return gname + "::flap_outb";
+    if (gname === "sub_attuatori_fbw") {{
+      const side = (cx < 400) ? "inb" : "outb";
+      return gname + "::" + sh + "_" + side;
+    }}
+    return gname;
+  }}
+  if (studyId === "s4") {{
+    if (sh === "cyclic_stick") return gname + (cx < 0 ? "::stick_L" : "::stick_R");
+    if (sh === "tcl_lever") return gname + (cx < -30 ? "::tcl_L" : "::tcl_R");
+    return gname;
+  }}
+  if (studyId === "s5") {{
+    if (sh === "coll_carr" || sh === "stat_swash" || sh === "rot_swash" || sh === "rotor_hub" ||
+        sh.startsWith("servo_rod_") || sh.startsWith("pitch_link_") || sh.startsWith("blade_")) {{
+      return gname + "::" + sh;
+    }}
+    return gname;
+  }}
+  return gname;
+}}
+
+function computeBucketMatrix(study, bkey, t) {{
+  const meta = study.meta;
+  const parts = bkey.split("::");
+  if (parts.length < 2) return m4Id();
+  const tag = parts[1];
+
+  if (study.meta.id === "s1") {{
+    const spinDeg = kin.s1Spin ? (t * 140) : 0;
+    const tiltM = m4PivotX(meta.pivotY || 150, meta.pivotZ || 20, kin.s1Tilt);
+    if (tag === "spin_x")      return m4PivotXYZ(0, meta.pivotY || 150, meta.pivotZ || 20, spinDeg, 0, 0);
+    if (tag === "spin_mwgb_z") return m4PivotXYZ(20, 150, 40, 0, 0, spinDeg);
+    if (tag === "nac_sx" || tag === "nac_dx") return tiltM;
+    if (tag === "nac_sx_pyl")  return m4Mul(tiltM, m4PivotXYZ(-510, 150, 0, 0, 0, spinDeg));
+    if (tag === "nac_dx_pyl")  return m4Mul(tiltM, m4PivotXYZ(510,  150, 0, 0, 0, -spinDeg));
+    if (tag === "nac_sx_eng")  return m4Mul(tiltM, m4PivotXYZ(-510, 86,  0, 0, 0, spinDeg));
+    if (tag === "nac_dx_eng")  return m4Mul(tiltM, m4PivotXYZ(510,  86,  0, 0, 0, -spinDeg));
+    if (tag === "nac_sx_drop") return m4Mul(tiltM, m4PivotXYZ(-510, 0, -150, 0, spinDeg, 0));
+    if (tag === "nac_dx_drop") return m4Mul(tiltM, m4PivotXYZ(510,  0, -150, 0, -spinDeg, 0));
+  }}
+
+  if (study.meta.id === "s3") {{
+    const hy = meta.hingeY || 118, hz = meta.hingeZ || 300;
+    if (tag === "flap_inb" || tag === "fbw_horn_inb") return m4PivotX(hy, hz, kin.s3Inb);
+    if (tag === "flap_outb" || tag === "fbw_horn_outb") return m4PivotX(hy, hz, kin.s3Outb);
+    if (tag === "fbw_ram_inb") return m4Trans(0, 0, -Math.sin(kin.s3Inb * Math.PI / 180) * 14);
+    if (tag === "fbw_ram_outb") return m4Trans(0, 0, -Math.sin(kin.s3Outb * Math.PI / 180) * 14);
+  }}
+
+  if (study.meta.id === "s4") {{
+    if (tag === "stick_L") return m4PivotXYZ(-60, meta.stickPivotY || 66, meta.stickPivotZ || 250, kin.s4Pitch, 0, -kin.s4Roll);
+    if (tag === "stick_R") return m4PivotXYZ(80, meta.stickPivotY || 66, meta.stickPivotZ || 250, kin.s4Pitch, 0, -kin.s4Roll);
+    if (tag === "tcl_L") return m4PivotXYZ(-106, meta.tclPivotY || 90, meta.tclPivotZ || 290, -(kin.s4Tcl - 45) * 0.55, 0, 0);
+    if (tag === "tcl_R") return m4PivotXYZ(10, meta.tclPivotY || 90, meta.tclPivotZ || 290, -(kin.s4Tcl - 45) * 0.55, 0, 0);
+  }}
+
+  if (study.meta.id === "s5") {{
+    const dy = (kin.s5Coll - 5.0) * 1.1;
+    const pDeg = kin.s5CycPitch, rDeg = kin.s5CycRoll;
+    const pRad = pDeg * Math.PI / 180, rRad = rDeg * Math.PI / 180;
+    const azDeg = kin.s5Azim;
+    const azRad = azDeg * Math.PI / 180;
+    const rArm = meta.rArm || 80.0;
+    if (tag === "coll_carr") return m4Trans(0, dy, 0);
+    if (tag === "stat_swash") {{
+      const swY = meta.swashStatY || 160;
+      return m4Mul(m4Trans(0, dy, 0), m4PivotXYZ(0, swY, 0, pDeg, 0, rDeg));
+    }}
+    if (tag.startsWith("servo_rod_")) {{
+      const k = parseInt(tag.slice(10), 10);
+      const phi = k * 2 * Math.PI / 3;
+      const d = dy + rArm * (Math.cos(phi)*Math.sin(rRad) - Math.sin(phi)*Math.sin(pRad));
+      return m4Trans(0, d, 0);
+    }}
+    if (tag === "rot_swash") {{
+      const rwY = meta.swashRotY || 184;
+      const spinY = m4RotY(-azRad);
+      const tilt = m4PivotXYZ(0, rwY, 0, pDeg, 0, rDeg);
+      return m4Mul(m4Trans(0, dy, 0), m4Mul(tilt, spinY));
+    }}
+    if (tag === "rotor_hub") return m4RotY(-azRad);
+    if (tag.startsWith("pitch_link_")) {{
+      const k = parseInt(tag.slice(11), 10);
+      const cur = (k * 120 + (meta.pitchOffDeg || 14.0362)) * Math.PI / 180 + azRad;
+      const d = dy + rArm * (Math.cos(cur)*Math.sin(rRad) - Math.sin(cur)*Math.sin(pRad));
+      return m4Mul(m4Trans(0, d, 0), m4RotY(-azRad));
+    }}
+    if (tag.startsWith("blade_")) {{
+      const k = parseInt(tag.slice(6), 10);
+      const phi0Deg = k * 120;
+      const phi0Rad = phi0Deg * Math.PI / 180;
+      const cur = phi0Rad + (meta.pitchOffDeg || 14.0362) * Math.PI / 180 + azRad;
+      const theta = (kin.s5Coll - 5.0) * 1.3 + (rDeg * Math.cos(cur) - pDeg * Math.sin(cur));
+      const bY = meta.bladeY || 320;
+      // Rotate into X alignment, feather around X at bY, rotate back to phi0, then spin azimuth
+      const toX = m4Mul(m4RotY(phi0Rad), m4Trans(0, -bY, 0));
+      const twist = m4RotX(theta * Math.PI / 180);
+      const fromX = m4Mul(m4Trans(0, bY, 0), m4RotY(-phi0Rad));
+      const feather = m4Mul(fromX, m4Mul(twist, toX));
+      return m4Mul(m4RotY(-azRad), feather);
+    }}
+  }}
+  return m4Id();
+}}
+
+// ==================== STUDY LOADING & UI BUILDERS ====================
+function rebuildBuffers() {{
+  for (const b of drawBuckets) {{
+    if (b.opaqueBuf) gl.deleteBuffer(b.opaqueBuf);
+    if (b.transBuf) gl.deleteBuffer(b.transBuf);
+  }}
+  drawBuckets = [];
+  const study = STUDIES[activeId];
+  const map = new Map();
+  let minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9, minZ=1e9, maxZ=-1e9;
+
+  for (const [gname, plist] of Object.entries(study.groups)) {{
+    for (const pt of plist) {{
+      minX=Math.min(minX, pt[0]); maxX=Math.max(maxX, pt[1]);
+      minY=Math.min(minY, pt[2]); maxY=Math.max(maxY, pt[3]);
+      minZ=Math.min(minZ, pt[4]); maxZ=Math.max(maxZ, pt[5]);
+      const bk = bucketKeyOf(activeId, gname, pt);
+      if (!map.has(bk)) map.set(bk, {{ gname, opaque: [], trans: [] }});
+      const rec = map.get(bk);
+      addPartMesh(pt[6] === 47 ? rec.trans : rec.opaque, pt);
+    }}
+  }}
+
+  centerModel = [(minX+maxX)*0.5, (minY+maxY)*0.5, (minZ+maxZ)*0.5];
+  baseRadius = Math.max(180, Math.hypot(maxX-minX, maxY-minY, maxZ-minZ) * 0.55);
+
+  for (const [bucketKey, rec] of map.entries()) {{
+    let ob = null, oc = 0, tb = null, tc = 0;
+    if (rec.opaque.length) {{
+      ob = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ob);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rec.opaque), gl.STATIC_DRAW);
+      oc = rec.opaque.length / 9;
+    }}
+    if (rec.trans.length) {{
+      tb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rec.trans), gl.STATIC_DRAW);
+      tc = rec.trans.length / 9;
+    }}
+    drawBuckets.push({{ bucketKey, groupName: rec.gname, opaqueBuf: ob, opaqueCount: oc, transBuf: tb, transCount: tc }});
+  }}
+
+  if (activeId === "s2") {{
+    const minZS2 = minZ, maxZS2 = maxZ;
+    clipZLimit = minZS2 + (maxZS2 - minZS2 + 20) * (kin.s2ClipPct / 100);
+    study._zRange = [minZS2, maxZS2];
+  }} else {{
+    clipZLimit = 999999;
+  }}
+}}
+
+function selectStudy(sid) {{
+  activeId = sid;
+  const st = STUDIES[sid];
+  groupVisible = {{}};
+  for (const gname of Object.keys(st.groups)) groupVisible[gname] = true;
+
+  renderTabs();
+  renderBadges();
+  renderSubmodelToggles();
+  renderKinematicsPanel();
+  rebuildBuffers();
+  setCamPreset("reset");
+}}
+
+function renderTabs() {{
+  const nav = document.getElementById("study-tabs");
+  nav.innerHTML = "";
+  for (const sid of ["s1", "s2", "s3", "s4", "s5"]) {{
+    const btn = document.createElement("button");
+    btn.className = "px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition " +
+      (sid === activeId ? "tab-active" : "tab-idle");
+    btn.textContent = TAB_LABELS[sid];
+    btn.onclick = () => selectStudy(sid);
+    nav.appendChild(btn);
+  }}
+}}
+
+function renderBadges() {{
+  const m = STUDIES[activeId].meta;
+  document.getElementById("badge-scale").textContent = "Scala " + m.scale;
+  document.getElementById("badge-pcs").textContent = m.partCount + " pz · " + m.lotCount + " lotti";
+  document.getElementById("badge-dims").textContent = m.dimsCm.join(" × ") + " cm";
+  document.getElementById("badge-title").textContent = m.title;
+  document.getElementById("badge-exclusions").textContent = "Vincoli verificati: " + (m.exclusions || []).join(" · ");
+}}
+
+function renderSubmodelToggles() {{
+  const wrap = document.getElementById("submodel-toggles");
+  wrap.innerHTML = "";
+  const st = STUDIES[activeId];
+  const entries = Object.entries(st.meta.submodels || {{}});
+  for (const [ldrName, cnt] of entries) {{
+    const gstem = ldrName.replace(".ldr", "");
+    const checked = groupVisible[gstem] !== false;
+    const isRemovable = (OPEN_EXCLUDES[activeId] || new Set()).has(gstem);
+    const row = document.createElement("label");
+    row.className = "flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 cursor-pointer text-[11px]";
+    row.innerHTML = `
+      <span class="flex items-center gap-2 truncate">
+        <input type="checkbox" class="accent-sky-500 rounded" ${{checked ? "checked" : ""}} onchange="toggleGroup('${{gstem}}', this.checked)" />
+        <span class="truncate ${{isRemovable ? 'text-sky-300 font-medium' : 'text-slate-200'}}">${{gstem.replace("sub_","")}}</span>
+      </span>
+      <span class="text-[10px] text-slate-400 shrink-0">${{cnt}} pz</span>
+    `;
+    wrap.appendChild(row);
+  }}
+}}
+
+function toggleGroup(gstem, val) {{
+  groupVisible[gstem] = val;
+}}
+
+function setCutaway(open) {{
+  const ex = OPEN_EXCLUDES[activeId] || new Set();
+  for (const gstem of Object.keys(STUDIES[activeId].groups)) {{
+    groupVisible[gstem] = open ? !ex.has(gstem) : true;
+  }}
+  renderSubmodelToggles();
+}}
+
+function makeSlider(id, label, min, max, step, val, unit, onInput) {{
+  return `
+    <div>
+      <div class="flex justify-between text-[11px] mb-0.5">
+        <span class="text-slate-300">${{label}}</span>
+        <span id="val-${{id}}" class="font-mono text-sky-300 font-semibold">${{val}}${{unit}}</span>
+      </div>
+      <input type="range" min="${{min}}" max="${{max}}" step="${{step}}" value="${{val}}"
+        class="w-full accent-amber-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer"
+        oninput="document.getElementById('val-${{id}}').textContent=this.value+'${{unit}}'; (${{onInput}})(parseFloat(this.value));" />
+    </div>
+  `;
+}}
+
+function renderKinematicsPanel() {{
+  const pan = document.getElementById("kinematics-panel");
+  if (activeId === "s1") {{
+    pan.innerHTML =
+      makeSlider("s1t", "Tilt Nacelle (0° Aereo → 90° Elicottero)", 0, 90, 1, kin.s1Tilt, "°", "v => kin.s1Tilt = v") +
+      `<label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
+        <input type="checkbox" class="accent-emerald-500" ${{kin.s1Spin ? "checked" : ""}} onchange="kin.s1Spin = this.checked" />
+        Rotazione continua alberi & coppie coniche PRGB/MWGB/TAGB
+      </label>`;
+  }} else if (activeId === "s2") {{
+    pan.innerHTML =
+      makeSlider("s2c", "Sezione Longitudinale Fusoliera (Taglio Z)", 15, 100, 1, kin.s2ClipPct, "%",
+        "v => {{ kin.s2ClipPct = v; const r = STUDIES.s2._zRange; if (r) clipZLimit = r[0] + (r[1]-r[0]+20)*(v/100); }}") +
+      `<p class="text-[11px] text-slate-400 leading-snug">Scorri per sezionare le 12 centine ad anello F1–F12, osservare la sella ala vuota (Orange) e verificare il portellone posteriore chiuso sigillato.</p>`;
+  }} else if (activeId === "s3") {{
+    pan.innerHTML =
+      makeSlider("s3i", "Flaperon Interno Red (-25°..+65°)", -25, 65, 1, kin.s3Inb, "°", "v => kin.s3Inb = v") +
+      makeSlider("s3o", "Flaperon Esterno Red (-25°..+65°)", -25, 65, 1, kin.s3Outb, "°", "v => kin.s3Outb = v") +
+      `<p class="text-[11px] text-slate-400 leading-snug">Attuazione 100% locale Fly-By-Wire (attuatori Blue + bielle Yellow). Nessun rinvio meccanico alla cabina piloti.</p>`;
+  }} else if (activeId === "s4") {{
+    pan.innerHTML =
+      makeSlider("s4p", "Doppi Stick Ciclici — Pitch (Cabra/Picchia)", -18, 18, 1, kin.s4Pitch, "°", "v => kin.s4Pitch = v") +
+      makeSlider("s4r", "Doppi Stick Ciclici — Roll (Rollio)", -18, 18, 1, kin.s4Roll, "°", "v => kin.s4Roll = v") +
+      makeSlider("s4t", "Doppie Manette Sinistre TCL (Spinta)", 0, 100, 1, kin.s4Tcl, "%", "v => kin.s4Tcl = v");
+  }} else if (activeId === "s5") {{
+    pan.innerHTML =
+      makeSlider("s5col", "Comando Collettivo Orange (Passo Collettivo)", -4, 18, 0.5, kin.s5Coll, "°", "v => kin.s5Coll = v") +
+      makeSlider("s5cp",  "Ciclico Pitch (Inclinazione Longit. Piatto)", -12, 12, 0.5, kin.s5CycPitch, "°", "v => kin.s5CycPitch = v") +
+      makeSlider("s5cr",  "Ciclico Roll (Inclinazione Laterale Piatto)", -12, 12, 0.5, kin.s5CycRoll, "°", "v => kin.s5CycRoll = v") +
+      makeSlider("s5az",  "Azimuth Rotore (Rotazione Manuale)", 0, 360, 1, Math.round(kin.s5Azim), "°", "v => {{ kin.s5Spin=false; kin.s5Azim = v; document.getElementById('s5-spin-chk').checked=false; }}") +
+      `<label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
+        <input id="s5-spin-chk" type="checkbox" class="accent-emerald-500" ${{kin.s5Spin ? "checked" : ""}} onchange="kin.s5Spin = this.checked" />
+        Rotazione automatica rotore (osserva escursione sinusoidale bielle & pale)
+      </label>`;
+  }}
+}}
+
+function setCamPreset(p) {{
+  cam.target = [centerModel[0], centerModel[1], centerModel[2]];
+  if (p === "reset" || p === "iso") {{
+    cam.yaw = 0.72; cam.pitch = 0.42; cam.dist = baseRadius * 2.15;
+  }} else if (p === "front") {{
+    cam.yaw = 0.0; cam.pitch = 0.06; cam.dist = baseRadius * 2.1;
+  }} else if (p === "side") {{
+    cam.yaw = Math.PI * 0.5; cam.pitch = 0.08; cam.dist = baseRadius * 2.1;
+  }} else if (p === "top") {{
+    cam.yaw = 0.0; cam.pitch = 1.44; cam.dist = baseRadius * 2.25;
+  }}
+}}
+
+// ==================== RENDER LOOP ====================
+function drawBuffer(buf, count, isTrans) {{
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  const stride = 9 * 4;
+  gl.vertexAttribPointer(prog.aPos,  3, gl.FLOAT, false, stride, 0);
+  gl.vertexAttribPointer(prog.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+  gl.vertexAttribPointer(prog.aCol,  3, gl.FLOAT, false, stride, 6 * 4);
+  gl.uniform1f(prog.uAlpha, isTrans ? 0.36 : 1.0);
+  gl.drawArrays(gl.TRIANGLES, 0, count);
+}}
+
+function frame(ts) {{
+  const dt = 0.016;
+  simTime += dt;
+  if (activeId === "s5" && kin.s5Spin) {{
+    kin.s5Azim = (kin.s5Azim + dt * 55) % 360;
+    const lbl = document.getElementById("val-s5az");
+    if (lbl) lbl.textContent = Math.round(kin.s5Azim) + "°";
+  }}
+
+  const canvas = gl.canvas;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(canvas.clientWidth * dpr);
+  const h = Math.floor(canvas.clientHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) {{
+    canvas.width = w; canvas.height = h;
+  }}
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.045, 0.068, 0.11, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  const eye = [
+    cam.target[0] + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw),
+    cam.target[1] + cam.dist * Math.sin(cam.pitch),
+    cam.target[2] + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw),
+  ];
+  const proj = m4Persp(42 * Math.PI / 180, w / Math.max(1, h), 8.0, 9000.0);
+  const view = m4LookAt(eye, cam.target, [0, 1, 0]);
+  gl.uniformMatrix4fv(prog.uProj, false, proj);
+  gl.uniformMatrix4fv(prog.uView, false, view);
+  gl.uniform1f(prog.uClipZ, activeId === "s2" ? clipZLimit : 999999.0);
+
+  const study = STUDIES[activeId];
+
+  // Pass 1: Opaque
+  gl.disable(gl.BLEND);
+  gl.depthMask(true);
+  for (const b of drawBuckets) {{
+    if (!b.opaqueBuf || groupVisible[b.groupName] === false) continue;
+    gl.uniformMatrix4fv(prog.uModel, false, computeBucketMatrix(study, b.bucketKey, simTime));
+    drawBuffer(b.opaqueBuf, b.opaqueCount, false);
+  }}
+
+  // Pass 2: Transparent Canopy Glazing (Trans-Clear 47)
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  for (const b of drawBuckets) {{
+    if (!b.transBuf || groupVisible[b.groupName] === false) continue;
+    gl.uniformMatrix4fv(prog.uModel, false, computeBucketMatrix(study, b.bucketKey, simTime));
+    drawBuffer(b.transBuf, b.transCount, true);
+  }}
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+
+  requestAnimationFrame(frame);
+}}
+
+window.addEventListener("DOMContentLoaded", () => {{
+  initGL();
+  selectStudy("s1");
+  requestAnimationFrame(frame);
+}});
+</script>
+</body>
+</html>
+"""
+
+
+def main():
+    studies = {}
+    for sid_num in range(1, 6):
+        s_key = f"s{sid_num}"
+        p = Path(SCRATCH_DIR) / f"v22_{s_key}_interactive.json"
+        with open(p, "r") as f:
+            studies[s_key] = compact_study(json.load(f))
+
+    html = build_html(studies)
+
+    root = Path(__file__).resolve().parents[2]
+    repo_out = root / "v22_osprey" / "v22_osprey_5_studies_lab.html"
+    art_out = Path(ARTIFACT_DIR) / "v22_osprey_5_studies_lab.html"
+
+    repo_out.write_text(html, encoding="utf-8")
+    art_out.write_text(html, encoding="utf-8")
+
+    print(f"Wrote {repo_out} ({repo_out.stat().st_size:,} bytes)")
+    print(f"Wrote {art_out} ({art_out.stat().st_size:,} bytes)")
+
+
+if __name__ == "__main__":
+    main()

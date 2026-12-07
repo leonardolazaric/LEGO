@@ -1,0 +1,65 @@
+# Bell-Boeing V-22 Osprey — 5 Studi Preliminari di Laboratorio (LEGO Technic & System)
+
+Serie di **5 studi preliminari isolati** del convertiplano **Bell-Boeing V-22 Osprey**, progettati con struttura leggera cava a **centine, longheroni e gusci sottili rimovibili**, **scale differenziate per singolo studio**, **codifica colori da laboratorio** per funzione meccanica/avionica e **validazione rigorosa 0/0/0** (0 collisioni voxel, 0 compenetrazioni 3D OBB SAT a 15 assi, 0 colori/codici assenti dal catalogo Rebrickable `elements.csv.gz`).
+
+> **Disegni autentici di riferimento ([`reference/`](reference/))**: tavole ingegneristiche originali del Bell-Boeing V-22 Osprey (`Osprey1.png` calibrato su scala `169.0 px/m`, vista trittico, sezione cabina 4-MFD, cinematismo mozzo/piatto oscillante tri-pala e schema trasmissione `TAGB / MWGB / PRGB`), **zero immagini fittizie generate da AI**.
+
+---
+
+## Quadro Riepilogativo dei 5 Studi (`0 / 0 / 0 Clean`)
+
+| Studio | Cartella | Scala | Dimensioni (L × P × H) | Pezzi | Lotti | Audit (Vox/OBB/Cat) | Vincoli & Esclusioni Verificate |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **1 · Nacelle & Trasmissione** | [`s1_nacelles_drivetrain/`](s1_nacelles_drivetrain/) | **~1:22** | **18,8 × 46,4 × 8,3 cm** | **296** | **48** | `0 / 0 / 0` | Motori interni `AE1107C` + trasmissione passante `TAGB–MWGB–PRGB` · **Senza ala, senza rotori/mozzo/spinner** |
+| **2 · Fusoliera & Coda H** | [`s2_fuselage_tail/`](s2_fuselage_tail/) | **~1:25** | **68,0 × 24,0 × 11,2 cm** | **1.241** | **61** | `0 / 0 / 0` | Scheletro a **12 centine ad anello F1–F12** + 4 longheroni + coda bi-deriva H · **Senza ala (solo sella Orange), portellone posteriore chiuso fisso non apribile** |
+| **3 · Semiala & Flaperoni FBW** | [`s3_wing_flaperons/`](s3_wing_flaperons/) | **~1:15** | **16,0 × 35,2 × 7,0 cm** | **416** | **68** | `0 / 0 / 0` | Scatola alare 2 longheroni + 7 centine + flaperoni interno/esterno indipendenti · **Puro Fly-By-Wire locale (nessuno stick/rinvio alla cabina)** |
+| **4 · Cabina Piloti Isolata** | [`s4_cockpit/`](s4_cockpit/) | **~1:14** | **19,2 × 14,4 × 7,4 cm** | **405** | **70** | `0 / 0 / 0` | Doppi sedili corazzati, **4 MFD**, doppi ciclici e doppie manette **TCL**, canopy trasparente · **Modulo isolato (bus FBW terminato su paratia)** |
+| **5 · Rotore Ciclico & Collettivo** | [`s5_rotor_swashplate/`](s5_rotor_swashplate/) | **~1:10** | **31,5 × 27,3 × 13,8 cm** | **121** | **27** | `0 / 0 / 0` | Piatto fisso `Blue`, piatto rotante `+14,04° Yellow`, collettivo `Orange`, 3 bielle `Red`, 3 servocomandi `Green` · **Senza motore, senza nacelle, senza ogiva/spinner** |
+
+---
+
+## Dashboard 3D Interattiva Unificata (WebGL1)
+
+- **Visualizzatore unificato a 5 tab**: [`v22_osprey_5_studies_lab.html`](v22_osprey_5_studies_lab.html)
+- Funzionalità per ogni studio:
+  - Toggle istantaneo **Chiuso / Spaccato (*Cutaway*)** e attivazione/disattivazione dei singoli sotto-assiemi `.mpd`.
+  - **Studio 1**: Tilt continuo delle nacelle `0° → 90°` attorno a `(Y=150, Z=20)` e rotazione concentrica di alberi e coppie coniche.
+  - **Studio 2**: Sezionatore longitudinale *Hardware Clip Z* attraverso le 12 centine `F1–F12`, la sella alare vuota e la rampa sigillata.
+  - **Studio 3**: Movimentazione indipendente di Flaperon Interno (`-25°..+65°`), Flaperon Esterno (`-25°..+65°`) e bielle locali FBW.
+  - **Studio 4**: Inclinazione Pitch/Roll dei doppi stick ciclici, corsa delle doppie manette `TCL` e passaggi *Trans-Clear (47)* semitrasparenti.
+  - **Studio 5**: Simulazione cinematica accoppiata **Collettivo**, **Ciclico Pitch/Roll** e **Azimuth rotore** con escursione reale dei servocomandi, piatto oscillante, bielle passo e svergolamento ciclico/collettivo delle 3 pale.
+
+---
+
+## Legenda Colori da Laboratorio
+
+| Colore LDraw / BrickLink | Codice | Significato Funzionale nei 5 Studi |
+| :--- | :---: | :--- |
+| **LBG / DBG** | `71 / 72` | Struttura primaria cava (centine, longheroni, ordinate, banchi di prova) |
+| **White** | `15` | Gusci aerodinamici e carenature sottili rimovibili con 1 clic (*cutaway*) |
+| **Red** | `4` | Motori turboshaft `AE1107C` (S1), Flaperoni mobili (S3), bielle passo/squadrette (S5), impugnature manovra |
+| **Yellow** | `14` | Coppie coniche e trasmissioni `32270` (S1), piatto rotante / estremità pale (S5), aste attuatori FBW (S3) e stick |
+| **Blue** | `1` | Attuatori tilt e attuatori locali FBW (S1/S3), piatto oscillante fisso non-rotante (S5) |
+| **Orange** | `25` | Sella carosello ala vuota (S2), bus ottico FBW e anelli passaggio albero (S3/S4), slitta Collettivo (S5) |
+| **Green / Lime** | `2 / 27` | Calcolatori FCC & 4 Display `MFD` vetro-cabina (S3/S4), 3 servocomandi fissi piatto ciclico (S5) |
+| **Trans-Clear** | `47` | Vetratura anteriore `3823` e lucernari superiori cabina (S4) |
+
+---
+
+## Sotto-assiemi MPD & File Generati
+
+Ogni sottocartella `v22_osprey/sX_*/` contiene:
+- `*.mpd` (file multi-submodel BrickLink Studio / LeoCAD) e `*.ldr` piatto
+- `*_bricklink.xml` e `*_bom.csv` (distinta base verificata su Rebrickable)
+- `*_closed_4view.png` e `*_open_4view.png` (render ortografici + isometrico chiuso e spaccato)
+- `*_viewer_data.json` (dati 3D + OBB)
+
+### Rigenerazione da sorgenti Python
+```bash
+python3 src/v22/build_s1_nacelles_drivetrain.py
+python3 src/v22/build_s2_fuselage_tail.py
+python3 src/v22/build_s3_wing_flaperons.py
+python3 src/v22/build_s4_cockpit.py
+python3 src/v22/build_s5_rotor_swashplate.py
+python3 src/v22/build_v22_lab_dashboard.py
+```

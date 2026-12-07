@@ -43,6 +43,7 @@ class LegoColor:
 
 COLORS: Dict[int, LegoColor] = {
     4:   LegoColor(4,   5,   "Red",               "#C91A09"),
+    1:   LegoColor(1,   7,   "Blue",              "#0055BF"),
     19:  LegoColor(19,  2,   "Tan",               "#E4CD9E"),
     28:  LegoColor(28,  69,  "Dark Tan",          "#958A73"),
     70:  LegoColor(70,  88,  "Reddish Brown",     "#582A12"),
@@ -53,10 +54,14 @@ COLORS: Dict[int, LegoColor] = {
     0:   LegoColor(0,   11,  "Black",             "#1B2A34"),
     297: LegoColor(297, 115, "Pearl Gold",        "#AA7F2E", metallic=True),
     47:  LegoColor(47,  12,  "Trans-Clear",       "#CFE8F5", alpha=0.42),
+    41:  LegoColor(41,  15,  "Trans-Light Blue",  "#AEEFEC", alpha=0.45),
     14:  LegoColor(14,  3,   "Yellow",            "#F2CD37"),
+    25:  LegoColor(25,  4,   "Orange",            "#FE8A18"),
+    27:  LegoColor(27,  34,  "Lime",              "#BBE90B"),
 }
 
 RED = 4
+BLUE = 1
 TAN = 19
 DARK_TAN = 28
 BROWN = 70
@@ -67,7 +72,10 @@ DBG = 72
 BLACK = 0
 GOLD = 297
 TRANS_CLEAR = 47
+TRANS_LIGHT_BLUE = 41
 YELLOW = 14
+ORANGE = 25
+LIME = 27
 
 
 # ============================================================================
