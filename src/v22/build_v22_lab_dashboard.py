@@ -514,9 +514,27 @@ function addPartMesh(arr, pt) {{
             for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
         addBox8(arr, cs, rgb);
       }};
-      emitSub(-3.5, 3.5, -3.5, 3.5, lz0 + 10, lz1 - 10);
+      emitSub(-3.2, 3.2, -3.2, 3.2, lz0 + 10, lz1 - 10);
       emitSub(-8.5, 8.5, -5.0, 5.0, lz0, lz0 + 16);
       emitSub(-8.5, 8.5, -5.0, 5.0, lz1 - 16, lz1);
+      return;
+    }}
+
+    if (sh.includes("rotor_blade_99012")) {{
+      // Authentic 99012 Technic Rotor Blade: cylindrical axial collar (Y=+10..+30) + swept airfoil blade (Y=0..-128.6)
+      const emitSub = (ax0, ax1, ay0, ay1, az0, az1) => {{
+        const cs = [];
+        for (const lz of [az0, az1])
+          for (const ly of [ay0, ay1])
+            for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
+        addBox8(arr, cs, rgb);
+      }};
+      emitSub(-9, 9, -6, 30, -9, 9);
+      const bladeC = [
+        xf(-12, -4, -3.5), xf(9, -4, -3.5), xf(-18.5, -128.6, -2), xf(8, -128.6, -2),
+        xf(-12, -4,  3.5), xf(9, -4,  3.5), xf(-18.5, -128.6,  2), xf(8, -128.6,  2),
+      ];
+      addBox8(arr, bladeC, rgb);
       return;
     }}
 
@@ -529,7 +547,73 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if (sh.includes("worm_gear") || sh.includes("ae1107c") || sh.includes("ujoint") || sh.includes("gimbal_ball")) {{
+    if (sh.includes("coll_rack")) {{
+      const emitSub = (ax0, ax1, ay0, ay1, az0, az1) => {{
+        const cs = [];
+        for (const lz of [az0, az1])
+          for (const ly of [ay0, ay1])
+            for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
+        addBox8(arr, cs, rgb);
+      }};
+      emitSub(lx0, lx1, 0, ly1, lz0, lz1);
+      for (let tx = -36; tx <= 36; tx += 8) {{
+        emitSub(tx - 2.2, tx + 2.2, ly0, 0.5, lz0 + 1, lz1 - 1);
+      }}
+      return;
+    }}
+
+    if (sh.includes("_ball") || sh.includes("swash_ball") || sh.includes("horn_ball")) {{
+      // 6628 Towball Pin: slim stem + chunky octagonal ball head
+      const segs = 8, rBall = 7.6;
+      const emitCylX = (xA, xB, rad) => {{
+        const ctr = xf(0.5*(xA+xB), 0, 0), cA = xf(xA, 0, 0), cB = xf(xB, 0, 0);
+        const aP = [], bP = [];
+        for (let k = 0; k < segs; k++) {{
+          const a = (k * 2 * Math.PI) / segs;
+          aP.push(xf(xA, rad*Math.cos(a), rad*Math.sin(a)));
+          bP.push(xf(xB, rad*Math.cos(a), rad*Math.sin(a)));
+        }}
+        const nB = [cB[0]-cA[0], cB[1]-cA[1], cB[2]-cA[2]];
+        const nl = Math.hypot(nB[0], nB[1], nB[2]) || 1;
+        nB[0]/=nl; nB[1]/=nl; nB[2]/=nl;
+        const nA = [-nB[0], -nB[1], -nB[2]];
+        for (let k = 0; k < segs; k++) {{
+          const k2 = (k + 1) % segs;
+          pushQuad(arr, aP[k], aP[k2], bP[k2], bP[k], ctr, rgb);
+          pushTri(arr, cB, bP[k], bP[k2], nB, rgb);
+          pushTri(arr, cA, aP[k2], aP[k], nA, rgb);
+        }}
+      }};
+      emitCylX(lx0, 4, 4.8);
+      emitCylX(2, lx1, rBall);
+      return;
+    }}
+
+    if ((sh.includes("_axle") || sh.includes("_shaft") || sh.includes("_rod") || sh.includes("scissor_pin") || sh === "cyclic_stick" || sh.includes("_pin") || sh.includes("_pivot") || sh.includes("_tip")) && (lx1 - lx0) >= 28 && (ly1 - ly0) <= 18 && (lz1 - lz0) <= 18) {{
+      // Slim cylindrical Technic axle / pin along local X!
+      const isPin = sh.includes("_pin") || sh.includes("_pivot") || sh.includes("_tip");
+      const segs = 8, rad = isPin ? 5.2 : 4.8;
+      const ctr = xf(0.5*(lx0+lx1), 0, 0), cA = xf(lx0, 0, 0), cB = xf(lx1, 0, 0);
+      const aP = [], bP = [];
+      for (let k = 0; k < segs; k++) {{
+        const a = (k * 2 * Math.PI) / segs;
+        aP.push(xf(lx0, rad*Math.cos(a), rad*Math.sin(a)));
+        bP.push(xf(lx1, rad*Math.cos(a), rad*Math.sin(a)));
+      }}
+      const nB = [cB[0]-cA[0], cB[1]-cA[1], cB[2]-cA[2]];
+      const nl = Math.hypot(nB[0], nB[1], nB[2]) || 1;
+      nB[0]/=nl; nB[1]/=nl; nB[2]/=nl;
+      const nA = [-nB[0], -nB[1], -nB[2]];
+      for (let k = 0; k < segs; k++) {{
+        const k2 = (k + 1) % segs;
+        pushQuad(arr, aP[k], aP[k2], bP[k2], bP[k], ctr, rgb);
+        pushTri(arr, cB, bP[k], bP[k2], nB, rgb);
+        pushTri(arr, cA, aP[k2], aP[k], nA, rgb);
+      }}
+      return;
+    }}
+
+    if (sh.includes("worm_gear") || sh.includes("ae1107c") || sh.includes("ujoint") || sh.includes("gimbal_ball") || sh.includes("_bush") || sh.includes("_handle") || sh.includes("_joiner")) {{
       const isY = sh.includes("ae1107c") || sh.includes("gimbal_ball");
       const segs = 12;
       const rad = 0.5 * (lx1 - lx0);
@@ -624,13 +708,18 @@ function bucketKeyOf(studyId, gname, pt) {{
   const sh = String(pt[8] || "");
   const cx = 0.5 * (pt[0] + pt[1]);
   if (studyId === "s5b") {{
-    if (sh === "crank_axle" || sh === "crank_12t" || sh === "crank_24t") return gname + "::crank_x";
-    if (sh === "mast_shaft" || sh === "mast_20t" || sh === "mast_joiner" || sh === "hub_rotor_star") return gname + "::spin_mast";
-    if (sh === "coll_pinion_axle" || sh === "coll_pinion_8t" || sh === "coll_lever_24t") return gname + "::coll_pinion";
-    if (sh === "coll_rack" || sh === "coll_fork") return gname + "::coll_rack";
-    if (sh === "cyclic_stick") return gname + "::cyc_stick";
-    if (sh === "cyc_pitch_link") return gname + "::cyc_pitch_link";
-    if (sh === "cyc_roll_link") return gname + "::cyc_roll_link";
+    if (sh.startsWith("crank_")) return gname + "::crank_x";
+    if (sh.startsWith("mast_") || sh.startsWith("hub_") || sh === "rot_scissor_pin") return gname + "::spin_mast";
+    if (sh === "coll_pinion_axle" || sh === "coll_pinion_8t" || sh === "coll_lever_24t" || sh.startsWith("coll_handle")) return gname + "::coll_pinion";
+    if (sh === "coll_rack" || sh === "coll_carrier" || sh.startsWith("coll_fork") || sh === "coll_swash_pivot" || sh.startsWith("coll_guide_slider") || sh === "coll_guide_pin") return gname + "::coll_carriage";
+    if (sh === "cyclic_stick" || sh === "cyclic_ujoint" || sh === "cyc_gimbal_hub") return gname + "::cyc_stick";
+    if (sh === "cyc_pitch_shaft" || sh === "cyc_pitch_rocker" || sh === "cyc_pitch_pin1") return gname + "::cyc_pitch_rocker";
+    if (sh === "cyc_pitch_tierod" || sh === "cyc_pitch_pin2") return gname + "::cyc_pitch_tierod";
+    if (sh === "cyc_pitch_bell_axle" || sh === "cyc_pitch_bellcrank" || sh === "cyc_pitch_output" || sh === "cyc_pitch_ball_lo") return gname + "::cyc_pitch_bell";
+    if (sh === "cyc_roll_crosslink" || sh === "cyc_roll_pin1" || sh === "cyc_roll_pin2") return gname + "::cyc_roll_cross";
+    if (sh === "cyc_roll_shaft" || sh === "cyc_roll_crank_front" || sh === "cyc_roll_rocker" || sh === "cyc_roll_ball_lo") return gname + "::cyc_roll_shaft";
+    if (sh === "cyc_pitch_ball_link") return gname + "::cyc_pitch_link";
+    if (sh === "cyc_roll_ball_link") return gname + "::cyc_roll_link";
     if (sh.startsWith("stat_")) return gname + "::stat_swash";
     if (sh.startsWith("rot_")) return gname + "::rot_swash";
     if (sh.startsWith("pitch_link_")) return gname + "::pitch_link_" + sh.split("_")[2];
@@ -716,21 +805,29 @@ function computeBucketMatrix(study, bkey, t) {{
     const pDeg = kin.s5bCycPitch, rDeg = kin.s5bCycRoll;
     const pRad = pDeg * Math.PI / 180, rRad = rDeg * Math.PI / 180;
     const azDeg = kin.s5bAzim, azRad = azDeg * Math.PI / 180;
-    const rArm = meta.rArm || 40.0;
-    const swY = meta.swashY || 220, rwY = meta.rotSwashY || 256, bY = meta.bladeY || 452;
+    const rArm = meta.rArm || 60.0;
+    const swY = meta.swashY || 274, bY = meta.bladeY || 514;
+    const stY = meta.stickY || 54, stZ = meta.stickZ || 120;
+    const bellY = meta.bellY || 94, bellZ = meta.bellZ || 60;
+    const rollY = meta.rollAxY || 94, rollX = meta.rollAxX || -60;
 
-    if (tag === "crank_x")     return m4PivotXYZ(0, meta.crankY || 38, 0, azDeg * (20 / 12), 0, 0);
-    if (tag === "spin_mast")   return m4RotY(-azRad);
-    if (tag === "coll_pinion") return m4PivotXYZ(meta.collPinionX || 100, meta.collPinionY || 142, 0, 0, 0, -dy * 5.73);
-    if (tag === "coll_rack")   return m4Trans(0, dy, 0);
-    if (tag === "cyc_stick")   return m4PivotXYZ(0, meta.stickY || 82, meta.stickZ || 150, pDeg * 1.5, 0, -rDeg * 1.5);
-    if (tag === "cyc_pitch_link") return m4Trans(0, dy + rArm * Math.sin(pRad), 0);
-    if (tag === "cyc_roll_link")  return m4Trans(0, dy + rArm * (-0.5 * Math.sin(pRad) - 0.866 * Math.sin(rRad)), 0);
-    if (tag === "stat_swash")  return m4Mul(m4Trans(0, dy, 0), m4PivotXYZ(0, swY, 0, pDeg, 0, rDeg));
-    if (tag === "rot_swash")   return m4Mul(m4Trans(0, dy, 0), m4Mul(m4PivotXYZ(0, rwY, 0, pDeg, 0, rDeg), m4RotY(-azRad)));
+    if (tag === "crank_x")          return m4PivotXYZ(0, meta.crankY || 46, 0, azDeg * (20 / 12), 0, 0);
+    if (tag === "spin_mast")        return m4RotY(-azRad);
+    if (tag === "coll_pinion")      return m4PivotXYZ(meta.collPinionX || 100, meta.collPinionY || 126, 0, 0, 0, -dy * 5.73);
+    if (tag === "coll_carriage")    return m4Trans(0, dy, 0);
+    if (tag === "cyc_stick")        return m4PivotXYZ(0, stY, stZ, pDeg * 1.5, 0, -rDeg * 1.5);
+    if (tag === "cyc_pitch_rocker") return m4PivotXYZ(0, stY, stZ, pDeg * 1.5, 0, 0);
+    if (tag === "cyc_pitch_tierod") return m4Trans(0, 0, 20.0 * Math.sin(pRad * 1.5));
+    if (tag === "cyc_pitch_bell")   return m4PivotXYZ(0, bellY, bellZ, pDeg * 1.5, 0, 0);
+    if (tag === "cyc_roll_cross")   return m4Trans(95.0 * Math.sin(rRad * 1.5), 0, 0);
+    if (tag === "cyc_roll_shaft")   return m4PivotXYZ(rollX, rollY, 0, 0, 0, -rDeg * 1.8);
+    if (tag === "cyc_pitch_link")   return m4Trans(0, dy + 40.0 * Math.sin(pRad), 0);
+    if (tag === "cyc_roll_link")    return m4Trans(0, dy - 40.0 * Math.sin(rRad), 0);
+    if (tag === "stat_swash")       return m4Mul(m4Trans(0, dy, 0), m4PivotXYZ(0, swY, 0, pDeg, 0, rDeg));
+    if (tag === "rot_swash")        return m4Mul(m4Trans(0, dy, 0), m4Mul(m4PivotXYZ(0, swY, 0, pDeg, 0, rDeg), m4RotY(-azRad)));
     if (tag.startsWith("pitch_link_")) {{
       const k = parseInt(tag.slice(11), 10);
-      const cur = (k * 120 + (meta.pitchOffDeg || 30.0)) * Math.PI / 180 + azRad;
+      const cur = (k * 120 + (meta.pitchOffDeg || 18.435)) * Math.PI / 180 + azRad;
       const d = dy + rArm * (Math.cos(cur)*Math.sin(pRad) + Math.sin(cur)*Math.sin(rRad));
       return m4Mul(m4Trans(0, d, 0), m4RotY(-azRad));
     }}
@@ -738,9 +835,8 @@ function computeBucketMatrix(study, bkey, t) {{
       const k = parseInt(tag.slice(6), 10);
       const angDeg = k * 120;
       const angRad = angDeg * Math.PI / 180;
-      const cur = angRad + (meta.pitchOffDeg || 30.0) * Math.PI / 180 + azRad;
+      const cur = angRad + (meta.pitchOffDeg || 18.435) * Math.PI / 180 + azRad;
       const theta = (kin.s5bColl - 5.0) * 1.4 + (pDeg * Math.cos(cur) + rDeg * Math.sin(cur));
-      // 32125 arm k points along (sin(ang), 0, cos(ang)) -> align to +Z via rotY(-ang), feather around Z at bY, restore + spin azimuth!
       const toZ = m4Mul(m4RotY(-angRad), m4Trans(0, -bY, 0));
       const twist = m4RotZ(theta * Math.PI / 180);
       const fromZ = m4Mul(m4Trans(0, bY, 0), m4RotY(angRad));

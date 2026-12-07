@@ -187,6 +187,28 @@ def render_4view(json_path: str, out_png: str):
                     _emit_sub(-8.5, 8.5, -5.0, 5.0, lz1 - 16.0, lz1)
                     continue
 
+                if "rotor_blade_99012" in sh:
+                    # Authentic 99012 Technic Rotor Blade: cylindrical axial socket (Y=+10..+30) + swept airfoil blade (Y=0..-128.6)
+                    def _emit_b(x0l, x1l, y0l, y1l, z0l, z1l):
+                        lv = [
+                            (x0l, y0l, z0l), (x1l, y0l, z0l), (x1l, y1l, z0l), (x0l, y1l, z0l),
+                            (x0l, y0l, z1l), (x1l, y0l, z1l), (x1l, y1l, z1l), (x0l, y1l, z1l),
+                        ]
+                        vv = [_xf(vx, vy, vz) for vx, vy, vz in lv]
+                        for a, b, ci, d in ((0,1,2,3),(4,7,6,5),(0,3,7,4),(1,5,6,2),(3,2,6,7),(0,4,5,1)):
+                            emit_quad(vv[a], vv[b], vv[ci], vv[d], rgb, is_trans)
+                    # Axial root collar + pinhole lug
+                    _emit_b(-9.0, 9.0, -6.0, 30.0, -9.0, 9.0)
+                    # Swept tapered aerodynamic airfoil along -Y (0 -> -128.6)
+                    lv = [
+                        (-12.0, -4.0, -3.5), (9.0, -4.0, -3.5), (9.0, -4.0, 3.5), (-12.0, -4.0, 3.5),
+                        (-18.5, -128.6, -2.0), (8.0, -128.6, -2.0), (8.0, -128.6, 2.0), (-18.5, -128.6, 2.0),
+                    ]
+                    vv = [_xf(vx, vy, vz) for vx, vy, vz in lv]
+                    for a, b, ci, d in ((0,1,2,3),(4,7,6,5),(0,3,7,4),(1,5,6,2),(3,2,6,7),(0,4,5,1)):
+                        emit_quad(vv[a], vv[b], vv[ci], vv[d], rgb, is_trans)
+                    continue
+
                 if "rotor_blade" in sh:
                     # Sleek tapered 2x16 aerodynamic rotor blade along -Z (62743: Z=[-300, +20])
                     lv = [
@@ -196,6 +218,21 @@ def render_4view(json_path: str, out_png: str):
                     vv = [_xf(vx, vy, vz) for vx, vy, vz in lv]
                     for a, b, ci, d in ((0,1,2,3),(4,7,6,5),(0,3,7,4),(1,5,6,2),(3,2,6,7),(0,4,5,1)):
                         emit_quad(vv[a], vv[b], vv[ci], vv[d], rgb, is_trans)
+                    continue
+
+                if "coll_rack" in sh:
+                    # Gear rack 1x4 (3743) with visible gear teeth along local -Y
+                    def _emit_r(x0l, x1l, y0l, y1l, z0l, z1l):
+                        lv = [
+                            (x0l, y0l, z0l), (x1l, y0l, z0l), (x1l, y1l, z0l), (x0l, y1l, z0l),
+                            (x0l, y0l, z1l), (x1l, y0l, z1l), (x1l, y1l, z1l), (x0l, y1l, z1l),
+                        ]
+                        vv = [_xf(vx, vy, vz) for vx, vy, vz in lv]
+                        for a, b, ci, d in ((0,1,2,3),(4,7,6,5),(0,3,7,4),(1,5,6,2),(3,2,6,7),(0,4,5,1)):
+                            emit_quad(vv[a], vv[b], vv[ci], vv[d], rgb, is_trans)
+                    _emit_r(lx0, lx1, 0.0, ly1, lz0, lz1)
+                    for tx_i in range(-36, 37, 8):
+                        _emit_r(tx_i - 2.2, tx_i + 2.2, ly0, 0.5, lz0 + 1.0, lz1 - 1.0)
                     continue
 
                 if "worm_gear" in sh or "ae1107c" in sh or "gimbal_ball" in sh:

@@ -336,9 +336,21 @@ PARTS: Dict[str, PartSpec] = {
     "59443": PartSpec("59443.dat", "59443", "6538c", "Technic Axle Connector 2L Smooth",
                       (-9.0, 9.0, -9.0, 9.0, -20.0, 20.0), (1, 2, 2), shape="connector", solid_voxels=False),
     "6536":  PartSpec("6536.dat",  "6536",  "6536",  "Technic Axle and Pin Connector Perpendicular",
-                      (-10.0, 10.0, -10.0, 30.0, -10.0, 10.0), (1, 4, 1), shape="connector", solid_voxels=False),
+                      (-10.0, 10.0, -9.0, 29.0, -10.0, 10.0), (1, 4, 1), shape="connector", solid_voxels=False),
     "32039": PartSpec("32039.dat", "32039", "32039", "Technic Axle Connector with Axle Hole",
                       (-9.0, 9.0, -9.0, 9.0, -20.0, 10.0), (1, 2, 2), shape="connector", solid_voxels=False),
+    "32013": PartSpec("32013.dat", "32013", "32013", "Technic Axle and Pin Connector Angled #1",
+                      (-10.0, 10.0, -9.0, 9.0, -30.0, 9.0), (1, 2, 2), shape="connector", solid_voxels=False),
+    "32184": PartSpec("32184.dat", "32184", "32184", "Technic Axle and Pin Connector Perpendicular 3L with Centre Pin Hole",
+                      (-10.0, 10.0, -29.0, 29.0, -10.0, 10.0), (1, 7, 1), shape="connector", solid_voxels=False),
+    "3749":  PartSpec("3749.dat",  "3749",  "3749",  "Technic Axle Pin without Friction",
+                      (-20.0, 19.5, -8.0, 8.0, -8.0, 8.0), (2, 2, 1), shape="pin", solid_voxels=False),
+    "43093": PartSpec("43093.dat", "43093", "43093", "Technic Axle Pin with Friction",
+                      (-20.0, 19.5, -8.0, 8.0, -8.0, 8.0), (2, 2, 1), shape="pin", solid_voxels=False),
+    "2736":  PartSpec("2736.dat",  "2736",  "2736",  "Technic Axle Towball",
+                      (-20.0, 17.0, -8.0, 8.0, -8.0, 8.0), (2, 2, 1), shape="towball_pin", solid_voxels=False),
+    "99012": PartSpec("99012.dat", "99012", "99012", "Technic Rotor Blade Small with Hole and Axle Connector End",
+                      (-19.0, 9.2, -128.6, 30.0, -10.0, 10.0), (2, 19, 1), shape="rotor_blade_99012", solid_voxels=False),
 
     # --- Round, Cones, Windscreen, Bars & Detail Parts ---
     "3062b": PartSpec("3062b.dat", "3062b", "3062b", "Brick Round 1 x 1",
@@ -550,6 +562,41 @@ class LDrawModel:
         tx = wcx - 0.5 * (rx0 + rx1)
         ty = wcy - 0.5 * (ry0 + ry1)
         tz = wcz - 0.5 * (rz0 + rz1)
+        wbbox = (rx0 + tx, rx1 + tx, ry0 + ty, ry1 + ty, rz0 + tz, rz1 + tz)
+        pp = PlacedPart(
+            part_key=part_key,
+            color=color,
+            tx=tx, ty=ty, tz=tz,
+            rot=rot,
+            step=self.current_step,
+            section=self.current_section,
+            wbbox=wbbox,
+            high_dir="custom",
+            custom_shape=custom_shape,
+        )
+        self.parts.append(pp)
+        return pp
+
+    def place_ldu(
+        self,
+        part_key: str,
+        color: int,
+        x_ldu: float,
+        y_up_ldu: float,
+        z_ldu: float,
+        rot: Tuple[float, ...],
+        custom_shape: Optional[str] = None,
+    ) -> PlacedPart:
+        """
+        Place a part with its exact LDraw local origin (0,0,0) at world coordinates
+        (x_ldu, y_ldraw = -y_up_ldu, z_ldu). Ideal for pin-in-hole, axle-in-bore,
+        and ball-in-socket connections where local origin is the exact joint center.
+        """
+        spec = PARTS[part_key]
+        rx0, rx1, ry0, ry1, rz0, rz1 = transformed_bbox(spec.bbox, rot)
+        tx = float(x_ldu)
+        ty = -float(y_up_ldu)
+        tz = float(z_ldu)
         wbbox = (rx0 + tx, rx1 + tx, ry0 + ty, ry1 + ty, rz0 + tz, rz1 + tz)
         pp = PlacedPart(
             part_key=part_key,

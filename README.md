@@ -36,7 +36,7 @@ LEGO/
 │   ├── s2_fuselage_tail/           # ~1:25 · 1.241 pz — Fusoliera cava F1–F12 + coda H, portellone chiuso fisso, no ala
 │   ├── s3_wing_flaperons/          # ~1:15 · 416 pz — Semiala cava 2 longheroni/7 centine + flaperoni FBW (no stick)
 │   ├── s4_cockpit/                 # ~1:14 · 405 pz — Cabina piloti isolata (4 MFD, doppi ciclici/TCL, canopy)
-│   ├── s5b_classic_rotor_controls/ # ~1:10 · 106 pz — Comandi rotore ciclico & collettivo funzionanti 100% classici LEGO (ralla 28T, 53585, 3743, 61903, 32005a/32293, 62743)
+│   ├── s5b_classic_rotor_controls/ # ~1:10 · 196 pz — Catena cinematica chiusa 100% interconnessa (joystick 61903 -> tiranti/albero -> 32005a -> ralla 28T/53585 -> 32293 -> cuscinetti 32013 -> pale 99012)
 │   ├── s5_rotor_swashplate/        # ~1:10 · 121 pz — Rotore esposto + piatto ciclico/collettivo (no motore/nacelle/spinner)
 │   ├── v22_osprey_5_studies_lab.html
 │   └── README.md
@@ -77,7 +77,7 @@ Progetti di studio modulari con struttura cava leggera, **scale diverse** e **co
 | **Studio 2** *(Fusoliera & Coda H)* | **~1:25** | **68,0 × 24,0 × 11,2 cm** | **1.241** | **61** | Fusoliera cava a 12 centine `F1–F12` + coda bi-deriva ad H, rampa posteriore sigillata chiusa (**no ala**) | [`v22_osprey/s2_fuselage_tail/`](v22_osprey/s2_fuselage_tail/) |
 | **Studio 3** *(Semiala & Flaperoni FBW)* | **~1:15** | **16,0 × 35,2 × 7,0 cm** | **416** | **68** | Semiala cava 2 longheroni/7 centine + flaperoni interno/esterno con attuatori locali (**puro FBW, no stick cabina**) | [`v22_osprey/s3_wing_flaperons/`](v22_osprey/s3_wing_flaperons/) |
 | **Studio 4** *(Cabina Piloti Isolata)* | **~1:14** | **19,2 × 14,4 × 7,4 cm** | **405** | **70** | Cabina isolata stagna: doppi sedili corazzati, **4 MFD**, doppi ciclici & doppie **TCL**, canopy *Trans-Clear* | [`v22_osprey/s4_cockpit/`](v22_osprey/s4_cockpit/) |
-| **Studio 5B** *(Comandi Rotore Classico LEGO)* | **~1:10** | **23,8 × 27,5 × 19,5 cm** | **106** | **46** | **Meccanismo ciclico & collettivo funzionante 100% classico LEGO**: manovella `24T→12T⊥20T`, collettivo a cremagliera `3743`+pignone `8T`, stick ciclico su cardano `61903`+`32005a`, ralla 28T `99009`/`99010`+`53585`, bielle `32293`+pale `62743` (**no motore/nacelle/spinner**) | [`v22_osprey/s5b_classic_rotor_controls/`](v22_osprey/s5b_classic_rotor_controls/) |
+| **Studio 5B** *(Comandi Rotore Classico LEGO)* | **~1:10** | **14,4 × 16,4 × 23,0 cm** | **196** | **59** | **Catena cinematica 100% interconnessa (`196/196` parti, 0 fluttuanti)**: joystick `61903` → tirante Pitch & albero Roll → `32005a` + cremagliera guidata `3743` → ralla 28T `99009/99010` + `53585` + asta trascinamento → `32293` → cuscinetti `32013` → pale `99012` (**no motore/nacelle/spinner**) | [`v22_osprey/s5b_classic_rotor_controls/`](v22_osprey/s5b_classic_rotor_controls/) |
 | **Studio 5** *(Rotore Ciclico & Collettivo)* | **~1:10** | **31,5 × 27,3 × 13,8 cm** | **121** | **27** | Banco cinematica rotore tri-pala: piatto fisso `Blue`, piatto rotante `Yellow`, collettivo `Orange`, bielle `Red` (**no motore/nacelle/spinner**) | [`v22_osprey/s5_rotor_swashplate/`](v22_osprey/s5_rotor_swashplate/) |
 
 Ogni cartella modello contiene i file pronti all'uso:
