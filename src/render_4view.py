@@ -102,16 +102,68 @@ def render_4view(json_path: str, out_png: str):
             if len(p) > 10:
                 lb, t, r = p[10]
                 lx0, lx1, ly0, ly1, lz0, lz1 = lb
+                sh = str(shape or "")
+
+                def _xf(vx, vy, vz):
+                    return (
+                        r[0] * vx + r[1] * vy + r[2] * vz + t[0],
+                        -(r[3] * vx + r[4] * vy + r[5] * vz + t[1]),
+                        r[6] * vx + r[7] * vy + r[8] * vz + t[2],
+                    )
+
+                gear_teeth = None
+                for tag_t, nt in (("_8t", 8), ("_12t", 12), ("_16t", 16), ("_20t", 20), ("_24t", 24), ("_40t", 28)):
+                    if tag_t in sh:
+                        gear_teeth = nt
+                        break
+
+                if gear_teeth is not None:
+                    r_out = 0.5 * (lx1 - lx0)
+                    r_in = r_out * 0.78
+                    segs = gear_teeth * 2
+                    f_pts = []
+                    b_pts = []
+                    for k in range(segs):
+                        ang = (k * 2.0 * math.pi) / segs
+                        rad = r_out if (k % 2 == 0) else r_in
+                        cx_l, cy_l = rad * math.cos(ang), rad * math.sin(ang)
+                        f_pts.append(_xf(cx_l, cy_l, lz1))
+                        b_pts.append(_xf(cx_l, cy_l, lz0))
+                    c_f = _xf(0.0, 0.0, lz1)
+                    c_b = _xf(0.0, 0.0, lz0)
+                    for k in range(segs):
+                        k2 = (k + 1) % segs
+                        emit_quad(b_pts[k], b_pts[k2], f_pts[k2], f_pts[k], rgb, is_trans)
+                        emit_tri(c_f, f_pts[k], f_pts[k2], rgb, is_trans)
+                        emit_tri(c_b, b_pts[k2], b_pts[k], rgb, is_trans)
+                    continue
+
+                if "worm_gear" in sh or "ae1107c" in sh:
+                    # Cylindrical barrel / worm screw along local Z (or Y for 3941)
+                    is_y_cyl = ("ae1107c" in sh)
+                    segs = 12
+                    if is_y_cyl:
+                        rad = 0.5 * (lx1 - lx0)
+                        b_pts = [_xf(rad * math.cos(k * 2 * math.pi / segs), ly0, rad * math.sin(k * 2 * math.pi / segs)) for k in range(segs)]
+                        t_pts = [_xf(rad * math.cos(k * 2 * math.pi / segs), ly1, rad * math.sin(k * 2 * math.pi / segs)) for k in range(segs)]
+                        c_b = _xf(0.0, ly0, 0.0); c_t = _xf(0.0, ly1, 0.0)
+                    else:
+                        rad = 0.5 * (lx1 - lx0)
+                        b_pts = [_xf(rad * math.cos(k * 2 * math.pi / segs), rad * math.sin(k * 2 * math.pi / segs), lz0) for k in range(segs)]
+                        t_pts = [_xf(rad * math.cos(k * 2 * math.pi / segs), rad * math.sin(k * 2 * math.pi / segs), lz1) for k in range(segs)]
+                        c_b = _xf(0.0, 0.0, lz0); c_t = _xf(0.0, 0.0, lz1)
+                    for k in range(segs):
+                        k2 = (k + 1) % segs
+                        emit_quad(b_pts[k], b_pts[k2], t_pts[k2], t_pts[k], rgb, is_trans)
+                        emit_tri(c_t, t_pts[k], t_pts[k2], rgb, is_trans)
+                        emit_tri(c_b, b_pts[k2], b_pts[k], rgb, is_trans)
+                    continue
+
                 local_v = [
                     (lx0, ly0, lz0), (lx1, ly0, lz0), (lx1, ly1, lz0), (lx0, ly1, lz0),
                     (lx0, ly0, lz1), (lx1, ly0, lz1), (lx1, ly1, lz1), (lx0, ly1, lz1),
                 ]
-                v = []
-                for vx, vy, vz in local_v:
-                    wx = r[0] * vx + r[1] * vy + r[2] * vz + t[0]
-                    wy = r[3] * vx + r[4] * vy + r[5] * vz + t[1]
-                    wz = r[6] * vx + r[7] * vy + r[8] * vz + t[2]
-                    v.append((wx, -wy, wz))
+                v = [_xf(vx, vy, vz) for vx, vy, vz in local_v]
                 faces = [(0, 1, 2, 3), (4, 7, 6, 5), (0, 3, 7, 4), (1, 5, 6, 2), (3, 2, 6, 7), (0, 4, 5, 1)]
                 for a, b, c_i, d in faces:
                     emit_quad(v[a], v[b], v[c_i], v[d], rgb, is_trans)

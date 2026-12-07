@@ -188,6 +188,7 @@ const PALETTE = {palette_json};
 
 // Open/Cutaway excluded submodel stems per study (matches closed vs open PNGs)
 const OPEN_EXCLUDES = {{
+  s1b: new Set(["sub_carenatura_sx_classica", "sub_carenatura_dx_classica"]),
   s1: new Set(["sub_carenatura_sx", "sub_carenatura_dx"]),
   s2: new Set(["sub_pelle_sx", "sub_pelle_dx", "sub_dorso_chiuso"]),
   s3: new Set(["sub_pelle_sup_int", "sub_pelle_sup_est"]),
@@ -196,15 +197,16 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
-  s1: "1 · Nacelle & Trasmissione (~1:22)",
-  s2: "2 · Fusoliera & Coda H (~1:25)",
-  s3: "3 · Semiala & Flaperoni FBW (~1:15)",
-  s4: "4 · Cabina Isolata (~1:14)",
-  s5: "5 · Rotore & Swashplate (~1:10)"
+  s1b: "1B · Trasmissione Classica LEGO (~1:18)",
+  s1:  "1 · Nacelle & Trasmissione (~1:22)",
+  s2:  "2 · Fusoliera & Coda H (~1:25)",
+  s3:  "3 · Semiala & Flaperoni FBW (~1:15)",
+  s4:  "4 · Cabina Isolata (~1:14)",
+  s5:  "5 · Rotore & Swashplate (~1:10)"
 }};
 
 // ==================== GLOBAL STATE ====================
-let activeId = "s1";
+let activeId = "s1b";
 let gl = null, prog = null;
 let cam = {{ yaw: 0.72, pitch: 0.42, dist: 950, target: [0, 120, 0] }};
 let centerModel = [0, 120, 0];
@@ -216,6 +218,7 @@ let clipZLimit = 9999;
 
 // Kinematic states
 const kin = {{
+  s1bTilt: 0, s1bSpin: true,
   s1Tilt: 0, s1Spin: true,
   s2ClipPct: 100,
   s3Inb: 0, s3Outb: 0,
@@ -418,6 +421,75 @@ function addPartMesh(arr, pt) {{
   if (pt.length > 10 && pt[10]) {{
     const [lb6, t3, r9] = pt[10];
     const [lx0, lx1, ly0, ly1, lz0, lz1] = lb6;
+    const sh = String(shape || "");
+    const xf = (lx, ly, lz) => [
+      t3[0] + r9[0]*lx + r9[1]*ly + r9[2]*lz,
+      -(t3[1] + r9[3]*lx + r9[4]*ly + r9[5]*lz),
+      t3[2] + r9[6]*lx + r9[7]*ly + r9[8]*lz,
+    ];
+
+    let teeth = 0;
+    if (sh.includes("_8t")) teeth = 8;
+    else if (sh.includes("_12t") || sh.startsWith("gear_")) teeth = 12;
+    else if (sh.includes("_16t")) teeth = 16;
+    else if (sh.includes("_20t")) teeth = 20;
+    else if (sh.includes("_24t")) teeth = 24;
+    else if (sh.includes("_40t")) teeth = 28;
+
+    if (teeth > 0) {{
+      const rOut = 0.5 * (lx1 - lx0);
+      const rIn = rOut * 0.77;
+      const segs = teeth * 2;
+      const ctr = xf(0, 0, 0.5*(lz0+lz1));
+      const cF = xf(0, 0, lz1), cB = xf(0, 0, lz0);
+      const fPts = [], bPts = [];
+      for (let k = 0; k < segs; k++) {{
+        const a = (k * 2 * Math.PI) / segs;
+        const rad = (k % 2 === 0) ? rOut : rIn;
+        const cx = rad * Math.cos(a), cy = rad * Math.sin(a);
+        fPts.push(xf(cx, cy, lz1));
+        bPts.push(xf(cx, cy, lz0));
+      }}
+      const nF = [cF[0]-cB[0], cF[1]-cB[1], cF[2]-cB[2]];
+      const nl = Math.hypot(nF[0], nF[1], nF[2]) || 1;
+      nF[0]/=nl; nF[1]/=nl; nF[2]/=nl;
+      const nB = [-nF[0], -nF[1], -nF[2]];
+      for (let k = 0; k < segs; k++) {{
+        const k2 = (k + 1) % segs;
+        pushQuad(arr, bPts[k], bPts[k2], fPts[k2], fPts[k], ctr, rgb);
+        pushTri(arr, cF, fPts[k], fPts[k2], nF, rgb);
+        pushTri(arr, cB, bPts[k2], bPts[k], nB, rgb);
+      }}
+      return;
+    }}
+
+    if (sh.includes("worm_gear") || sh.includes("ae1107c") || sh.includes("ujoint")) {{
+      const isY = sh.includes("ae1107c");
+      const segs = 12;
+      const rad = 0.5 * (lx1 - lx0);
+      const ctr = xf(0, isY ? 0.5*(ly0+ly1) : 0, isY ? 0 : 0.5*(lz0+lz1));
+      const cA = isY ? xf(0, ly0, 0) : xf(0, 0, lz0);
+      const cB = isY ? xf(0, ly1, 0) : xf(0, 0, lz1);
+      const aPts = [], bPts = [];
+      for (let k = 0; k < segs; k++) {{
+        const a = (k * 2 * Math.PI) / segs;
+        const u = rad * Math.cos(a), v = rad * Math.sin(a);
+        aPts.push(isY ? xf(u, ly0, v) : xf(u, v, lz0));
+        bPts.push(isY ? xf(u, ly1, v) : xf(u, v, lz1));
+      }}
+      const nB = [cB[0]-cA[0], cB[1]-cA[1], cB[2]-cA[2]];
+      const nl = Math.hypot(nB[0], nB[1], nB[2]) || 1;
+      nB[0]/=nl; nB[1]/=nl; nB[2]/=nl;
+      const nA = [-nB[0], -nB[1], -nB[2]];
+      for (let k = 0; k < segs; k++) {{
+        const k2 = (k + 1) % segs;
+        pushQuad(arr, aPts[k], aPts[k2], bPts[k2], bPts[k], ctr, rgb);
+        pushTri(arr, cB, bPts[k], bPts[k2], nB, rgb);
+        pushTri(arr, cA, aPts[k2], aPts[k], nA, rgb);
+      }}
+      return;
+    }}
+
     const corners = [];
     for (let bz = 0; bz < 2; bz++) {{
       const lz = bz ? lz1 : lz0;
@@ -425,11 +497,7 @@ function addPartMesh(arr, pt) {{
         const ly = by ? ly1 : ly0;
         for (let bx = 0; bx < 2; bx++) {{
           const lx = bx ? lx1 : lx0;
-          corners.push([
-            t3[0] + r9[0]*lx + r9[1]*ly + r9[2]*lz,
-            -(t3[1] + r9[3]*lx + r9[4]*ly + r9[5]*lz),
-            t3[2] + r9[6]*lx + r9[7]*ly + r9[8]*lz,
-          ]);
+          corners.push(xf(lx, ly, lz));
         }}
       }}
     }}
@@ -489,6 +557,30 @@ function addPartMesh(arr, pt) {{
 function bucketKeyOf(studyId, gname, pt) {{
   const sh = String(pt[8] || "");
   const cx = 0.5 * (pt[0] + pt[1]);
+  if (studyId === "s1b") {{
+    if (gname === "sub_banco_classico") {{
+      if (sh === "mwgb_12t_z" || sh === "mwgb_acc_axle" || sh === "mwgb_16t_drv") return gname + "::mwgb_drv";
+      if (sh === "mwgb_16t_brk" || sh === "mwgb_brk_axle" || sh === "mwgb_40t_brake" || sh === "mwgb_brk_bush") return gname + "::mwgb_brk";
+      if (sh === "tilt_sync_axle" || sh === "tilt_sync_join" || sh === "tilt_sync_12t_x" || sh === "tilt_crank_12t_x") return gname + "::tilt_sync";
+      if (sh === "tilt_crank_12t_z" || sh === "tilt_crank_axle" || sh === "tilt_crank_24t") return gname + "::tilt_crank";
+      if (sh === "tilt_worm_gear" || sh === "tilt_worm_axle" || sh === "tilt_worm_12t_z") return gname + (cx < 0 ? "::worm_L" : "::worm_R");
+      return gname;
+    }}
+    if (gname === "sub_albero_cardanico") return gname + "::spin_x";
+    if (gname === "sub_nacella_sx_classica" || gname === "sub_carenatura_sx_classica") {{
+      if (sh === "pylon_axle" || sh === "pylon_axle_rear" || sh === "tagb_pyl_20t" || sh === "prgb_hi_24t" || sh === "prgb_stub_bush") return gname + "::nac_sx_hi";
+      if (sh === "prgb_mid_axle" || sh === "prgb_mid_8t" || sh === "prgb_mid_24t") return gname + "::nac_sx_mid";
+      if (sh === "eng_out_8t" || sh === "eng_main_axle" || sh === "eng_joiner") return gname + "::nac_sx_eng";
+      return gname + "::nac_sx";
+    }}
+    if (gname === "sub_nacella_dx_classica" || gname === "sub_carenatura_dx_classica") {{
+      if (sh === "pylon_axle" || sh === "pylon_axle_rear" || sh === "tagb_pyl_20t" || sh === "prgb_hi_24t" || sh === "prgb_stub_bush") return gname + "::nac_dx_hi";
+      if (sh === "prgb_mid_axle" || sh === "prgb_mid_8t" || sh === "prgb_mid_24t") return gname + "::nac_dx_mid";
+      if (sh === "eng_out_8t" || sh === "eng_main_axle" || sh === "eng_joiner") return gname + "::nac_dx_eng";
+      return gname + "::nac_dx";
+    }}
+    return gname;
+  }}
   if (studyId === "s1") {{
     if (gname === "sub_albero_interconnessione") {{
       if (sh === "interconnect_axle" || sh === "gear_mwgb_x" || sh.startsWith("gear_tagb_in")) return gname + "::spin_x";
@@ -538,6 +630,27 @@ function computeBucketMatrix(study, bkey, t) {{
   const parts = bkey.split("::");
   if (parts.length < 2) return m4Id();
   const tag = parts[1];
+
+  if (study.meta.id === "s1b") {{
+    const spinDeg = kin.s1bSpin ? (t * 48) : 0; // Base interconnect/rotor RPM (engine spins 9x faster!)
+    const wormDeg = kin.s1bTilt * 24.0;         // Exact 24:1 Worm Gear (4716) -> 24T (3648b) tilt ratio!
+    const pY = meta.pivotY || 174, pZ = meta.pivotZ || 20, mY = meta.midY || 134, eY = meta.engY || 94, nX = meta.nacX || 540;
+    const tiltM = m4PivotX(pY, pZ, kin.s1bTilt);
+    if (tag === "spin_x")      return m4PivotXYZ(0, pY, pZ, spinDeg, 0, 0);
+    if (tag === "mwgb_drv")    return m4PivotXYZ(20, pY, 0, 0, 0, spinDeg * (20 / 12));
+    if (tag === "mwgb_brk")    return m4PivotXYZ(-20, pY, 0, 0, 0, -spinDeg * (20 / 12));
+    if (tag === "tilt_sync")   return m4PivotXYZ(0, mY, 120, wormDeg, 0, 0);
+    if (tag === "tilt_crank")  return m4PivotXYZ(90, mY, 0, 0, 0, wormDeg);
+    if (tag === "worm_L")      return m4PivotXYZ(-450, mY, 0, 0, 0, wormDeg);
+    if (tag === "worm_R")      return m4PivotXYZ(450, mY, 0, 0, 0, -wormDeg);
+    if (tag === "nac_sx" || tag === "nac_dx") return tiltM;
+    if (tag === "nac_sx_hi")   return m4Mul(tiltM, m4PivotXYZ(-nX, pY, 0, 0, 0, spinDeg));
+    if (tag === "nac_dx_hi")   return m4Mul(tiltM, m4PivotXYZ(nX,  pY, 0, 0, 0, -spinDeg));
+    if (tag === "nac_sx_mid")  return m4Mul(tiltM, m4PivotXYZ(-nX, mY, 0, 0, 0, -spinDeg * 3.0));
+    if (tag === "nac_dx_mid")  return m4Mul(tiltM, m4PivotXYZ(nX,  mY, 0, 0, 0, spinDeg * 3.0));
+    if (tag === "nac_sx_eng")  return m4Mul(tiltM, m4PivotXYZ(-nX, eY, 0, 0, 0, spinDeg * 9.0));
+    if (tag === "nac_dx_eng")  return m4Mul(tiltM, m4PivotXYZ(nX,  eY, 0, 0, 0, -spinDeg * 9.0));
+  }}
 
   if (study.meta.id === "s1") {{
     const spinDeg = kin.s1Spin ? (t * 140) : 0;
@@ -684,7 +797,7 @@ function selectStudy(sid) {{
 function renderTabs() {{
   const nav = document.getElementById("study-tabs");
   nav.innerHTML = "";
-  for (const sid of ["s1", "s2", "s3", "s4", "s5"]) {{
+  for (const sid of ["s1b", "s1", "s2", "s3", "s4", "s5"]) {{
     const btn = document.createElement("button");
     btn.className = "px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition " +
       (sid === activeId ? "tab-active" : "tab-idle");
@@ -753,7 +866,15 @@ function makeSlider(id, label, min, max, step, val, unit, onInput) {{
 
 function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
-  if (activeId === "s1") {{
+  if (activeId === "s1b") {{
+    pan.innerHTML =
+      makeSlider("s1bt", "Manovella Tilt 24:1 (Vite 4716 → 24T Blue, 0°→90°)", 0, 90, 1, kin.s1bTilt, "°", "v => kin.s1bTilt = v") +
+      `<label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
+        <input type="checkbox" class="accent-emerald-500" ${{kin.s1bSpin ? "checked" : ""}} onchange="kin.s1bSpin = this.checked" />
+        Rotazione rapporti reali: AE1107C (9×) → PRGB (-3×) → Rotore/Cardano (1×) → Freno 40T (1,67×)
+      </label>
+      <p class="text-[11px] text-slate-400 leading-snug pt-1">100% componenti classici LEGO Technic studful (mattoncini forati 3703/3701/3700, piastre 3738/3709, ingranaggi 8T/12T/16T/20T/24T/40T, vite 4716, giunti cardanici 61903).</p>`;
+  }} else if (activeId === "s1") {{
     pan.innerHTML =
       makeSlider("s1t", "Tilt Nacelle (0° Aereo → 90° Elicottero)", 0, 90, 1, kin.s1Tilt, "°", "v => kin.s1Tilt = v") +
       `<label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
@@ -871,7 +992,7 @@ function frame(ts) {{
 
 window.addEventListener("DOMContentLoaded", () => {{
   initGL();
-  selectStudy("s1");
+  selectStudy("s1b");
   requestAnimationFrame(frame);
 }});
 </script>
@@ -882,8 +1003,7 @@ window.addEventListener("DOMContentLoaded", () => {{
 
 def main():
     studies = {}
-    for sid_num in range(1, 6):
-        s_key = f"s{sid_num}"
+    for s_key in ("s1b", "s1", "s2", "s3", "s4", "s5"):
         p = Path(SCRATCH_DIR) / f"v22_{s_key}_interactive.json"
         with open(p, "r") as f:
             studies[s_key] = compact_study(json.load(f))

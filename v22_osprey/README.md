@@ -10,7 +10,8 @@ Serie di **5 studi preliminari isolati** del convertiplano **Bell-Boeing V-22 Os
 
 | Studio | Cartella | Scala | Dimensioni (L × P × H) | Pezzi | Lotti | Audit (Vox/OBB/Cat) | Vincoli & Esclusioni Verificate |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **1 · Nacelle & Trasmissione** | [`s1_nacelles_drivetrain/`](s1_nacelles_drivetrain/) | **~1:22** | **18,8 × 46,4 × 8,3 cm** | **296** | **48** | `0 / 0 / 0` | Motori interni `AE1107C` + trasmissione passante `TAGB–MWGB–PRGB` · **Senza ala, senza rotori/mozzo/spinner** |
+| **1B · Trasmissione Classica LEGO** *(studful)* | [`s1b_classic_drivetrain/`](s1b_classic_drivetrain/) | **~1:18** | **17,8 × 49,6 × 9,3 cm** | **405** | **56** | `0 / 0 / 0` | **100% componenti classici LEGO Technic (ZERO liftarm)**: mattoncini forati `3703/3701/3700`, piastre `3738/3709`, PRGB a 2 stadi `8T→24T` (`9:1`), TAGB `20T⊥20T`, cardani `61903`, tilt autofrenante a **vite senza fine `4716→24T`** (`24:1`), freno MWGB **`40T`** · **No ala, no rotori** |
+| **1 · Nacelle & Trasmissione** *(studless)* | [`s1_nacelles_drivetrain/`](s1_nacelles_drivetrain/) | **~1:22** | **18,8 × 46,4 × 8,3 cm** | **296** | **48** | `0 / 0 / 0` | Motori interni `AE1107C` + trasmissione passante `TAGB–MWGB–PRGB` · **Senza ala, senza rotori/mozzo/spinner** |
 | **2 · Fusoliera & Coda H** | [`s2_fuselage_tail/`](s2_fuselage_tail/) | **~1:25** | **68,0 × 24,0 × 11,2 cm** | **1.241** | **61** | `0 / 0 / 0` | Scheletro a **12 centine ad anello F1–F12** + 4 longheroni + coda bi-deriva H · **Senza ala (solo sella Orange), portellone posteriore chiuso fisso non apribile** |
 | **3 · Semiala & Flaperoni FBW** | [`s3_wing_flaperons/`](s3_wing_flaperons/) | **~1:15** | **16,0 × 35,2 × 7,0 cm** | **416** | **68** | `0 / 0 / 0` | Scatola alare 2 longheroni + 7 centine + flaperoni interno/esterno indipendenti · **Puro Fly-By-Wire locale (nessuno stick/rinvio alla cabina)** |
 | **4 · Cabina Piloti Isolata** | [`s4_cockpit/`](s4_cockpit/) | **~1:14** | **19,2 × 14,4 × 7,4 cm** | **405** | **70** | `0 / 0 / 0` | Doppi sedili corazzati, **4 MFD**, doppi ciclici e doppie manette **TCL**, canopy trasparente · **Modulo isolato (bus FBW terminato su paratia)** |
@@ -20,9 +21,10 @@ Serie di **5 studi preliminari isolati** del convertiplano **Bell-Boeing V-22 Os
 
 ## Dashboard 3D Interattiva Unificata (WebGL1)
 
-- **Visualizzatore unificato a 5 tab**: [`v22_osprey_5_studies_lab.html`](v22_osprey_5_studies_lab.html)
+- **Visualizzatore unificato a 6 tab**: [`v22_osprey_5_studies_lab.html`](v22_osprey_5_studies_lab.html)
 - Funzionalità per ogni studio:
   - Toggle istantaneo **Chiuso / Spaccato (*Cutaway*)** e attivazione/disattivazione dei singoli sotto-assiemi `.mpd`.
+  - **Studio 1B (Classico LEGO)**: Ingranaggi dentati 3D animati con rapporti meccanici reali (`AE1107C 9× → PRGB -3× → Rotore/Cardano 1× → Freno 40T 1,67×`) + manovella tilt **24:1** accoppiata alle viti senza fine `4716` (`0° → 90°`).
   - **Studio 1**: Tilt continuo delle nacelle `0° → 90°` attorno a `(Y=150, Z=20)` e rotazione concentrica di alberi e coppie coniche.
   - **Studio 2**: Sezionatore longitudinale *Hardware Clip Z* attraverso le 12 centine `F1–F12`, la sella alare vuota e la rampa sigillata.
   - **Studio 3**: Movimentazione indipendente di Flaperon Interno (`-25°..+65°`), Flaperon Esterno (`-25°..+65°`) e bielle locali FBW.
@@ -56,6 +58,7 @@ Ogni sottocartella `v22_osprey/sX_*/` contiene:
 
 ### Rigenerazione da sorgenti Python
 ```bash
+python3 src/v22/build_s1b_classic_drivetrain.py
 python3 src/v22/build_s1_nacelles_drivetrain.py
 python3 src/v22/build_s2_fuselage_tail.py
 python3 src/v22/build_s3_wing_flaperons.py

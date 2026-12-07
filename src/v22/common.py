@@ -76,11 +76,16 @@ R_GEAR_Y: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0)
 
 # Part categories for OBB Technic audit
 PIN_KEYS: Set[str] = {"2780", "3673", "6558"}
-AXLE_KEYS: Set[str] = {"32062", "4519", "3705", "32073", "3706", "3707", "3708", "30374"}
+AXLE_KEYS: Set[str] = {"3704", "32062", "4519", "3705", "32073", "3706", "3707", "3708", "30374"}
 LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677"}
-HOLE_BRICK_KEYS: Set[str] = {"6541", "3700", "3701", "3894", "3702", "2730", "3895", "3703", "32064a"}
-CONNECTOR_KEYS: Set[str] = {"59443", "6536", "32039"}
-GEAR_KEYS: Set[str] = {"32270"}
+HOLE_BRICK_KEYS: Set[str] = {"6541", "3700", "32000", "3701", "3894", "3702", "2730", "3895", "3703", "32064a", "3709", "3738"}
+CONNECTOR_KEYS: Set[str] = {"59443", "6538b", "61903", "6536", "32039"}
+GEAR_KEYS: Set[str] = {"3647", "4019", "3648b", "3649", "3650c", "6589", "32270", "32269", "4716"}
+BEVEL_KEYS: Set[str] = {"32270", "32269", "6589", "3650c"}
+GEAR_PITCH_R: Dict[str, float] = {
+    "3647": 10.0, "32270": 15.0, "6589": 15.0, "4019": 20.0,
+    "32269": 25.0, "3648b": 30.0, "3650c": 30.0, "3649": 50.0, "4716": 10.0,
+}
 BUSH_KEYS: Set[str] = {"3713", "32123b"}
 CONE_HOLE_KEYS: Set[str] = {"3943b", "3941"}
 
@@ -193,10 +198,22 @@ def audit_technic_obb_collisions(
                 continue
 
             if ki in GEAR_KEYS and kj in GEAR_KEYS:
-                ci, cj = obbs[i][0], obbs[j][0]
+                ci, ai, _ = obbs[i]
+                cj, aj, _ = obbs[j]
                 dist = math.dist(ci, cj)
-                if dist >= 22.0:
-                    continue
+                ri, rj = GEAR_PITCH_R[ki], GEAR_PITCH_R[kj]
+                # Bore axis is local Z (index 2 of obb axes)
+                axis_dot = abs(_dot(ai[2], aj[2]))
+                if axis_dot > 0.98:
+                    # Parallel spur/double-bevel mesh: dist >= ri + rj - 1.5 LDU
+                    if dist >= (ri + rj) - 1.5:
+                        continue
+                elif axis_dot < 0.05:
+                    # 90-degree worm-to-spur or bevel-to-bevel mesh
+                    if "4716" in (ki, kj) and dist >= (ri + rj) - 1.5:
+                        continue
+                    if ki in BEVEL_KEYS and kj in BEVEL_KEYS and dist >= math.hypot(ri, rj) * 0.85:
+                        continue
             if extra_allowed_fn is not None and extra_allowed_fn(pi, pj):
                 continue
 

@@ -1,0 +1,57 @@
+LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLink_Color,Quantity
+3004.dat,3004,3004,Brick 1 x 2,Light Bluish Gray,71,86,52
+3460.dat,3460,3460,Plate 1 x 8,Light Bluish Gray,71,86,22
+3008.dat,3008,3008,Brick 1 x 8,White,15,1,20
+3024.dat,3024,3024,Plate 1 x 1,Light Bluish Gray,71,86,20
+3701.dat,3701,3701,Technic Brick 1 x 4,Dark Bluish Gray,72,85,17
+15068.dat,15068,15068,Slope Curved 2 x 2 x 2/3,White,15,1,16
+3005.dat,3005,3005,Brick 1 x 1,Dark Bluish Gray,72,85,16
+3460.dat,3460,3460,Plate 1 x 8,Dark Bluish Gray,72,85,16
+3004.dat,3004,3004,Brick 1 x 2,Dark Bluish Gray,72,85,12
+3035.dat,3035,3035,Plate 4 x 8,Light Bluish Gray,71,86,12
+3738.dat,3738,3738,Technic Plate 2 x 8 with 7 Holes,Dark Bluish Gray,72,85,12
+3004.dat,3004,3004,Brick 1 x 2,White,15,1,10
+3666.dat,3666,3666,Plate 1 x 6,Dark Bluish Gray,72,85,10
+3701.dat,3701,3701,Technic Brick 1 x 4,Light Bluish Gray,71,86,10
+3703.dat,3703,3703,Technic Brick 1 x 16,Light Bluish Gray,71,86,10
+3710.dat,3710,3710,Plate 1 x 4,Dark Bluish Gray,72,85,10
+3710.dat,3710,3710,Plate 1 x 4,Light Bluish Gray,71,86,8
+32270.dat,32270,32270,Technic Gear 12 Tooth Double Bevel,Yellow,14,3,7
+3708.dat,3708,3708,Technic Axle 12,Black,0,11,7
+3010.dat,3010,3010,Brick 1 x 4,Dark Bluish Gray,72,85,6
+3700.dat,3700,3700,Technic Brick 1 x 2,Dark Bluish Gray,72,85,6
+3705.dat,3705,3705,Technic Axle 4,Black,0,11,6
+3707.dat,3707,3707,Technic Axle 8,Black,0,11,6
+3941.dat,3941,3941,Brick Round 2 x 2,Red,4,5,6
+32269.dat,32269,32269,Technic Gear 20 Tooth Double Bevel,Light Bluish Gray,71,86,5
+3706.dat,3706,3706,Technic Axle 6,Black,0,11,5
+3713.dat,3713,3713,Technic Bush,Yellow,14,3,5
+3023.dat,3023,3023,Plate 1 x 2,Light Bluish Gray,71,86,4
+3024.dat,3024,3024,Plate 1 x 1,Dark Bluish Gray,72,85,4
+3460.dat,3460,3460,Plate 1 x 8,White,15,1,4
+3648b.dat,3648b,3648,Technic Gear 24 Tooth,Yellow,14,3,4
+3700.dat,3700,3700,Technic Brick 1 x 2,Blue,1,7,4
+3700.dat,3700,3700,Technic Brick 1 x 2,Orange,25,4,4
+6538b.dat,6538b,6538b,Technic Axle Connector 2L Ribbed,Yellow,14,3,4
+6541.dat,6541,6541,Technic Brick 1 x 1 with Hole,Dark Bluish Gray,72,85,4
+3648b.dat,3648b,3648,Technic Gear 24 Tooth,Blue,1,7,3
+6538b.dat,6538b,6538b,Technic Axle Connector 2L Ribbed,Blue,1,7,3
+2730.dat,2730,2730,Technic Brick 1 x 10,Light Bluish Gray,71,86,2
+3003.dat,3003,3003,Brick 2 x 2,Dark Bluish Gray,72,85,2
+3022.dat,3022,3022,Plate 2 x 2,Black,0,11,2
+3023.dat,3023,3023,Plate 1 x 2,White,15,1,2
+3034.dat,3034,3034,Plate 2 x 8,White,15,1,2
+3647.dat,3647,3647,Technic Gear 8 Tooth,Red,4,5,2
+3647.dat,3647,3647,Technic Gear 8 Tooth,Yellow,14,3,2
+3702.dat,3702,3702,Technic Brick 1 x 8,Light Bluish Gray,71,86,2
+3709b.dat,3709,3709b,Technic Plate 2 x 4 with 3 Holes,Dark Bluish Gray,72,85,2
+3832.dat,3832,3832,Plate 2 x 10,White,15,1,2
+3941.dat,3941,3941,Brick Round 2 x 2,Orange,25,4,2
+3941.dat,3941,3941,Brick Round 2 x 2,Dark Bluish Gray,72,85,2
+4519.dat,4519,4519,Technic Axle 3,Black,0,11,2
+4716.dat,4716,4716,Technic Worm Gear 2L,Blue,1,7,2
+61903.dat,61903,61903,Technic Universal Joint 3L,Light Bluish Gray,71,86,2
+6538b.dat,6538b,6538b,Technic Axle Connector 2L Ribbed,Red,4,5,2
+3649.dat,3649,3649,Technic Gear 40 Tooth,Orange,25,4,1
+4019.dat,4019,4019,Technic Gear 16 Tooth,Yellow,14,3,1
+4019.dat,4019,4019,Technic Gear 16 Tooth,Light Bluish Gray,71,86,1

@@ -17,9 +17,10 @@ LEGO/
 │   ├── build_b6_ailerons_bench.py  # Generatore B6 (Banco prova spaccato Cloche -> Alettoni differenziali)
 │   ├── build_v5_wing_lab.py        # Generatore v5 Wing Lab (Semiala cava Technic: Flap + Alettone)
 │   ├── build_v5_fuselage_lab.py    # Generatore v5 Fuselage Lab (15 Centine A-P + Longheroni Technic)
-│   ├── v22/                        # Moduli parametrici Bell-Boeing V-22 Osprey (5 studi + WebGL Lab)
+│   ├── v22/                        # Moduli parametrici Bell-Boeing V-22 Osprey (studi + WebGL Lab)
 │   │   ├── common.py               # Audit SAT 3D OBB a 15 assi + exporter MPD multi-submodel
 │   │   ├── build_s1_nacelles_drivetrain.py
+│   │   ├── build_s1b_classic_drivetrain.py
 │   │   ├── build_s2_fuselage_tail.py
 │   │   ├── build_s3_wing_flaperons.py
 │   │   ├── build_s4_cockpit.py
@@ -27,8 +28,9 @@ LEGO/
 │   │   └── build_v22_lab_dashboard.py
 │   ├── render_4view.py             # Renderer ortografico a 4 viste
 │   └── render_overlay.py           # Renderer sovrapposizione Disegno Originale vs LEGO
-├── v22_osprey/                     # 5 Studi Preliminari V-22 Osprey (scale differenziate, colori da laboratorio)
+├── v22_osprey/                     # Studi Preliminari V-22 Osprey (scale differenziate, colori da laboratorio)
 │   ├── reference/                  # Disegni tecnici originali Bell-Boeing V-22 (Osprey1, trittico, trasmissione)
+│   ├── s1b_classic_drivetrain/     # ~1:18 · 405 pz — Trasmissione 100% classica LEGO (studful + 8T/12T/16T/20T/24T/40T + vite 4716 + cardani 61903)
 │   ├── s1_nacelles_drivetrain/     # ~1:22 · 296 pz — Twin nacelles (AE1107C + TAGB/MWGB/PRGB), no ala, no rotori
 │   ├── s2_fuselage_tail/           # ~1:25 · 1.241 pz — Fusoliera cava F1–F12 + coda H, portellone chiuso fisso, no ala
 │   ├── s3_wing_flaperons/          # ~1:15 · 416 pz — Semiala cava 2 longheroni/7 centine + flaperoni FBW (no stick)
@@ -62,12 +64,13 @@ LEGO/
 
 ---
 
-## Bell-Boeing V-22 Osprey — 5 Studi Preliminari (`v22_osprey/`)
+## Bell-Boeing V-22 Osprey — Studi Preliminari (`v22_osprey/`)
 
-Cinque progetti di studio modulari con struttura cava leggera, **scale diverse** e **colori da laboratorio** (audit `0` voxel / `0` 3D OBB / `0` errori catalogo Rebrickable). Tutti i dettagli e le legende sono in [`v22_osprey/README.md`](v22_osprey/README.md) e nella dashboard 3D [`v22_osprey/v22_osprey_5_studies_lab.html`](v22_osprey/v22_osprey_5_studies_lab.html).
+Progetti di studio modulari con struttura cava leggera, **scale diverse** e **colori da laboratorio** (audit `0` voxel / `0` 3D OBB / `0` errori catalogo Rebrickable). Tutti i dettagli e le legende sono in [`v22_osprey/README.md`](v22_osprey/README.md) e nella dashboard 3D [`v22_osprey/v22_osprey_5_studies_lab.html`](v22_osprey/v22_osprey_5_studies_lab.html).
 
 | Studio | Scala | Dimensioni | Pezzi | Lotti | Descrizione | Cartella |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
+| **Studio 1B** *(Trasmissione Classica LEGO)* | **~1:18** | **17,8 × 49,6 × 9,3 cm** | **405** | **56** | **100% componenti classici LEGO Technic studful (ZERO liftarm)**: mattoncini forati `3703/3701/3700`, PRGB 2 stadi `8T→24T` (`9:1`), TAGB `20T`, cardani `61903`, tilt a vite senza fine `4716→24T` (`24:1`), freno `40T` | [`v22_osprey/s1b_classic_drivetrain/`](v22_osprey/s1b_classic_drivetrain/) |
 | **Studio 1** *(Nacelle & Trasmissione)* | **~1:22** | **18,8 × 46,4 × 8,3 cm** | **296** | **48** | Due nacelle (`Red` AE1107C) + trasmissione passante `TAGB/MWGB/PRGB` (`Yellow`), attuatori tilt `Blue` (**no ala, no rotori**) | [`v22_osprey/s1_nacelles_drivetrain/`](v22_osprey/s1_nacelles_drivetrain/) |
 | **Studio 2** *(Fusoliera & Coda H)* | **~1:25** | **68,0 × 24,0 × 11,2 cm** | **1.241** | **61** | Fusoliera cava a 12 centine `F1–F12` + coda bi-deriva ad H, rampa posteriore sigillata chiusa (**no ala**) | [`v22_osprey/s2_fuselage_tail/`](v22_osprey/s2_fuselage_tail/) |
 | **Studio 3** *(Semiala & Flaperoni FBW)* | **~1:15** | **16,0 × 35,2 × 7,0 cm** | **416** | **68** | Semiala cava 2 longheroni/7 centine + flaperoni interno/esterno con attuatori locali (**puro FBW, no stick cabina**) | [`v22_osprey/s3_wing_flaperons/`](v22_osprey/s3_wing_flaperons/) |
