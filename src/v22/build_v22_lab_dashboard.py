@@ -199,6 +199,7 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
+  n2:  "N2 · Nacella: Piatto Oscillante + 3 Attuatori 92693",
   s1c: "1C · Trasmissione Pura 60T + Ruota Libera OEI",
   s5b: "5B · Comandi Rotore Classico LEGO (~1:10)",
   s1b: "1B · Trasmissione Classica LEGO (~1:18)",
@@ -210,7 +211,7 @@ const TAB_LABELS = {{
 }};
 
 // ==================== GLOBAL STATE ====================
-let activeId = "s1c";
+let activeId = "n2";
 let gl = null, prog = null;
 let cam = {{ yaw: 0.72, pitch: 0.42, dist: 950, target: [0, 120, 0] }};
 let centerModel = [0, 120, 0];
@@ -222,6 +223,7 @@ let clipZLimit = 9999;
 
 // Kinematic states
 const kin = {{
+  n2Coll: 24, n2Pitch: 0, n2Roll: 0, n2Azim: 0, n2Spin: true,
   s1cTilt: 0, s1cSpin: true, s1cEngL: true, s1cEngR: true, s1cBrake: false, s1cPhase: 0, s1cEngLPhase: 0, s1cEngRPhase: 0, s1cArmL: 0, s1cArmR: 0,
   s5bColl: 5, s5bCycPitch: 0, s5bCycRoll: 0, s5bAzim: 0, s5bSpin: true,
   s1bTilt: 0, s1bSpin: true,
@@ -751,6 +753,23 @@ function addPartMesh(arr, pt) {{
 function bucketKeyOf(studyId, gname, pt) {{
   const sh = String(pt[8] || "");
   const cx = 0.5 * (pt[0] + pt[1]);
+  if (studyId === "n2") {{
+    if (sh.startsWith("mast_") || sh === "scissor_mast_hub" || sh === "scissor_mast_bush" || sh === "scissor_pin_top" || sh === "scissor_arm_hi") return gname + "::n2_mast";
+    if (sh.startsWith("rotor_crank_")) return gname + "::n2_rotor_crank";
+    if (sh.startsWith("act_A_drive_")) return gname + "::n2_actA_drv";
+    if (sh.startsWith("act_A_crank_") && sh !== "act_A_crank_arm" && sh !== "act_A_crank_bar" && sh !== "act_A_crank_bearing") return gname + "::n2_actA_crk";
+    if (sh === "act_A_piston_ball" || sh === "act_A_pushrod") return gname + "::n2_actA_rod";
+    if (sh.startsWith("act_B_drive_")) return gname + "::n2_actB_drv";
+    if (sh.startsWith("act_B_crank_") && sh !== "act_B_crank_bearing") return gname + "::n2_actB_crk";
+    if (sh === "act_B_piston_ball" || sh === "act_B_pushrod") return gname + "::n2_actB_rod";
+    if (sh.startsWith("act_C_drive_")) return gname + "::n2_actC_drv";
+    if (sh.startsWith("act_C_crank_") && sh !== "act_C_crank_bearing") return gname + "::n2_actC_crk";
+    if (sh === "act_C_piston_ball" || sh === "act_C_pushrod") return gname + "::n2_actC_rod";
+    if (sh === "sw_center_ball") return gname + "::n2_sw_ball";
+    if (sh.startsWith("sw_fix_")) return gname + "::n2_sw_fix";
+    if (sh.startsWith("sw_rot_") || sh === "scissor_pin_knee" || sh === "scissor_arm_lo" || sh === "scissor_pin_bot") return gname + "::n2_sw_rot";
+    return gname;
+  }}
   if (studyId === "s1c") {{
     if (sh.startsWith("tilt_crank_")) return gname + "::tilt_crank";
     if (sh.startsWith("tilt_sync_")) return gname + "::tilt_sync";
@@ -863,6 +882,36 @@ function computeBucketMatrix(study, bkey, t) {{
   const parts = bkey.split("::");
   if (parts.length < 2) return m4Id();
   const tag = parts[1];
+
+  if (study.meta.id === "n2") {{
+    const swY = meta.swBallY || 340.0;
+    const dY  = meta.driveY || 40.0;
+    const dy  = kin.n2Coll;
+    const pDeg = kin.n2Pitch, rDeg = kin.n2Roll;
+    const pRad = pDeg * Math.PI / 180.0, rRad = rDeg * Math.PI / 180.0;
+    const azDeg = kin.n2Azim, azRad = azDeg * Math.PI / 180.0;
+    // Exact 3-point plane heights at Actuator A(0,-100), B(-80,+60), C(+80,+60):
+    const hA = Math.max(0, Math.min(60, dy - 100.0 * Math.sin(pRad)));
+    const hB = Math.max(0, Math.min(60, dy +  60.0 * Math.sin(pRad) - 80.0 * Math.sin(rRad)));
+    const hC = Math.max(0, Math.min(60, dy +  60.0 * Math.sin(pRad) + 80.0 * Math.sin(rRad)));
+
+    if (tag === "n2_mast")        return m4RotY(-azRad);
+    if (tag === "n2_rotor_crank") return m4PivotXYZ(0, dY, 0, 0, 0, azDeg);
+    if (tag === "n2_actA_drv")    return m4PivotXYZ(  0, 0, -100, 0, hA * 18.0, 0);
+    if (tag === "n2_actA_crk")    return m4PivotXYZ(  0, dY,   0, 0, 0, hA * 18.0);
+    if (tag === "n2_actA_rod")    return m4Trans(0, hA, 0);
+    if (tag === "n2_actB_drv")    return m4PivotXYZ(-80, 0,   60, 0, hB * 18.0, 0);
+    if (tag === "n2_actB_crk")    return m4PivotXYZ(  0, dY,  60, hB * 18.0, 0, 0);
+    if (tag === "n2_actB_rod")    return m4Trans(0, hB, 0);
+    if (tag === "n2_actC_drv")    return m4PivotXYZ( 80, 0,   60, 0, hC * 18.0, 0);
+    if (tag === "n2_actC_crk")    return m4PivotXYZ(  0, dY,  60, -hC * 18.0, 0, 0);
+    if (tag === "n2_actC_rod")    return m4Trans(0, hC, 0);
+    if (tag === "n2_sw_ball")     return m4Trans(0, dy, 0);
+    const tiltM = m4Mul(m4Trans(0, dy, 0), m4PivotXYZ(0, swY, 0, pDeg, 0, -rDeg));
+    if (tag === "n2_sw_fix")      return tiltM;
+    if (tag === "n2_sw_rot")      return m4Mul(tiltM, m4RotY(-azRad));
+    return m4Id();
+  }}
 
   if (study.meta.id === "s1c") {{
     const pY = meta.pivotY || 166, pZ = meta.pivotZ || 0;
@@ -1116,7 +1165,7 @@ function selectStudy(sid) {{
 function renderTabs() {{
   const nav = document.getElementById("study-tabs");
   nav.innerHTML = "";
-  for (const sid of ["s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
+  for (const sid of ["n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
     const btn = document.createElement("button");
     btn.className = "px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition " +
       (sid === activeId ? "tab-active" : "tab-idle");
@@ -1206,9 +1255,35 @@ function toggleS1cControl(which) {{
   renderKinematicsPanel();
 }}
 
+function updateN2Telemetry() {{
+  const el = document.getElementById("n2-telemetry");
+  if (!el) return;
+  const pRad = kin.n2Pitch * Math.PI / 180.0, rRad = kin.n2Roll * Math.PI / 180.0;
+  const hA = Math.max(0, Math.min(60, kin.n2Coll - 100.0 * Math.sin(pRad)));
+  const hB = Math.max(0, Math.min(60, kin.n2Coll +  60.0 * Math.sin(pRad) - 80.0 * Math.sin(rRad)));
+  const hC = Math.max(0, Math.min(60, kin.n2Coll +  60.0 * Math.sin(pRad) + 80.0 * Math.sin(rRad)));
+  el.innerHTML =
+    `<div><span class="text-sky-300 font-bold">Att. A (Pitch Blue):</span> ${{(hA*0.4).toFixed(1)}} mm (${{(hA/20).toFixed(2)}} stud)</div>` +
+    `<div><span class="text-emerald-300 font-bold">Att. B (Roll SX Green):</span> ${{(hB*0.4).toFixed(1)}} mm (${{(hB/20).toFixed(2)}} stud)</div>` +
+    `<div><span class="text-amber-300 font-bold">Att. C (Roll DX Orange):</span> ${{(hC*0.4).toFixed(1)}} mm (${{(hC/20).toFixed(2)}} stud)</div>`;
+}}
+
 function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
-  if (activeId === "s1c") {{
+  if (activeId === "n2") {{
+    pan.innerHTML =
+      makeSlider("n2col", "Collettivo (tutti e 3 gli attuatori 92693c01 insieme)", 0, 60, 1, kin.n2Coll, " LDU", "v => {{ kin.n2Coll = v; updateN2Telemetry(); }}") +
+      makeSlider("n2pit", "Ciclico Pitch (Att. A Blue vs Att. B/C)", -14, 14, 0.5, kin.n2Pitch, "°", "v => {{ kin.n2Pitch = v; updateN2Telemetry(); }}") +
+      makeSlider("n2rol", "Ciclico Roll (Att. B Green vs Att. C Orange)", -14, 14, 0.5, kin.n2Roll, "°", "v => {{ kin.n2Roll = v; updateN2Telemetry(); }}") +
+      makeSlider("n2az",  "Rotazione Albero Rotore (Manovella Yellow 24T)", 0, 360, 1, Math.round(kin.n2Azim), "°", "v => {{ kin.n2Spin=false; kin.n2Azim = v; document.getElementById('n2-spin-chk').checked=false; }}") +
+      `<div id="n2-telemetry" class="px-2.5 py-1.5 rounded border border-slate-700 bg-slate-800/80 text-[10px] font-mono space-y-0.5 text-slate-200"></div>
+      <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-0.5">
+        <input id="n2-spin-chk" type="checkbox" class="accent-emerald-500" ${{kin.n2Spin ? "checked" : ""}} onchange="kin.n2Spin = this.checked" />
+        Rotazione continua rotore (osserva ralla 28T, piatto Yellow, 3 sfere passo Red e forbice Orange!)
+      </label>
+      <p class="text-[10px] text-slate-400 leading-snug">3× Mini Linear Actuator 92693c01 a triangolo R=100 LDU (corsa 3 stud = 24 mm) → 3 bielle sferiche 2739a → piatto fisso Blue + sfera 53585 + colonna anti-rotazione posteriore.</p>`;
+    updateN2Telemetry();
+  }} else if (activeId === "s1c") {{
     const st = getS1cStatusInfo();
     const clsL = kin.s1cEngL
       ? "bg-emerald-600/30 border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/45"
@@ -1318,6 +1393,11 @@ function drawBuffer(buf, count, isTrans) {{
 function frame(ts) {{
   const dt = 0.016;
   simTime += dt;
+  if (activeId === "n2" && kin.n2Spin) {{
+    kin.n2Azim = (kin.n2Azim + dt * 55) % 360;
+    const lbl = document.getElementById("val-n2az");
+    if (lbl) lbl.textContent = Math.round(kin.n2Azim) + "°";
+  }}
   if (activeId === "s1c") {{
     const driveOn = kin.s1cSpin && !kin.s1cBrake && (kin.s1cEngL || kin.s1cEngR);
     if (driveOn) {{
@@ -1392,7 +1472,7 @@ function frame(ts) {{
 
 window.addEventListener("DOMContentLoaded", () => {{
   initGL();
-  selectStudy("s1c");
+  selectStudy("n2");
   requestAnimationFrame(frame);
 }});
 </script>
@@ -1403,7 +1483,7 @@ window.addEventListener("DOMContentLoaded", () => {{
 
 def main():
     studies = {}
-    for s_key in ("s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
+    for s_key in ("n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
         p = Path(SCRATCH_DIR) / f"v22_{s_key}_interactive.json"
         with open(p, "r") as f:
             studies[s_key] = compact_study(json.load(f))

@@ -79,7 +79,7 @@ PIN_KEYS: Set[str] = {"2780", "3673", "6558", "6628", "3749", "43093", "2736"}
 AXLE_KEYS: Set[str] = {"3704", "32062", "4519", "3705", "32073", "3706", "3707", "3708", "30374"}
 LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677", "44374", "64179", "64178", "32140", "32526"}
 HOLE_BRICK_KEYS: Set[str] = {"6541", "3700", "32000", "3701", "3894", "3702", "2730", "3895", "3703", "32064a", "3709", "3738", "32125"}
-CONNECTOR_KEYS: Set[str] = {"59443", "6538b", "61903", "6536", "32039", "32013", "32184", "99009", "99010", "53585", "62743", "99012", "18938", "18939", "6539", "32187", "6641"}
+CONNECTOR_KEYS: Set[str] = {"59443", "6538b", "61903", "6536", "32039", "32013", "32184", "99009", "99010", "53585", "62743", "99012", "18938", "18939", "6539", "32187", "6641", "92693", "52730", "52731"}
 BALL_LINK_KEYS: Set[str] = {"32005a", "32293"}
 GEAR_KEYS: Set[str] = {"3647", "4019", "94925", "6542b", "18946", "3648b", "3649", "3650c", "6589", "32270", "32269", "4716"}
 BEVEL_KEYS: Set[str] = {"32270", "32269", "6589", "3650c"}
@@ -232,42 +232,61 @@ def audit_technic_obb_collisions(
             if not obb_overlap(obbs[i], obbs[j]):
                 continue
 
-            # Exact 3-part stepped geometry check for 60T turntables (18938 Top / 18939 Bottom):
-            # Ring occupies |local Y| <= 10; the two 1x3 mounting blocks occupy |local Y| in [10.76, 30], |X| in [30, 50], |Z| <= 30.
-            def _tt60_sub_obbs(tt_pp: PlacedPart, shrink: float = 0.35):
-                r = tt_pp.rot
+            # Exact stepped sub-OBB geometry checks for 60T turntables (18938/18939), 28T turntables (99009/99010),
+            # and Mini Linear Actuator (92693: side trunnion wings X=±[10,30] Z=[-9,30] + central body X=[-10,10] Z=[30,129]).
+            def _stepped_sub_obbs(pp: PlacedPart, shrink: float = 0.35):
+                r = pp.rot
                 axes = ((r[0], r[3], r[6]), (r[1], r[4], r[7]), (r[2], r[5], r[8]))
                 def _mk(x0, x1, y0, y1, z0, z1):
                     lcx, lcy, lcz = 0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)
                     c = (
-                        tt_pp.tx + r[0] * lcx + r[1] * lcy + r[2] * lcz,
-                        tt_pp.ty + r[3] * lcx + r[4] * lcy + r[5] * lcz,
-                        tt_pp.tz + r[6] * lcx + r[7] * lcy + r[8] * lcz,
+                        pp.tx + r[0] * lcx + r[1] * lcy + r[2] * lcz,
+                        pp.ty + r[3] * lcx + r[4] * lcy + r[5] * lcz,
+                        pp.tz + r[6] * lcx + r[7] * lcy + r[8] * lcz,
                     )
                     e = (max(0.2, 0.5 * (x1 - x0) - shrink), max(0.2, 0.5 * (y1 - y0) - shrink), max(0.2, 0.5 * (z1 - z0) - shrink))
                     return (c, axes, e)
-                if tt_pp.part_key == "18938":
+                if pp.part_key == "18938":
                     return [
                         _mk(-76.7, 76.7, -10.0, 10.0, -76.7, 76.7),
                         _mk(30.0, 50.0, -30.0, -10.76, -30.0, 30.0),
                         _mk(-50.0, -30.0, -30.0, -10.76, -30.0, 30.0),
                     ]
-                return [
-                    _mk(-67.0, 67.0, -5.0, 10.0, -67.0, 67.0),
-                    _mk(30.0, 50.0, 10.76, 30.0, -30.0, 30.0),
-                    _mk(-50.0, -30.0, 10.76, 30.0, -30.0, 30.0),
-                ]
+                if pp.part_key == "18939":
+                    return [
+                        _mk(-67.0, 67.0, -5.0, 10.0, -67.0, 67.0),
+                        _mk(30.0, 50.0, 10.76, 30.0, -30.0, 30.0),
+                        _mk(-50.0, -30.0, 10.76, 30.0, -30.0, 30.0),
+                    ]
+                if pp.part_key == "99009":
+                    return [
+                        _mk(-27.0, 27.0, -4.0, 10.0, -27.0, 27.0),
+                        _mk(-29.0, 29.0, 10.0, 29.0, -10.0, 10.0),
+                    ]
+                if pp.part_key == "99010":
+                    return [
+                        _mk(-36.8, 36.8, -10.0, 10.0, -36.8, 36.8),
+                        _mk(-29.0, 29.0, -29.0, -10.0, -10.0, 10.0),
+                    ]
+                if pp.part_key == "92693":
+                    return [
+                        _mk(-30.0, -10.0, -10.0, 10.0, -9.0, 30.0),
+                        _mk(10.0, 30.0, -10.0, 10.0, -9.0, 30.0),
+                        _mk(-10.0, 10.0, -10.0, 10.0, 30.0, 129.0),
+                    ]
+                return None
 
-            if ki in ("18938", "18939"):
+            _STEPPED_KEYS = {"18938", "18939", "99009", "99010", "92693"}
+            if ki in _STEPPED_KEYS:
                 if not any(
                     obb_overlap(sub, obbs[j]) and not (kj in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pj, sub))
-                    for sub in _tt60_sub_obbs(pi)
+                    for sub in _stepped_sub_obbs(pi)
                 ):
                     continue
-            if kj in ("18938", "18939"):
+            if kj in _STEPPED_KEYS:
                 if not any(
                     obb_overlap(sub, obbs[i]) and not (ki in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pi, sub))
-                    for sub in _tt60_sub_obbs(pj)
+                    for sub in _stepped_sub_obbs(pj)
                 ):
                     continue
 
