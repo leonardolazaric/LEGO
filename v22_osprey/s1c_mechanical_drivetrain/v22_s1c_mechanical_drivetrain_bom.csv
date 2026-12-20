@@ -10,20 +10,21 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Dark Bluish Gray,72,85,8
 3713.dat,3713,3713,Technic Bush,Light Bluish Gray,71,86,8
 3738.dat,3738,3738,Technic Plate 2 x 8 with 7 Holes,Light Bluish Gray,71,86,8
-3707.dat,3707,3707,Technic Axle 8,Black,0,11,7
+3705.dat,3705,3705,Technic Axle 4,Black,0,11,7
 3005.dat,3005,3005,Brick 1 x 1,Dark Bluish Gray,72,85,6
 3022.dat,3022,3022,Plate 2 x 2,Dark Bluish Gray,72,85,6
 32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Light Bluish Gray,71,86,6
 3708.dat,3708,3708,Technic Axle 12,Black,0,11,6
 40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Light Bluish Gray,71,86,6
 6538b.dat,6538b,6538b,Technic Axle Connector 2L Ribbed,Black,0,11,6
-3705.dat,3705,3705,Technic Axle 4,Black,0,11,5
+3707.dat,3707,3707,Technic Axle 8,Black,0,11,5
 32000.dat,32000,32000,Technic Brick 1 x 2 with 2 Holes,Blue,1,7,4
 32140.dat,32140,32140,Technic Beam 2 x 4 L-Shape Thick,Blue,1,7,4
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Orange,25,4,4
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Light Bluish Gray,71,86,4
 3700.dat,3700,3700,Technic Brick 1 x 2,Blue,1,7,4
 3700.dat,3700,3700,Technic Brick 1 x 2,Light Bluish Gray,71,86,4
+3706.dat,3706,3706,Technic Axle 6,Black,0,11,4
 3713.dat,3713,3713,Technic Bush,Yellow,14,3,3
 3832.dat,3832,3832,Plate 2 x 10,Dark Bluish Gray,72,85,3
 64179.dat,64179,64179,Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick,Light Bluish Gray,71,86,3
@@ -37,10 +38,8 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 3648b.dat,3648b,3648,Technic Gear 24 Tooth,Yellow,14,3,2
 3648b.dat,3648b,3648,Technic Gear 24 Tooth,Light Bluish Gray,71,86,2
 3701.dat,3701,3701,Technic Brick 1 x 4,Light Bluish Gray,71,86,2
-3706.dat,3706,3706,Technic Axle 6,Black,0,11,2
 3710.dat,3710,3710,Plate 1 x 4,Dark Bluish Gray,72,85,2
 3713.dat,3713,3713,Technic Bush,Blue,1,7,2
-4519.dat,4519,4519,Technic Axle 3,Black,0,11,2
 4716.dat,4716,4716,Technic Worm Gear 2L,Black,0,11,2
 64179.dat,64179,64179,Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick,Black,0,11,2
 6542b.dat,6542b,6542b,Technic Gear 16 Tooth with Clutch Smooth,Dark Bluish Gray,72,85,2

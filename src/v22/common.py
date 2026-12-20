@@ -232,6 +232,45 @@ def audit_technic_obb_collisions(
             if not obb_overlap(obbs[i], obbs[j]):
                 continue
 
+            # Exact 3-part stepped geometry check for 60T turntables (18938 Top / 18939 Bottom):
+            # Ring occupies |local Y| <= 10; the two 1x3 mounting blocks occupy |local Y| in [10.76, 30], |X| in [30, 50], |Z| <= 30.
+            def _tt60_sub_obbs(tt_pp: PlacedPart, shrink: float = 0.35):
+                r = tt_pp.rot
+                axes = ((r[0], r[3], r[6]), (r[1], r[4], r[7]), (r[2], r[5], r[8]))
+                def _mk(x0, x1, y0, y1, z0, z1):
+                    lcx, lcy, lcz = 0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)
+                    c = (
+                        tt_pp.tx + r[0] * lcx + r[1] * lcy + r[2] * lcz,
+                        tt_pp.ty + r[3] * lcx + r[4] * lcy + r[5] * lcz,
+                        tt_pp.tz + r[6] * lcx + r[7] * lcy + r[8] * lcz,
+                    )
+                    e = (max(0.2, 0.5 * (x1 - x0) - shrink), max(0.2, 0.5 * (y1 - y0) - shrink), max(0.2, 0.5 * (z1 - z0) - shrink))
+                    return (c, axes, e)
+                if tt_pp.part_key == "18938":
+                    return [
+                        _mk(-76.7, 76.7, -10.0, 10.0, -76.7, 76.7),
+                        _mk(30.0, 50.0, -30.0, -10.76, -30.0, 30.0),
+                        _mk(-50.0, -30.0, -30.0, -10.76, -30.0, 30.0),
+                    ]
+                return [
+                    _mk(-67.0, 67.0, -5.0, 10.0, -67.0, 67.0),
+                    _mk(30.0, 50.0, 10.76, 30.0, -30.0, 30.0),
+                    _mk(-50.0, -30.0, 10.76, 30.0, -30.0, 30.0),
+                ]
+
+            if ki in ("18938", "18939"):
+                if not any(
+                    obb_overlap(sub, obbs[j]) and not (kj in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pj, sub))
+                    for sub in _tt60_sub_obbs(pi)
+                ):
+                    continue
+            if kj in ("18938", "18939"):
+                if not any(
+                    obb_overlap(sub, obbs[i]) and not (ki in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pi, sub))
+                    for sub in _tt60_sub_obbs(pj)
+                ):
+                    continue
+
             # Gears / bushings / shafts passing cleanly through open 3x5 center window of 64179 / 64178
             if ki in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pi, obbs[j]):
                 continue
