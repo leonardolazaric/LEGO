@@ -138,18 +138,53 @@ def render_4view(json_path: str, out_png: str):
                         emit_tri(c_b, b_pts[k2], b_pts[k], rgb, is_trans)
                     continue
 
+                if "spindle_frame" in sh or "backbone" in sh or "mwgb_frame" in sh:
+                    # Authentic hollow 64179 (5x7 Open-Center Technic Frame): 4 perimeter rails + open 3x5 center window!
+                    def _emit_fr(x0l, x1l, y0l, y1l, z0l, z1l):
+                        lv = [
+                            (x0l, y0l, z0l), (x1l, y0l, z0l), (x1l, y1l, z0l), (x0l, y1l, z0l),
+                            (x0l, y0l, z1l), (x1l, y0l, z1l), (x1l, y1l, z1l), (x0l, y1l, z1l),
+                        ]
+                        vv = [_xf(vx, vy, vz) for vx, vy, vz in lv]
+                        for a, b, ci, d in ((0,1,2,3),(4,7,6,5),(0,3,7,4),(1,5,6,2),(3,2,6,7),(0,4,5,1)):
+                            emit_quad(vv[a], vv[b], vv[ci], vv[d], rgb, is_trans)
+                    _emit_fr(lx0, lx0 + 20.0, ly0, ly1, lz0, lz1)       # -X rail
+                    _emit_fr(lx1 - 20.0, lx1, ly0, ly1, lz0, lz1)       # +X rail
+                    _emit_fr(lx0 + 20.0, lx1 - 20.0, ly0, ly1, lz0, lz0 + 20.0)  # -Z rail
+                    _emit_fr(lx0 + 20.0, lx1 - 20.0, ly0, ly1, lz1 - 20.0, lz1)  # +Z rail
+                    continue
+
                 if "turntable" in sh:
-                    # 28-tooth cylindrical turntable ring along local Y
+                    # Authentic HOLLOW annular turntable ring (60T or 28T) so ICDS shaft is visibly passing through center!
+                    is_60t = "60t" in sh
                     r_out = 0.5 * (lx1 - lx0)
-                    r_in = r_out * 0.84
-                    segs = 28
-                    b_pts, t_pts = [], []
+                    r_mid = r_out * (0.90 if is_60t else 0.84)
+                    r_hole = r_out * (0.44 if is_60t else 0.38)
+                    segs = 40 if is_60t else 28
+                    bo, to, bi, ti = [], [], [], []
                     for k in range(segs):
                         ang = (k * 2.0 * math.pi) / segs
-                        rad = r_out if (k % 2 == 0) else r_in
-                        b_pts.append(_xf(rad * math.cos(ang), ly0, rad * math.sin(ang)))
-                        t_pts.append(_xf(rad * math.cos(ang), ly1, rad * math.sin(ang)))
-                    c_b = _xf(0.0, ly0, 0.0); c_t = _xf(0.0, ly1, 0.0)
+                        rad = r_out if (k % 2 == 0) else r_mid
+                        ca, sa = math.cos(ang), math.sin(ang)
+                        bo.append(_xf(rad * ca, ly0, rad * sa))
+                        to.append(_xf(rad * ca, ly1, rad * sa))
+                        bi.append(_xf(r_hole * ca, ly0, r_hole * sa))
+                        ti.append(_xf(r_hole * ca, ly1, r_hole * sa))
+                    for k in range(segs):
+                        k2 = (k + 1) % segs
+                        emit_quad(bo[k], bo[k2], to[k2], to[k], rgb, is_trans)   # outer toothed wall
+                        emit_quad(bi[k2], bi[k], ti[k], ti[k2], rgb, is_trans)   # inner hollow bore wall
+                        emit_quad(ti[k], to[k], to[k2], ti[k2], rgb, is_trans)   # top annular face
+                        emit_quad(bi[k2], bo[k2], bo[k], bi[k], rgb, is_trans)   # bottom annular face
+                    continue
+
+                if "clutch_ring" in sh or "clutch_ext" in sh:
+                    # Grooved cylindrical Technic Driving Ring (6539) / Extension (32187) along local Z
+                    segs = 12
+                    rad = 0.5 * (lx1 - lx0) * 0.92
+                    b_pts = [_xf(rad * math.cos(k*2*math.pi/segs), rad * math.sin(k*2*math.pi/segs), lz0) for k in range(segs)]
+                    t_pts = [_xf(rad * math.cos(k*2*math.pi/segs), rad * math.sin(k*2*math.pi/segs), lz1) for k in range(segs)]
+                    c_b = _xf(0.0, 0.0, lz0); c_t = _xf(0.0, 0.0, lz1)
                     for k in range(segs):
                         k2 = (k + 1) % segs
                         emit_quad(b_pts[k], b_pts[k2], t_pts[k2], t_pts[k], rgb, is_trans)

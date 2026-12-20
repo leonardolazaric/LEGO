@@ -77,18 +77,21 @@ R_GEAR_Y: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0)
 # Part categories for OBB Technic audit
 PIN_KEYS: Set[str] = {"2780", "3673", "6558", "6628", "3749", "43093", "2736"}
 AXLE_KEYS: Set[str] = {"3704", "32062", "4519", "3705", "32073", "3706", "3707", "3708", "30374"}
-LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677", "44374"}
+LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677", "44374", "64179", "64178", "32140", "32526"}
 HOLE_BRICK_KEYS: Set[str] = {"6541", "3700", "32000", "3701", "3894", "3702", "2730", "3895", "3703", "32064a", "3709", "3738", "32125"}
-CONNECTOR_KEYS: Set[str] = {"59443", "6538b", "61903", "6536", "32039", "32013", "32184", "99009", "99010", "53585", "62743", "99012"}
+CONNECTOR_KEYS: Set[str] = {"59443", "6538b", "61903", "6536", "32039", "32013", "32184", "99009", "99010", "53585", "62743", "99012", "18938", "18939", "6539", "32187", "6641"}
 BALL_LINK_KEYS: Set[str] = {"32005a", "32293"}
-GEAR_KEYS: Set[str] = {"3647", "4019", "3648b", "3649", "3650c", "6589", "32270", "32269", "4716"}
+GEAR_KEYS: Set[str] = {"3647", "4019", "94925", "6542b", "18946", "3648b", "3649", "3650c", "6589", "32270", "32269", "4716"}
 BEVEL_KEYS: Set[str] = {"32270", "32269", "6589", "3650c"}
 GEAR_PITCH_R: Dict[str, float] = {
-    "3647": 10.0, "32270": 15.0, "6589": 15.0, "4019": 20.0,
-    "32269": 25.0, "3648b": 30.0, "3650c": 30.0, "3649": 50.0, "4716": 10.0,
+    "3647": 10.0, "32270": 15.0, "6589": 15.0, "4019": 20.0, "94925": 20.0,
+    "6542b": 20.0, "18946": 20.0, "32269": 25.0, "3648b": 30.0, "3650c": 30.0,
+    "3649": 50.0, "4716": 10.0,
 }
 BUSH_KEYS: Set[str] = {"3713", "32123b"}
 CONE_HOLE_KEYS: Set[str] = {"3943b", "3941"}
+CLUTCH_KEYS: Set[str] = {"6539", "32187", "6641", "6542b", "18946"}
+HOLLOW_FRAME_KEYS: Set[str] = {"64179", "64178"}
 
 
 def _obb_of_part(pp: PlacedPart, shrink: float = 0.35):
@@ -146,6 +149,20 @@ def obb_overlap(obb_a, obb_b) -> bool:
     return True
 
 
+def _inside_hollow_frame_window(frame_pp: PlacedPart, other_obb) -> bool:
+    """True if other_obb lies cleanly inside the open 3x5 (X=[-30,+30], Z=[-50,+50]) center of 64179/64178."""
+    co, ao, eo = other_obb
+    r = frame_pp.rot
+    ax = (r[0], r[3], r[6])
+    az = (r[2], r[5], r[8])
+    d = (co[0] - frame_pp.tx, co[1] - frame_pp.ty, co[2] - frame_pp.tz)
+    px = abs(_dot(d, ax))
+    pz = abs(_dot(d, az))
+    rx = eo[0] * abs(_dot(ao[0], ax)) + eo[1] * abs(_dot(ao[1], ax)) + eo[2] * abs(_dot(ao[2], ax))
+    rz = eo[0] * abs(_dot(ao[0], az)) + eo[1] * abs(_dot(ao[1], az)) + eo[2] * abs(_dot(ao[2], az))
+    return (px + rx) <= 31.0 and (pz + rz) <= 51.0
+
+
 def audit_technic_obb_collisions(
     model: LDrawModel,
     extra_allowed_fn: Optional[Callable[[PlacedPart, PlacedPart], bool]] = None,
@@ -193,10 +210,16 @@ def audit_technic_obb_collisions(
             # Towball pin 6628/2736 snapping cleanly into ball-socket link 32005a / 32293
             if (ki in {"6628", "2736"} and kj in BALL_LINK_KEYS) or (kj in {"6628", "2736"} and ki in BALL_LINK_KEYS):
                 continue
-            # Snap-together 2-part 28T turntable (99009 + 99010) & central gimbal ball 53585 inside open turntable center
-            if {ki, kj} == {"99009", "99010"} or (
+            # Snap-together turntables (99009+99010 and 18938+18939) & gimbal ball 53585 inside turntable center
+            if {ki, kj} in ({"99009", "99010"}, {"18938", "18939"}) or (
                 "53585" in (ki, kj) and ({ki, kj} & {"99009", "99010"})
             ):
+                continue
+            # 4716 Worm gear meshing cleanly onto 18938 60T large turntable outer teeth
+            if {ki, kj} == {"18938", "4716"}:
+                continue
+            # Real Technic dog-clutch assembly (6539 driving ring sliding on 32187, engaging 6542b/18946, shifted by 6641)
+            if ki in CLUTCH_KEYS and kj in CLUTCH_KEYS:
                 continue
             # Pinion gear meshing cleanly onto 3743 Gear Rack
             if ("3743" in (ki, kj)) and (({ki, kj} - {"3743"}) <= GEAR_KEYS):
@@ -207,6 +230,12 @@ def audit_technic_obb_collisions(
             if obbs[j] is None:
                 obbs[j] = _obb_of_part(pj)
             if not obb_overlap(obbs[i], obbs[j]):
+                continue
+
+            # Gears / bushings / shafts passing cleanly through open 3x5 center window of 64179 / 64178
+            if ki in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pi, obbs[j]):
+                continue
+            if kj in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pj, obbs[i]):
                 continue
 
             if ki in GEAR_KEYS and kj in GEAR_KEYS:

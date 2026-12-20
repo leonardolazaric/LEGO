@@ -79,7 +79,7 @@ def build_html(studies: dict) -> str:
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bell-Boeing V-22 Osprey — 5 Studi Preliminari LEGO Technic Lab</title>
+<title>Bell-Boeing V-22 Osprey — Laboratorio Meccanico LEGO Technic (8 Studi)</title>
 <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
 <style>
   html, body {{ margin: 0; padding: 0; height: 100%; background: #0b111c; color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; overflow: hidden; }}
@@ -94,13 +94,13 @@ def build_html(studies: dict) -> str:
 </head>
 <body class="flex flex-col h-screen select-none">
 
-<!-- Top Navigation Header & 5-Study Tabs -->
+<!-- Top Navigation Header & Study Tabs -->
 <header class="bg-slate-900/95 border-b border-slate-700/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
   <div class="flex items-center gap-3">
     <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center font-black text-white text-xs shadow">V22</div>
     <div>
-      <h1 class="text-sm font-bold text-white tracking-tight">Bell-Boeing V-22 Osprey · 5 Studi Preliminari di Laboratorio (Scale Miste)</h1>
-      <p id="hdr-sub" class="text-[11px] text-slate-400">Architettura leggera a centine/longheroni + gusci rimovibili · Verificato 0/0/0 Rebrickable</p>
+      <h1 class="text-sm font-bold text-white tracking-tight">Bell-Boeing V-22 Osprey · Laboratorio Meccanico LEGO Technic</h1>
+      <p id="hdr-sub" class="text-[11px] text-slate-400">Trasmissione pura 60T + frizioni OEI (1C), comandi rotore (5B) e studi preliminari · Verificato 0/0/0 Rebrickable</p>
     </div>
   </div>
   <nav id="study-tabs" class="flex flex-wrap gap-1.5"></nav>
@@ -188,6 +188,7 @@ const PALETTE = {palette_json};
 
 // Open/Cutaway excluded submodel stems per study (matches closed vs open PNGs)
 const OPEN_EXCLUDES = {{
+  s1c: new Set([]),
   s5b: new Set(["sub_pale_classiche"]),
   s1b: new Set(["sub_carenatura_sx_classica", "sub_carenatura_dx_classica"]),
   s1: new Set(["sub_carenatura_sx", "sub_carenatura_dx"]),
@@ -198,6 +199,7 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
+  s1c: "1C · Trasmissione Pura 60T + Frizioni OEI",
   s5b: "5B · Comandi Rotore Classico LEGO (~1:10)",
   s1b: "1B · Trasmissione Classica LEGO (~1:18)",
   s1:  "1 · Nacelle & Trasmissione (~1:22)",
@@ -208,7 +210,7 @@ const TAB_LABELS = {{
 }};
 
 // ==================== GLOBAL STATE ====================
-let activeId = "s5b";
+let activeId = "s1c";
 let gl = null, prog = null;
 let cam = {{ yaw: 0.72, pitch: 0.42, dist: 950, target: [0, 120, 0] }};
 let centerModel = [0, 120, 0];
@@ -220,6 +222,7 @@ let clipZLimit = 9999;
 
 // Kinematic states
 const kin = {{
+  s1cTilt: 0, s1cSpin: true, s1cClutchL: true, s1cClutchR: true, s1cBrake: false, s1cPhase: 0, s1cEngLPhase: 0, s1cEngRPhase: 0,
   s5bColl: 5, s5bCycPitch: 0, s5bCycRoll: 0, s5bAzim: 0, s5bSpin: true,
   s1bTilt: 0, s1bSpin: true,
   s1Tilt: 0, s1Spin: true,
@@ -466,16 +469,57 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
+    if (sh.includes("spindle_frame") || sh.includes("backbone") || sh.includes("mwgb_frame")) {{
+      // Authentic hollow 64179 (5x7 Open-Center Technic Frame): 4 perimeter rails + open 3x5 center window!
+      const emitSub = (ax0, ax1, ay0, ay1, az0, az1) => {{
+        const cs = [];
+        for (const lz of [az0, az1])
+          for (const ly of [ay0, ay1])
+            for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
+        addBox8(arr, cs, rgb);
+      }};
+      emitSub(lx0, lx0 + 20, ly0, ly1, lz0, lz1);
+      emitSub(lx1 - 20, lx1, ly0, ly1, lz0, lz1);
+      emitSub(lx0 + 20, lx1 - 20, ly0, ly1, lz0, lz0 + 20);
+      emitSub(lx0 + 20, lx1 - 20, ly0, ly1, lz1 - 20, lz1);
+      return;
+    }}
+
     if (sh.includes("turntable")) {{
-      const rOut = 0.5 * (lx1 - lx0), rIn = rOut * 0.84, segs = 28;
+      const is60 = sh.includes("60t");
+      const rOut = 0.5 * (lx1 - lx0);
+      const rMid = rOut * (is60 ? 0.90 : 0.84);
+      const rHole = rOut * (is60 ? 0.44 : 0.38);
+      const segs = is60 ? 40 : 28;
       const ctr = xf(0, 0.5*(ly0+ly1), 0);
-      const cA = xf(0, ly0, 0), cB = xf(0, ly1, 0);
-      const aPts = [], bPts = [];
+      const ao = [], bo = [], ai = [], bi = [];
       for (let k = 0; k < segs; k++) {{
         const a = (k * 2 * Math.PI) / segs;
-        const rad = (k % 2 === 0) ? rOut : rIn;
-        aPts.push(xf(rad*Math.cos(a), ly0, rad*Math.sin(a)));
-        bPts.push(xf(rad*Math.cos(a), ly1, rad*Math.sin(a)));
+        const rad = (k % 2 === 0) ? rOut : rMid;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        ao.push(xf(rad*ca, ly0, rad*sa));
+        bo.push(xf(rad*ca, ly1, rad*sa));
+        ai.push(xf(rHole*ca, ly0, rHole*sa));
+        bi.push(xf(rHole*ca, ly1, rHole*sa));
+      }}
+      for (let k = 0; k < segs; k++) {{
+        const k2 = (k + 1) % segs;
+        pushQuad(arr, ao[k], ao[k2], bo[k2], bo[k], ctr, rgb);
+        pushQuad(arr, ai[k2], ai[k], bi[k], bi[k2], ctr, rgb);
+        pushQuad(arr, bi[k], bo[k], bo[k2], bi[k2], ctr, rgb);
+        pushQuad(arr, ai[k2], ao[k2], ao[k], ai[k], ctr, rgb);
+      }}
+      return;
+    }}
+
+    if (sh.includes("clutch_ring") || sh.includes("clutch_ext")) {{
+      const segs = 12, rad = 0.5 * (lx1 - lx0) * 0.92;
+      const ctr = xf(0, 0, 0.5*(lz0+lz1)), cA = xf(0, 0, lz0), cB = xf(0, 0, lz1);
+      const aP = [], bP = [];
+      for (let k = 0; k < segs; k++) {{
+        const a = (k * 2 * Math.PI) / segs;
+        aP.push(xf(rad*Math.cos(a), rad*Math.sin(a), lz0));
+        bP.push(xf(rad*Math.cos(a), rad*Math.sin(a), lz1));
       }}
       const nB = [cB[0]-cA[0], cB[1]-cA[1], cB[2]-cA[2]];
       const nl = Math.hypot(nB[0], nB[1], nB[2]) || 1;
@@ -483,9 +527,9 @@ function addPartMesh(arr, pt) {{
       const nA = [-nB[0], -nB[1], -nB[2]];
       for (let k = 0; k < segs; k++) {{
         const k2 = (k + 1) % segs;
-        pushQuad(arr, aPts[k], aPts[k2], bPts[k2], bPts[k], ctr, rgb);
-        pushTri(arr, cB, bPts[k], bPts[k2], nB, rgb);
-        pushTri(arr, cA, aPts[k2], aPts[k], nA, rgb);
+        pushQuad(arr, aP[k], aP[k2], bP[k2], bP[k], ctr, rgb);
+        pushTri(arr, cB, bP[k], bP[k2], nB, rgb);
+        pushTri(arr, cA, aP[k2], aP[k], nA, rgb);
       }}
       return;
     }}
@@ -707,6 +751,29 @@ function addPartMesh(arr, pt) {{
 function bucketKeyOf(studyId, gname, pt) {{
   const sh = String(pt[8] || "");
   const cx = 0.5 * (pt[0] + pt[1]);
+  if (studyId === "s1c") {{
+    if (sh.startsWith("tilt_crank_")) return gname + "::tilt_crank";
+    if (sh.startsWith("tilt_sync_")) return gname + "::tilt_sync";
+    if (sh.startsWith("tilt_worm_") && sh.endsWith("_L")) return gname + "::tilt_worm_L";
+    if (sh.startsWith("tilt_worm_") && sh.endsWith("_R")) return gname + "::tilt_worm_R";
+    if (sh.startsWith("icds_")) return gname + "::icds_spin";
+    if (sh.startsWith("mwgb_pto_")) return gname + "::mwgb_pto";
+    if (sh.startsWith("mwgb_brake_")) return gname + "::mwgb_brake";
+    if (gname === "sub_gruppo_sx_oei" || gname === "sub_gruppo_dx_oei") {{
+      const side = (gname === "sub_gruppo_sx_oei") ? "L" : "R";
+      const pfx = "nac_" + side + "_";
+      if (sh.startsWith(pfx + "pylon_")) return gname + "::nac_" + side + "_pylon";
+      if (sh.startsWith(pfx + "rotor_")) return gname + "::nac_" + side + "_rotor";
+      if (sh === pfx + "clutch_gear_16t") return gname + "::nac_" + side + "_clutch_gear";
+      if (sh.startsWith(pfx + "eng_")) return gname + "::nac_" + side + "_eng";
+      if (sh === pfx + "clutch_ring") return gname + "::nac_" + side + "_clutch_ring";
+      if (sh === pfx + "clutch_catch" || sh.startsWith(pfx + "clutch_lever") || sh.startsWith(pfx + "clutch_knob")) {{
+        return gname + "::nac_" + side + "_clutch_catch";
+      }}
+      return gname + "::nac_" + side + "_frame";
+    }}
+    return gname;
+  }}
   if (studyId === "s5b") {{
     if (sh.startsWith("crank_")) return gname + "::crank_x";
     if (sh.startsWith("mast_") || sh.startsWith("hub_") || sh === "rot_scissor_pin") return gname + "::spin_mast";
@@ -799,6 +866,48 @@ function computeBucketMatrix(study, bkey, t) {{
   const parts = bkey.split("::");
   if (parts.length < 2) return m4Id();
   const tag = parts[1];
+
+  if (study.meta.id === "s1c") {{
+    const pY = meta.pivotY || 166, pZ = meta.pivotZ || 0;
+    const wY = meta.wormY || 78, sZ = meta.syncZ || 120;
+    const ttX = meta.ttX || 260, gX = meta.gearX || 336;
+    const rZ = meta.rotorZ || 40, eZ = meta.engZ || 80;
+    const cY = meta.catchY || 202, cZ = meta.catchZ || 100;
+    const wormDeg = kin.s1cTilt * 60.0;
+    const rotorDeg = kin.s1cPhase;
+    const icdsDeg = rotorDeg * 3.0;
+    const tiltM = m4PivotX(pY, pZ, kin.s1cTilt);
+
+    if (tag === "tilt_crank")  return m4PivotXYZ(0, wY, 0, 0, 0, wormDeg);
+    if (tag === "tilt_sync")   return m4PivotXYZ(0, wY, sZ, wormDeg, 0, 0);
+    if (tag === "tilt_worm_L") return m4PivotXYZ(-ttX, wY, 0, 0, 0, wormDeg);
+    if (tag === "tilt_worm_R") return m4PivotXYZ( ttX, wY, 0, 0, 0, -wormDeg);
+    if (tag === "icds_spin")   return m4PivotXYZ(0, pY, pZ, icdsDeg, 0, 0);
+    if (tag === "mwgb_pto")    return m4PivotXYZ(0, pY, 0, 0, 0, icdsDeg);
+    if (tag === "mwgb_brake")  return m4PivotXYZ(0, pY + 20, 40, kin.s1cBrake ? -16 : 0, 0, 0);
+
+    if (tag.startsWith("nac_L_") || tag.startsWith("nac_R_")) {{
+      const isL = tag.startsWith("nac_L_");
+      const s = isL ? -1 : 1;
+      const engaged = isL ? kin.s1cClutchL : kin.s1cClutchR;
+      const engDeg = isL ? kin.s1cEngLPhase : kin.s1cEngRPhase;
+      const sub = tag.slice(6);
+      if (sub === "frame")       return tiltM;
+      if (sub === "pylon")       return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, 0,  0,  s * icdsDeg, 0));
+      if (sub === "rotor")       return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, rZ, 0, -s * rotorDeg, 0));
+      if (sub === "clutch_gear") return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, eZ, 0,  s * rotorDeg, 0));
+      if (sub === "eng")         return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, eZ, 0,  s * engDeg, 0));
+      if (sub === "clutch_ring") {{
+        const shiftM = m4Trans(0, engaged ? 0 : -10, 0);
+        const spinM = m4PivotXYZ(s * gX, 0, eZ, 0, s * engDeg, 0);
+        return m4Mul(tiltM, m4Mul(shiftM, spinM));
+      }}
+      if (sub === "clutch_catch") {{
+        return m4Mul(tiltM, m4PivotXYZ(0, cY, cZ, engaged ? 0 : -26, 0, 0));
+      }}
+      return tiltM;
+    }}
+  }}
 
   if (study.meta.id === "s5b") {{
     const dy = (kin.s5bColl - 5.0) * 1.4;
@@ -1010,7 +1119,7 @@ function selectStudy(sid) {{
 function renderTabs() {{
   const nav = document.getElementById("study-tabs");
   nav.innerHTML = "";
-  for (const sid of ["s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
+  for (const sid of ["s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
     const btn = document.createElement("button");
     btn.className = "px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition " +
       (sid === activeId ? "tab-active" : "tab-idle");
@@ -1077,9 +1186,62 @@ function makeSlider(id, label, min, max, step, val, unit, onInput) {{
   `;
 }}
 
+function getS1cStatusInfo() {{
+  if (kin.s1cBrake) {{
+    return {{ text: "FRENO ROTORE MWGB INSERITO — Catena bloccata", cls: "bg-red-900/50 border-red-500/60 text-red-200" }};
+  }}
+  if (kin.s1cClutchL && kin.s1cClutchR) {{
+    return {{ text: "2 MOTORI INGRANATI — Coppia bilanciata su entrambi i PRGB + ICDS", cls: "bg-emerald-900/40 border-emerald-500/50 text-emerald-200" }};
+  }}
+  if (!kin.s1cClutchL && kin.s1cClutchR) {{
+    return {{ text: "OEI: MOTORE SX SGANCIATO — DX trascina SX e MWGB via ICDS!", cls: "bg-amber-900/50 border-amber-500/60 text-amber-200" }};
+  }}
+  if (kin.s1cClutchL && !kin.s1cClutchR) {{
+    return {{ text: "OEI: MOTORE DX SGANCIATO — SX trascina DX e MWGB via ICDS!", cls: "bg-amber-900/50 border-amber-500/60 text-amber-200" }};
+  }}
+  return {{ text: "FOLLE (ENTRAMBI SGANCIATI) — Entrambi i 6539 disinnestati", cls: "bg-slate-800/80 border-slate-600 text-slate-300" }};
+}}
+
+function toggleS1cControl(which) {{
+  if (which === "L") kin.s1cClutchL = !kin.s1cClutchL;
+  else if (which === "R") kin.s1cClutchR = !kin.s1cClutchR;
+  else if (which === "B") kin.s1cBrake = !kin.s1cBrake;
+  renderKinematicsPanel();
+}}
+
 function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
-  if (activeId === "s5b") {{
+  if (activeId === "s1c") {{
+    const st = getS1cStatusInfo();
+    const clsL = kin.s1cClutchL
+      ? "bg-emerald-600/30 border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/45"
+      : "bg-amber-600/30 border-amber-400/70 text-amber-200 hover:bg-amber-600/45";
+    const clsR = kin.s1cClutchR
+      ? "bg-emerald-600/30 border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/45"
+      : "bg-amber-600/30 border-amber-400/70 text-amber-200 hover:bg-amber-600/45";
+    const clsB = kin.s1cBrake
+      ? "bg-red-600/40 border-red-400/70 text-red-100 hover:bg-red-600/55"
+      : "bg-slate-800/90 border-slate-600 text-slate-200 hover:bg-slate-700";
+    pan.innerHTML =
+      makeSlider("s1ct", "Tilt Ralle 60T (Manovella Blue → 2× Viti 4716 · 60:1)", 0, 90, 1, kin.s1cTilt, "°", "v => kin.s1cTilt = v") +
+      `<div class="grid grid-cols-2 gap-1.5 pt-1">
+        <button onclick="toggleS1cControl('L')" class="px-2 py-1.5 rounded border text-[10px] font-bold transition ${{clsL}}">
+          Frizione SX (6539)<br/><span class="font-normal">${{kin.s1cClutchL ? "INGRANATA" : "SGANCIATA (OEI)"}}</span>
+        </button>
+        <button onclick="toggleS1cControl('R')" class="px-2 py-1.5 rounded border text-[10px] font-bold transition ${{clsR}}">
+          Frizione DX (6539)<br/><span class="font-normal">${{kin.s1cClutchR ? "INGRANATA" : "SGANCIATA (OEI)"}}</span>
+        </button>
+      </div>
+      <button onclick="toggleS1cControl('B')" class="w-full px-2.5 py-1.5 rounded border text-[11px] font-bold transition ${{clsB}}">
+        Freno Rotore MWGB (Leva Red): ${{kin.s1cBrake ? "BLOCCATO" : "SBLOCCATO"}}
+      </button>
+      <div id="s1c-status" class="px-2.5 py-1.5 rounded border text-[10px] font-semibold leading-snug ${{st.cls}}">${{st.text}}</div>
+      <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-0.5">
+        <input type="checkbox" class="accent-emerald-500" ${{kin.s1cSpin ? "checked" : ""}} onchange="kin.s1cSpin = this.checked" />
+        Azionamento manuale continuo (osserva controrotazione PRGB, 6542b folle su motore sganciato e ICDS dentro ralle 60T)
+      </label>
+      <p class="text-[10px] text-slate-400 leading-snug">Oggetto meccanico 100% aperto e manuale: ralle 60T 18938/18939 con ICDS coassiale passante al centro, doppie frizioni OEI 6539+6542b+6641, TAGB 12T⊥12T, PRGB 3:1 (8T→24T).</p>`;
+  }} else if (activeId === "s5b") {{
     pan.innerHTML =
       makeSlider("s5bcol", "Collettivo Orange (Manopola 24T → Pignone 8T → Cremagliera 3743)", -4, 18, 0.5, kin.s5bColl, "°", "v => kin.s5bColl = v") +
       makeSlider("s5bcp",  "Ciclico Pitch (Joystick 61903 → Biella 32005a)", -12, 12, 0.5, kin.s5bCycPitch, "°", "v => kin.s5bCycPitch = v") +
@@ -1159,6 +1321,14 @@ function drawBuffer(buf, count, isTrans) {{
 function frame(ts) {{
   const dt = 0.016;
   simTime += dt;
+  if (activeId === "s1c") {{
+    const driveOn = kin.s1cSpin && !kin.s1cBrake && (kin.s1cClutchL || kin.s1cClutchR);
+    if (driveOn) {{
+      kin.s1cPhase = (kin.s1cPhase + dt * 42) % 360000;
+      if (kin.s1cClutchL) kin.s1cEngLPhase = (kin.s1cEngLPhase + dt * 42) % 360000;
+      if (kin.s1cClutchR) kin.s1cEngRPhase = (kin.s1cEngRPhase + dt * 42) % 360000;
+    }}
+  }}
   if (activeId === "s5" && kin.s5Spin) {{
     kin.s5Azim = (kin.s5Azim + dt * 55) % 360;
     const lbl = document.getElementById("val-s5az");
@@ -1220,7 +1390,7 @@ function frame(ts) {{
 
 window.addEventListener("DOMContentLoaded", () => {{
   initGL();
-  selectStudy("s5b");
+  selectStudy("s1c");
   requestAnimationFrame(frame);
 }});
 </script>
@@ -1231,7 +1401,7 @@ window.addEventListener("DOMContentLoaded", () => {{
 
 def main():
     studies = {}
-    for s_key in ("s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
+    for s_key in ("s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
         p = Path(SCRATCH_DIR) / f"v22_{s_key}_interactive.json"
         with open(p, "r") as f:
             studies[s_key] = compact_study(json.load(f))

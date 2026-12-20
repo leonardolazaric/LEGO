@@ -6,10 +6,11 @@ Serie di **5 studi preliminari isolati** del convertiplano **Bell-Boeing V-22 Os
 
 ---
 
-## Quadro Riepilogativo dei 5 Studi (`0 / 0 / 0 Clean`)
+## Quadro Riepilogativo degli Studi (`0 / 0 / 0 Clean`)
 
 | Studio | Cartella | Scala | Dimensioni (L × P × H) | Pezzi | Lotti | Audit (Vox/OBB/Cat) | Vincoli & Esclusioni Verificate |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **1C · Trasmissione Pura 60T + Frizioni OEI** *(oggetto meccanico puro)* | [`s1c_mechanical_drivetrain/`](s1c_mechanical_drivetrain/) | **Banco Meccanico** | **13,9 × 34,6 × 14,8 cm** | **295** | **48** | `0 / 0 / 0` (`295/295` connessi) | **Approccio puro oggetto meccanico LEGO Technic (100% aperto e manuale, 0 gusci finti, 0 pezzi fluttuanti)**: 2× **ralle grandi 60T `18938/18939`** su telai `64179` come *Conversion Spindle* cavi con **albero ICDS passante al centro**, tilt irreversibile **60:1** (`2× 4716`), **MWGB** aperto (`64179`) con volano PTO `Orange` e **freno rotore `Red`**, **TAGB `12T⊥12T`** coassiale controrotante, **PRGB `3:1`** (`8T→24T`), **2× frizioni di sgancio OEI reali** (`6539 + 32187 + 6542b + 6641`) con manovelle motore `Red 24T` indipendenti · **No ala, no pale, no spinner** |
 | **1B · Trasmissione Classica LEGO** *(studful)* | [`s1b_classic_drivetrain/`](s1b_classic_drivetrain/) | **~1:18** | **17,8 × 49,6 × 9,3 cm** | **405** | **56** | `0 / 0 / 0` | **100% componenti classici LEGO Technic (ZERO liftarm)**: mattoncini forati `3703/3701/3700`, piastre `3738/3709`, PRGB a 2 stadi `8T→24T` (`9:1`), TAGB `20T⊥20T`, cardani `61903`, tilt autofrenante a **vite senza fine `4716→24T`** (`24:1`), freno MWGB **`40T`** · **No ala, no rotori** |
 | **1 · Nacelle & Trasmissione** *(studless)* | [`s1_nacelles_drivetrain/`](s1_nacelles_drivetrain/) | **~1:22** | **18,8 × 46,4 × 8,3 cm** | **296** | **48** | `0 / 0 / 0` | Motori interni `AE1107C` + trasmissione passante `TAGB–MWGB–PRGB` · **Senza ala, senza rotori/mozzo/spinner** |
 | **2 · Fusoliera & Coda H** | [`s2_fuselage_tail/`](s2_fuselage_tail/) | **~1:25** | **68,0 × 24,0 × 11,2 cm** | **1.241** | **61** | `0 / 0 / 0` | Scheletro a **12 centine ad anello F1–F12** + 4 longheroni + coda bi-deriva H · **Senza ala (solo sella Orange), portellone posteriore chiuso fisso non apribile** |
@@ -22,9 +23,10 @@ Serie di **5 studi preliminari isolati** del convertiplano **Bell-Boeing V-22 Os
 
 ## Dashboard 3D Interattiva Unificata (WebGL1)
 
-- **Visualizzatore unificato a 7 tab**: [`v22_osprey_5_studies_lab.html`](v22_osprey_5_studies_lab.html)
+- **Visualizzatore unificato a 8 tab**: [`v22_osprey_5_studies_lab.html`](v22_osprey_5_studies_lab.html)
 - Funzionalità per ogni studio:
   - Toggle istantaneo **Chiuso / Spaccato (*Cutaway*)** e attivazione/disattivazione dei singoli sotto-assiemi `.mpd`.
+  - **Studio 1C (Trasmissione Pura 60T + Frizioni OEI)**: Simulazione cinematica interattiva completa: **Tilt 60:1** (`0° → 90°`) tramite manovella Blue `24T` e doppie viti senza fine `4716` sulle **ralle cave 60T `18938/18939`** con **ICDS passante al centro**, **sgancio OEI indipendente Motore SX / DX** (leva `6641` che bascula `-26°`, anello rosso `6539` che scorre assialmente `-10 LDU`, motore sganciato fermo mentre il suo ingranaggio folle `6542b` continua a girare trascinato dall'altro motore tramite `ICDS`!), **freno rotore MWGB** (`Red`) e controrotazione automatica `TAGB/PRGB 3:1`.
   - **Studio 5B (Comandi Rotore Classico LEGO — Catena Chiusa)**: Cinematica accoppiata reale su **tutti gli anelli della catena**: **Collettivo** (volantino `24T` → pignone `8T` → cremagliera `3743`/carrello su asta guida → forcella `32316` → ralla 28T + `53585`), **Ciclico Pitch/Roll** (joystick `61903` → bilanciere/tirante `32316` + rinvio `6536` per Pitch, albero torsione `3708` su doppi cuscinetti per Roll → 2 bielle `32005a` → piatto fisso `Blue`), **Rotazione Rotore** (manovella `1,67×` → `12T⊥20T` → albero + asta trascinamento + stella `32125/6632` + 3 bielle `32293` + 3 squadrette `6536` + variazione passo reale sulle 3 pale `99012` nei cuscinetti `32013`).
   - **Studio 1B (Trasmissione Classica LEGO)**: Ingranaggi dentati 3D animati con rapporti meccanici reali (`AE1107C 9× → PRGB -3× → Rotore/Cardano 1× → Freno 40T 1,67×`) + manovella tilt **24:1** accoppiata alle viti senza fine `4716` (`0° → 90°`).
   - **Studio 1**: Tilt continuo delle nacelle `0° → 90°` attorno a `(Y=150, Z=20)` e rotazione concentrica di alberi e coppie coniche.
@@ -41,10 +43,10 @@ Serie di **5 studi preliminari isolati** del convertiplano **Bell-Boeing V-22 Os
 | :--- | :---: | :--- |
 | **LBG / DBG** | `71 / 72` | Struttura primaria cava (centine, longheroni, ordinate, banchi di prova) |
 | **White** | `15` | Gusci aerodinamici e carenature sottili rimovibili con 1 clic (*cutaway*) |
-| **Red** | `4` | Motori turboshaft `AE1107C` (S1), Flaperoni mobili (S3), bielle passo/squadrette (S5/S5B), impugnature manovra |
-| **Yellow** | `14` | Coppie coniche e trasmissioni `32270` (S1/S5B), piatto rotante / estremità pale (S5/S5B), aste attuatori FBW (S3) e stick |
-| **Blue** | `1` | Attuatori tilt e attuatori locali FBW (S1/S3), piatto oscillante fisso non-rotante (S5/S5B) |
-| **Orange** | `25` | Sella carosello ala vuota (S2), bus ottico FBW e anelli passaggio albero (S3/S4), cremagliera/slitta Collettivo (S5/S5B) |
+| **Red** | `4` | Motori turboshaft `AE1107C` / manovelle motore & anelli frizione `6539` (S1/S1C), freno rotore MWGB (S1C), Flaperoni mobili (S3), bielle passo/squadrette (S5/S5B) |
+| **Yellow** | `14` | Coppie coniche e trasmissioni `32270` (S1/S1C/S5B), flange rotore (S1C), piatto rotante / estremità pale (S5/S5B), aste attuatori FBW (S3) |
+| **Blue** | `1` | Manovella/supporti tilt `4716` e attuatori locali FBW (S1/S1C/S3), piatto oscillante fisso non-rotante (S5/S5B) |
+| **Orange** | `25` | Leve/forcelle frizione OEI `6641` & volano PTO MWGB (S1C), sella ala vuota (S2), bus ottico FBW (S3/S4), cremagliera Collettivo (S5/S5B) |
 | **Green / Lime** | `2 / 27` | Calcolatori FCC & 4 Display `MFD` vetro-cabina (S3/S4), comandi e tiranti piatto ciclico (S5/S5B) |
 | **Trans-Clear** | `47` | Vetratura anteriore `3823` e lucernari superiori cabina (S4) |
 
@@ -60,6 +62,7 @@ Ogni sottocartella `v22_osprey/sX_*/` contiene:
 
 ### Rigenerazione da sorgenti Python
 ```bash
+python3 src/v22/build_s1c_mechanical_drivetrain.py
 python3 src/v22/build_s1b_classic_drivetrain.py
 python3 src/v22/build_s1_nacelles_drivetrain.py
 python3 src/v22/build_s2_fuselage_tail.py
