@@ -140,27 +140,33 @@ def audit_physical_connectivity(model: LDrawModel, tol_ldu: float = 2.5) -> Tupl
 
 def build_s1c_mechanical_drivetrain() -> LDrawModel:
     m = LDrawModel(
-        title="V-22 Osprey Study 1C - Trasmissione Meccanica Pura LEGO Technic (Ralle 60T, Frizioni OEI 6539/6542b/6641, 100% Manuale)",
+        title="V-22 Osprey Study 1C - Trasmissione Meccanica Pura LEGO Technic (Ralle 60T, Ruota Libera Automatica OEI, 100% Manuale)",
         author="Antigravity LEGO CAD",
     )
 
-    # Exact mechanical datums (Y_up in LDU; LDraw Y = -Y_up):
+    # Exact 20-LDU real-LEGO pinhole datums (Y_up in LDU; LDraw Y = -Y_up):
     Y_WORM   = 78.0    # sy=8..10 Technic brick pinhole (8*8 + 14 = 78.0!)
-    Y_TILT   = 166.0   # Exact 88.0 LDU above Y_WORM -> 18938 bottom (89.3) clears 3701 (88.0) while meshing 4716 (89.4 > 88.0)!
-    X_TT     = 260.0   # Left (-260) and Right (+260) 60T Conversion Spindle centerlines
-    X_STAT_F = 220.0   # Stationary 64179 (5x7 frame) inboard of 18939 (X=[210,230], flush against 18939 @ 230!)
-    X_ROT_F  = 300.0   # Rotating 64179 (5x7 frame) outboard of 18938 (X=[290,310], flush against 18938 @ 290!)
-    X_GEAR   = 336.0   # Tilting gearbox shaft plane (26 LDU outboard of 64179 [310] -> clears 16T R=21.9 & 6539 R=20!)
-    X_OUT_F  = 370.0   # Outer vertical structural tie-columns (24 LDU outboard of X_GEAR -> clears 16T R=21.9!)
+    Y_TILT   = 166.0   # Exact 88.0 LDU above Y_WORM and exact 40.0 LDU (2 studs!) above sy=14 pinhole (126.0)!
+    X_TT     = 270.0   # Left (-270) & Right (+270) 60T Turntables -> 32000 2-hole brick Z-bore @ exact ±270.0!
+    X_STAT_F = 230.0   # Stationary 64179 [220,240] -> flush inboard against sy=14 3700 [200,220] & flush outboard against 18939 [240,270]!
+    X_ROT_F  = 310.0   # Rotating 64179 [300,320] -> flush inboard against 18938 [270,300]!
+    X_GEAR   = 350.0   # Tilting gearbox shaft plane [340,360] -> exact 40.0 LDU (2 studs!) from X_ROT_F (310) -> 32523 Y-bridges fit to 0.000 LDU!
     Z_SYNC   = 120.0   # Front synchronized tilt cross-shaft centerline (exact 3700 px pinhole at sz=5..6!)
+
+    R_FRAME_VERT = orient_axes((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+    R_MWGB_FRAME = orient_axes((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0))
+    R_BRICK_Z    = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))  # 1x4 brick running along Z, holes along X
+    R_BEAM_X_HY  = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))  # 32523 running along X, holes along Y
+    R_32013_UP_HX = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))  # 32013 upright: axial axle-hole DOWN (-20), X-pinhole at (0,0,0)!
+    R_BRAKE_L    = orient_axes((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # 32140 L-lever, X-holes, handle UP
 
     # ========================================================================
     # 1. Open Bench Frame, Dual 60T Conversion Spindles & 60:1 Worm Tilt Drive
     # ========================================================================
     m.next_step("Banco aperto, montanti 64179, ralle 60T (18939) e comando tilt 60:1 a viti senza fine 4716", "Bench & Tilt 60T")
 
-    # Rigid open-grid studful baseplate (sx=-16..+15 -> X=[-320,+320], sz=-6..+7 -> Z=[-120,+140])
-    m.fill_layer({(sx, sz): DBG for sx in range(-16, 16) for sz in range(-6, 8)}, sy0=0, kind="plate", grain="x")
+    # Rigid open-grid studful baseplate (sx=-17..+16 -> X=[-340,+340], sz=-6..+7 -> Z=[-120,+140])
+    m.fill_layer({(sx, sz): DBG for sx in range(-17, 17) for sz in range(-6, 8)}, sy0=0, kind="plate", grain="x")
     for sx_r in (-16, -8, 0, 8):
         m.place_grid("3738", LBG, sx_r, 1, -5, high_dir="pz")
         m.place_grid("3738", LBG, sx_r, 1,  4, high_dir="pz")
@@ -168,37 +174,34 @@ def build_s1c_mechanical_drivetrain() -> LDrawModel:
     # Left & Right Stationary 60T Spindle Bulkheads & Dual 4716 Worm-Gear Bearings
     for s in (-1, 1):
         side = "L" if s < 0 else "R"
-        sx_col = -11 if s < 0 else 10
-        for sz_c in (-4, 2):  # Z=[-80,-40] and Z=[+40,+80]
-            for sy_b in (1, 4, 7):
+        sx_col = -11 if s < 0 else 10  # X=[-220,-200] and [+200,+220] -> 100% FLUSH against Stationary 64179 @ ±[220,240]!
+        for sz_c in (-4, 2):  # Z=[-80,-40] and Z=[+40,+80] -> 3700 X-pinhole at exact Z = ±60.0!
+            for sy_b in (1, 4, 7, 10):
                 m.fill_layer({(sx_col, sz_c): DBG, (sx_col, sz_c + 1): DBG}, sy0=sy_b, kind="brick", grain="z")
-            m.fill_layer({(sx_col, sz_c): DBG, (sx_col, sz_c + 1): DBG}, sy0=10, kind="plate", grain="z")
-            m.place_grid("3700", LBG, sx_col, 11, sz_c, high_dir="px")
+            m.fill_layer({(sx_col, sz_c): DBG, (sx_col, sz_c + 1): DBG}, sy0=13, kind="plate", grain="z")
+            m.place_grid("3700", LBG, sx_col, 14, sz_c, high_dir="px")  # Exact X-pinhole at (Y_up=126.0, Z=±60.0)!
 
-        # Vertical Stationary 64179 (5x7 Open-Center Frame, LBG) at X = s*220, Y_TILT = 166, Z = 0:
-        R_FRAME_VERT = orient_axes((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+        # Vertical Stationary 64179 (5x7 Open-Center Frame, LBG) at X = s*230, Y_TILT = 166, Z = 0:
         m.place_ldu("64179", LBG, s * X_STAT_F, Y_TILT, 0.0, R_FRAME_VERT, custom_shape=f"bench_spindle_frame_{side}")
-        # Flush inboard gussets at X = s*190 (X=s*[181,199], 1 LDU clear inboard of 3700 [200,220]!)
+        # Direct flush 2780 pins from sy=14 3700 [200..220] straight into 64179 real X-holes (230, 126, ±60)! (0.000 LDU error!)
         for z_g in (-60.0, 60.0):
-            m.place_ldu("32523", LBG, s * 190.0, 116.0, z_g, R_RIB_Y, custom_shape=f"bench_gusset_{side}")
-            m.place_ldu("6558", BLACK, s * 205.0, 126.0, z_g, R_PIN_X, custom_shape=f"bench_frame_anchor_{side}")
-            m.place_ldu("2780", BLACK, s * 200.0, 102.0, z_g, R_PIN_X, custom_shape=f"bench_frame_anchor_{side}")
+            m.place_ldu("2780", BLACK, s * (X_STAT_F - 10.0), 126.0, z_g, R_PIN_X, custom_shape=f"bench_frame_anchor_{side}")
 
-        # Stationary 60T Large Turntable Base (18939 LBG) centered at (s*260, 166, 0), flush against 64179 @ s*230!
+        # Stationary 60T Large Turntable Base (18939 LBG) centered at (s*270, 166, 0), flush against 64179 @ s*240!
         R_TT = orient_axes((0.0, -1.0, 0.0), (-float(s), 0.0, 0.0), (0.0, 0.0, float(s)))
         m.place_ldu("18939", LBG, s * X_TT, Y_TILT, 0.0, R_TT, custom_shape=f"bench_turntable_60t_base_{side}")
         for dy_p in (-40.0, 40.0):
             for z_p in (-20.0, 0.0, 20.0):
                 m.place_ldu("2780", BLACK, s * (X_STAT_F + 10.0), Y_TILT + dy_p, z_p, R_PIN_X, custom_shape=f"bench_tt_pin_{side}")
 
-        # --- Dual Aligned Worm-Gear Bearing Pillars (X = s*260, Z = -60 and Z = +60, Y_WORM = 78.0!) ---
-        sx_w3701 = -15 if s < 0 else 11
-        sx_wpil  = -14 if s < 0 else 12
+        # --- Dual Aligned Worm-Gear Bearing Pillars (X = s*270, Z = -60 and Z = +60, Y_WORM = 78.0!) ---
+        # Blue 32000 (1x2 Technic Brick with 2 holes at exact 20*k+10 -> ±270.0 and ±250.0!)
+        sx_w32000 = -14 if s < 0 else 12  # X=[-280,-240] and [+240,+280] -> real Z-bore at exact X = ±270.0!
         for sz_w in (-3, 2):
             for sy_w in (1, 4):
-                m.fill_layer({(sx_wpil, sz_w): DBG, (sx_wpil + 1, sz_w): DBG}, sy0=sy_w, kind="brick", grain="x")
-            m.fill_layer({(sx_wpil, sz_w): DBG, (sx_wpil + 1, sz_w): DBG}, sy0=7, kind="plate", grain="x")
-            m.place_grid("3701", BLUE, sx_w3701, 8, sz_w, high_dir="pz")
+                m.fill_layer({(sx_w32000, sz_w): DBG, (sx_w32000 + 1, sz_w): DBG}, sy0=sy_w, kind="brick", grain="x")
+            m.fill_layer({(sx_w32000, sz_w): DBG, (sx_w32000 + 1, sz_w): DBG}, sy0=7, kind="plate", grain="x")
+            m.place_grid("32000", BLUE, sx_w32000, 8, sz_w, high_dir="pz")
         m.place_ldu("3708",  BLACK,  s * X_TT, Y_WORM,  25.0, R_PIN_Z,  custom_shape=f"tilt_worm_axle_{side}")
         m.place_ldu("4716",  BLACK,  s * X_TT, Y_WORM,   0.0, R_GEAR_Z, custom_shape=f"tilt_worm_gear_{side}")
         m.place_ldu("3713",  LBG,    s * X_TT, Y_WORM, -30.0, R_GEAR_Z, custom_shape=f"tilt_worm_bush_{side}")
@@ -206,20 +209,20 @@ def build_s1c_mechanical_drivetrain() -> LDrawModel:
         m.place_ldu("32270", YELLOW, s * X_TT, Y_WORM, Z_SYNC - 20.0, R_GEAR_Z, custom_shape=f"tilt_worm_12t_{side}")
         m.place_ldu("32270", YELLOW, s * (X_TT - 20.0), Y_WORM, Z_SYNC, R_GEAR_X, custom_shape="tilt_sync_12t")
 
-    # Front Synchronized Tilt Cross-Shaft (X = -250..+250, Y_WORM = 78.0, Z = +120.0 -> sz=5..6!)
-    for sx_sb in (-10, -3, 2, 9):
+    # Front Synchronized Tilt Cross-Shaft (X = -252..+252, Y_WORM = 78.0, Z = +120.0 -> sz=5..6!)
+    for sx_sb in (-11, -3, 2, 10):
         for sy_sb in (1, 4):
             m.fill_layer({(sx_sb, 5): DBG, (sx_sb, 6): DBG}, sy0=sy_sb, kind="brick", grain="z")
         m.fill_layer({(sx_sb, 5): DBG, (sx_sb, 6): DBG}, sy0=7, kind="plate", grain="z")
         m.place_grid("3700", BLUE, sx_sb, 8, 5, high_dir="px")
-    # Sync Cross-Shaft with joiner cleanly offset at X=-40 (clear of 12T bevel @ X=+20!):
-    # Left 3707 (8L=160): [-242,-82] -> joiner @ -81 -> Right 3708 (12L=240): [-80,+160] -> joiner @ +161 -> 3705 (4L=80): [+162,+242]!
-    m.place_ldu("3707",  BLACK, -162.0, Y_WORM, Z_SYNC, R_PIN_X,  custom_shape="tilt_sync_axle")
-    m.place_ldu("6538b", BLACK,  -81.0, Y_WORM, Z_SYNC, R_GEAR_X, custom_shape="tilt_sync_join")
-    m.place_ldu("3708",  BLACK,   38.0, Y_WORM, Z_SYNC, R_PIN_X,  custom_shape="tilt_sync_axle")
-    m.place_ldu("6538b", BLACK,  158.0, Y_WORM, Z_SYNC, R_GEAR_X, custom_shape="tilt_sync_join")
-    m.place_ldu("3705",  BLACK,  199.0, Y_WORM, Z_SYNC, R_PIN_X,  custom_shape="tilt_sync_axle")
-    # Front Center Tilt Manual Handwheel (Blue 24T + Red Handle) — bearing at sz=8 (Z=[+160,+180], 10 LDU clear of 12T @ Z=+140!)
+    # Sync Cross-Shaft spanning [-252, +252] cleanly through all 4 Blue 3700 bearings & both 12T bevels @ ±250:
+    # Left 3707 (8L=160): [-254,-94] -> joiner @ -93 -> Center 3708 (12L=240): [-92,+148] -> joiner @ +149 -> Right 32073 (5L=100): [+150,+250]!
+    m.place_ldu("3707",  BLACK, -174.0, Y_WORM, Z_SYNC, R_PIN_X,  custom_shape="tilt_sync_axle")
+    m.place_ldu("6538b", BLACK,  -93.0, Y_WORM, Z_SYNC, R_GEAR_X, custom_shape="tilt_sync_join")
+    m.place_ldu("3708",  BLACK,   28.0, Y_WORM, Z_SYNC, R_PIN_X,  custom_shape="tilt_sync_axle")
+    m.place_ldu("6538b", BLACK,  149.0, Y_WORM, Z_SYNC, R_GEAR_X, custom_shape="tilt_sync_join")
+    m.place_ldu("32073", BLACK,  201.0, Y_WORM, Z_SYNC, R_PIN_X,  custom_shape="tilt_sync_axle")
+    # Front Center Tilt Manual Handwheel (Blue 24T + Red Handle) — bearing at sz=8 (Z=[+160,+180], exact Z-bore at X=0!)
     m.place_ldu("32270", YELLOW,  20.0, Y_WORM, Z_SYNC,        R_GEAR_X, custom_shape="tilt_sync_12t")
     m.place_ldu("32270", YELLOW,   0.0, Y_WORM, Z_SYNC + 20.0, R_GEAR_Z, custom_shape="tilt_crank_12t")
     m.fill_layer({(sx, sz): DBG for sx in (-2, -1, 0, 1) for sz in (7, 8)}, sy0=0, kind="plate", grain="x")
@@ -233,39 +236,38 @@ def build_s1c_mechanical_drivetrain() -> LDrawModel:
     m.place_ldu("3713",  RED,    0.0, Y_WORM + 20.0, 217.0, R_GEAR_Z, custom_shape="tilt_crank_handle")
 
     # ========================================================================
-    # 2. Continuous ICDS Through Both 60T Turntables + Central MWGB (PTO & Rotor Brake)
+    # 2. Continuous ICDS Through Both 60T Turntables + Central MWGB (PTO & Hinged Rotor Brake)
     # ========================================================================
     m.next_step("Albero passante ICDS dentro le ralle 60T, scatola centrale MWGB, volano PTO Orange e freno rotore Red", "ICDS & MWGB")
 
-    # Central MWGB Support Columns (sx=-3 and sx=+2 -> X=[-60,-40] and [+40,+60], sz=-2..+1 -> Z=[-40,+40])
-    for sx_m in (-3, 2):
-        for sy_m in (1, 4, 7):
-            m.fill_layer({(sx_m, -2): DBG, (sx_m, -1): DBG, (sx_m, 0): DBG, (sx_m, 1): DBG}, sy0=sy_m, kind="brick", grain="z")
-        m.fill_layer({(sx_m, -2): DBG, (sx_m, -1): DBG, (sx_m, 0): DBG, (sx_m, 1): DBG}, sy0=10, kind="plate", grain="z")
-        m.place_grid("3701", LBG, sx_m, 11, -2, high_dir="px")
+    # Central MWGB Support Columns with Authentic 15573 Jumper Offset (exact 0.5-stud alignment -> X = ±60.0 = ±[50,70]!):
+    # Aligns 100.000% flush with MWGB 64179 side walls (±[50,70]) and its X-holes at (Y=166, Z=±20)!
+    for s in (-1, 1):
+        sx_jmp = -4 if s < 0 else 2  # 1x2 jumper @ [-80,-40] -> center stud at -60.0; [+40,+80] -> center stud at +60.0!
+        for sz_j in (-2, -1, 0, 1):
+            m.place_grid("15573", DBG, sx_jmp, 1, sz_j, high_dir="pz")
+        for sy_b in (2, 5, 8, 11):
+            m.place_ldu("3010", DBG, s * 60.0, (sy_b + 3) * 8.0, 0.0, R_BRICK_Z, custom_shape="mwgb_pillar_brick")
+        # sy=14 LBG 3701 Technic Brick centered at X=±60.0, Y_up=[112,136] -> exact X-pinholes at (Y_up=126.0, Z=-20, 0, +20)!
+        m.place_ldu("3701", LBG, s * 60.0, 136.0, 0.0, R_BRICK_Z, custom_shape="mwgb_pillar_top")
 
     # Horizontal Open-Center MWGB Gearbox Frame (64179 LBG, centered at X=0, Y_TILT=166, Z=0, Y_up=[156,176]!):
-    R_MWGB_FRAME = orient_axes((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0))
     m.place_ldu("64179", LBG, 0.0, Y_TILT, 0.0, R_MWGB_FRAME, custom_shape="mwgb_frame")
-    # 4 vertical LBG 32523 (3L) support struts cleanly INSIDE X=±50, Y_up=[97,155] (flush below MWGB [156] & flush inside 3701 [40..60]!)
-    for x_ms in (-50.0, 50.0):
-        for z_ms in (-40.0, 40.0):
-            # Placed cleanly OUTSIDE X=±70 at X=±80? Wait: Z=±40 has 3701 ending at Z=±40!
-            # Place 32523 at X=±50, Z=±50 (flush outside Z=[-40,+40] of 3701!), Y_up=[97,155] (flush below MWGB [156]!)
-            z_out = -50.0 if z_ms < 0 else 50.0
-            m.place_ldu("32523", LBG, x_ms, 126.0, z_out, R_RIB_Y, custom_shape="mwgb_support")
-            m.place_ldu("2780", BLACK, x_ms, 156.0, z_out - (5.0 if z_out > 0 else -5.0), R_PIN_Y, custom_shape="mwgb_pin")
-            m.place_ldu("2780", BLACK, x_ms, 102.0, z_out - (10.0 if z_out > 0 else -10.0), R_PIN_Z, custom_shape="mwgb_pin")
+    # 4 vertical LBG 32523 (3L, X-holes!) FLUSH OUTSIDE at X=±80.0 (±[70,90]), Y=146.0 (holes at 126, 146, 166!), Z=±20.0!
+    # 8x Black 2780 pins plug 100.000% dead-center into BOTH 64179 (Y=166) AND 3701 (Y=126) real X-pinholes!
+    for s in (-1, 1):
+        for z_ms in (-20.0, 20.0):
+            m.place_ldu("32523", LBG,   s * 80.0, 146.0, z_ms, R_RIB_Y, custom_shape="mwgb_support")
+            m.place_ldu("2780",  BLACK, s * 70.0, 166.0, z_ms, R_PIN_X, custom_shape="mwgb_pin")
+            m.place_ldu("2780",  BLACK, s * 70.0, 126.0, z_ms, R_PIN_X, custom_shape="mwgb_pin")
 
     # Continuous Interconnect Drive Shaft (ICDS) passing SMOOTH & UNBROKEN THROUGH BOTH 60T TURNTABLES!
-    # Center 3708 ([-120,+120]) -> 6538b (±121) -> 3705 4L (±[122,200]) -> 6538b (±201, CLEAR inboard of 18939 [230]!) ->
-    # 3706 6L (±[202,322]) passing unbroken right through Stationary 64179, 18939, 18938, Rotating 64179 -> TAGB 12T @ ±316!
     m.place_ldu("3708",  BLACK,    0.0, Y_TILT, 0.0, R_PIN_X,  custom_shape="icds_shaft")
     for s in (-1, 1):
         m.place_ldu("6538b", BLACK, s * 121.0, Y_TILT, 0.0, R_GEAR_X, custom_shape="icds_joiner")
-        m.place_ldu("3705",  BLACK, s * 161.0, Y_TILT, 0.0, R_PIN_X,  custom_shape="icds_shaft")
-        m.place_ldu("6538b", BLACK, s * 201.0, Y_TILT, 0.0, R_GEAR_X, custom_shape="icds_joiner")
-        m.place_ldu("3706",  BLACK, s * 262.0, Y_TILT, 0.0, R_PIN_X,  custom_shape="icds_shaft")
+        m.place_ldu("4519",  BLACK, s * 152.0, Y_TILT, 0.0, R_PIN_X,  custom_shape="icds_shaft")
+        m.place_ldu("6538b", BLACK, s * 183.0, Y_TILT, 0.0, R_GEAR_X, custom_shape="icds_joiner")
+        m.place_ldu("3707",  BLACK, s * 264.0, Y_TILT, 0.0, R_PIN_X,  custom_shape="icds_shaft")
 
     # MWGB Bevel PTO (12T 32270 on ICDS @ X=+20 perp 12T 32270 @ X=0, Z=-20 -> cleanly inside 64179 open window!)
     m.place_ldu("32270", YELLOW, 20.0, Y_TILT,   0.0, R_GEAR_X, custom_shape="icds_mwgb_12t")
@@ -275,81 +277,83 @@ def build_s1c_mechanical_drivetrain() -> LDrawModel:
     m.place_ldu("43093", BLACK,   0.0, Y_TILT + 20.0, -90.0, R_PIN_Z,  custom_shape="mwgb_pto_ind_pin")
     m.place_ldu("3713",  YELLOW,  0.0, Y_TILT + 20.0, -104.0, R_GEAR_Z, custom_shape="mwgb_pto_indicator")
 
-    # REAL MECHANICAL ROTOR BRAKE ON MWGB (Red Locking Lever + 16T LBG Brake Gear on ICDS at X = -25!)
-    # Two vertical 32523 upright pivot ears pinned flush OUTSIDE MWGB 64179 at Z=+60 (X=-40 and X=0 -> Y_up=206 pinhole!)
-    m.place_ldu("94925", LBG,   -25.0, Y_TILT,  0.0, R_GEAR_X, custom_shape="icds_brake_16t")
-    for x_be in (-36.0, 4.0):
-        m.place_ldu("32523", DBG,   x_be, Y_TILT + 20.0, 60.0, R_RIB_Y, custom_shape="mwgb_brake_ear")
-        m.place_ldu("2780",  BLACK, x_be, Y_TILT,        50.0, R_PIN_Z, custom_shape="mwgb_brake_ear_pin")
-    m.place_ldu("3705",  BLACK, -16.0, Y_TILT + 40.0, 60.0, R_PIN_X,  custom_shape="mwgb_brake_pivot")
-    m.place_ldu("32523", RED,   -16.0, Y_TILT + 40.0, 40.0, R_LONG_Z, custom_shape="mwgb_brake_lever")
-    m.place_ldu("43093", BLACK, -16.0, Y_TILT + 50.0, 40.0, R_PIN_Y,  custom_shape="mwgb_brake_pin")
-    m.place_ldu("3713",  RED,   -16.0, Y_TILT + 62.0, 40.0, R_GEAR_Y, custom_shape="mwgb_brake_knob")
+    # REAL HINGED MECHANICAL ROTOR BRAKE ON MWGB (100.000% REAL AXIAL-TO-PERPENDICULAR PINHOLES!):
+    # - 94925 16T LBG Brake Gear on ICDS at exact X = -40.0 (inside 64179 open window [-50,+50]!)
+    # - 2x DBG 32013 (#1 Axial-to-Perp Connectors): vertical 43093 axle-pins plug from 64179 REAL Y-holes (-60,166,+40) & (-20,166,+40)
+    #   straight UP into 32013's real axial cross-axle sockets, while 32013's X-pinholes hold the 3705 pivot axle at (Y=206.0, Z=+40.0)!
+    # - Red 32140 (2x4 L-Beam) sits smack in the 20-LDU bay @ X=-40.0, arm over brake gear & integral 2L upright handle!
+    m.place_ldu("94925", LBG,   -40.0, Y_TILT, 0.0, R_GEAR_X, custom_shape="icds_brake_16t")
+    for x_be in (-60.0, -20.0):
+        m.place_ldu("43093", BLACK, x_be, 176.0, 40.0, R_PIN_Y,       custom_shape="mwgb_brake_ear_pin")
+        m.place_ldu("32013", DBG,   x_be, 206.0, 40.0, R_32013_UP_HX, custom_shape="mwgb_brake_ear")
+    m.place_ldu("3705",  BLACK, -40.0, 206.0,  40.0, R_PIN_X,   custom_shape="mwgb_brake_pivot")
+    m.place_ldu("32140", RED,   -40.0, 206.0, -20.0, R_BRAKE_L, custom_shape="mwgb_brake_lever")
 
     # ========================================================================
-    # 3 & 4. Left & Right Open Tilting Gearbox Units (60T Top + TAGB + Pylon + PRGB + OEI Clutch!)
+    # 3 & 4. Left & Right Open Tilting Gearbox Units (60T Top + TAGB + PRGB + Automatic OWC!)
     # ========================================================================
     for s in (-1, 1):
         side = "L" if s < 0 else "R"
         sec_name = "Left Tilting Unit" if s < 0 else "Right Tilting Unit"
-        m.next_step(f"Gruppo basculante {side} su ralla 18938: TAGB 12T, albero pilone, PRGB 3:1 e frizione OEI (6539/6542b/6641)", sec_name)
+        m.next_step(f"Gruppo basculante {side} su ralla 18938: TAGB 12T, PRGB 3:1 e ruota libera automatica OEI", sec_name)
 
-        # 1) Rotating 60T Large Turntable Top (18938 Black) centered at (s*260, 166, 0), meshing 4716 Worm @ Y=78!
+        # 1) Rotating 60T Large Turntable Top (18938 Black) centered at (s*270, 166, 0), meshing 4716 Worm @ Y=78!
         R_TT = orient_axes((0.0, -1.0, 0.0), (-float(s), 0.0, 0.0), (0.0, 0.0, float(s)))
         m.place_ldu("18938", BLACK, s * X_TT, Y_TILT, 0.0, R_TT, custom_shape=f"nac_{side}_turntable_60t")
 
-        # 2) Rotating 64179 (5x7 Open-Center Frame, Black) pinned DIRECTLY onto 18938 outboard face (X = s*300)!
-        R_FRAME_VERT = orient_axes((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+        # 2) Rotating 64179 (5x7 Open-Center Frame, Black) pinned DIRECTLY onto 18938 outboard face (X = s*310, [300,320])!
         m.place_ldu("64179", BLACK, s * X_ROT_F, Y_TILT, 0.0, R_FRAME_VERT, custom_shape=f"nac_{side}_backbone")
         for dy_p in (-40.0, 40.0):
             for z_p in (-20.0, 0.0, 20.0):
                 m.place_ldu("2780", BLACK, s * (X_ROT_F - 10.0), Y_TILT + dy_p, z_p, R_PIN_X, custom_shape=f"nac_{side}_tt_pin")
 
-        # 3) Open Rigid Tilting Gearbox Cage — EXACT 20-LDU (1-stud) REAL PINHOLE GRID!
-        # 40490 vertical columns @ Y=216 -> real X-pinholes at Y = 136, 156, 176, 196, 216, 236, 256, 276, 296!
-        # 40490 horizontal rails @ Y=136, 256, 296 -> real Y-pinholes at Z = -40, 0 (Pylon), +40 (Rotor), +80 (Engine), +120!
-        for y_rail in (136.0, 256.0, 296.0):
+        # 3) Open Rigid Tilting Gearbox Cage — 100.000% REAL Y-AXIS PINHOLE CONNECTIONS (ZERO pins into solid walls!):
+        #    - 3x LBG 40490 horizontal rails at X_GEAR = s*350, Y = 126, 246, 286 (real Y-holes at Z = -40, 0, +40, +80, +100, +120!)
+        #    - 4x DBG 32523 Y-hole bridge beams (X = s*330, holes at s*310 & s*350!) bolted directly to 64179 REAL Y-holes (s*310, 126/206, ±40)!
+        #    - 2x Vertical Black structural tie-rods through Z=-40 and Z=+120 locking all 3 rails rigidly together!
+        for y_rail in (126.0, 246.0, 286.0):
             m.place_ldu("40490", LBG, s * X_GEAR, y_rail, 40.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_gear_rail")
-        for z_col in (-40.0, 120.0):
-            m.place_ldu("40490", DBG, s * X_OUT_F, 216.0, z_col, R_RIB_Y, custom_shape=f"nac_{side}_cage_col")
-            z_tie = -60.0 if z_col < 0 else 140.0
-            z_pin = -50.0 if z_col < 0 else 130.0
-            for y_tie in (136.0, 256.0, 296.0):
-                m.place_ldu("32523", DBG, s * 340.0, y_tie, z_tie, R_BEAM_X_HZ, custom_shape=f"nac_{side}_cage_tie")
-                m.place_ldu("2780", BLACK, s * X_GEAR,  y_tie, z_pin, R_PIN_Z, custom_shape=f"nac_{side}_cage_pin")
-                m.place_ldu("2780", BLACK, s * X_OUT_F, y_tie, z_pin, R_PIN_Z, custom_shape=f"nac_{side}_cage_pin")
-        # Rear Structural Bridge Beams linking Rotating 64179 (X=s*300, Z=-60, Y=116/196) to Outer Rear Column (X=s*370, Z=-40)!
-        for y_br in (116.0, 196.0):
-            m.place_ldu("32523", DBG, s * 340.0, y_br, -60.0, R_BEAM_X_HZ, custom_shape=f"nac_{side}_cage_bridge")
-            m.place_ldu("2780", BLACK, s * 310.0, y_br, -60.0, R_PIN_X, custom_shape=f"nac_{side}_cage_pin")
-            m.place_ldu("2780", BLACK, s * X_OUT_F, y_br, -50.0, R_PIN_Z, custom_shape=f"nac_{side}_cage_pin")
+        # Lower bridges @ Y=146 (flush ON TOP of both 64179 [Y=126] & bottom 40490 [Y=126]!)
+        for z_br in (-40.0, 40.0):
+            m.place_ldu("32523", DBG, s * (X_ROT_F + 20.0), 146.0, z_br, R_BEAM_X_HY, custom_shape=f"nac_{side}_cage_bridge")
+            m.place_ldu("2780", BLACK, s * X_ROT_F, 136.0, z_br, R_PIN_Y, custom_shape=f"nac_{side}_cage_pin")
+            if z_br < 0:
+                m.place_ldu("2780", BLACK, s * X_GEAR, 136.0, z_br, R_PIN_Y, custom_shape=f"nac_{side}_cage_pin")
+        # Upper bridges @ Y=226 (flush ON TOP of 64179 [Y=206] & flush UNDER middle 40490 [Y=246]!)
+        for z_br in (-40.0, 40.0):
+            m.place_ldu("32523", DBG, s * (X_ROT_F + 20.0), 226.0, z_br, R_BEAM_X_HY, custom_shape=f"nac_{side}_cage_bridge")
+            m.place_ldu("2780", BLACK, s * X_ROT_F, 216.0, z_br, R_PIN_Y, custom_shape=f"nac_{side}_cage_pin")
+        # Vertical Tie-Rods locking upper bridge (226) + middle (246) + top (286) rails at Z=-40, and all 3 rails (126/246/286) at Z=+120:
+        m.place_ldu("3705",   BLACK, s * X_GEAR, 256.0, -40.0, R_PIN_Y,  custom_shape=f"nac_{side}_tie_rod")
+        m.place_ldu("3713",   LBG,   s * X_GEAR, 266.0, -40.0, R_GEAR_Y, custom_shape=f"nac_{side}_tie_bush")
+        m.place_ldu("3707",   BLACK, s * X_GEAR, 206.0, 120.0, R_PIN_Y,  custom_shape=f"nac_{side}_tie_rod")
+        m.place_ldu("3713",   LBG,   s * X_GEAR, 266.0, 120.0, R_GEAR_Y, custom_shape=f"nac_{side}_tie_bush")
+        m.place_ldu("32123b", LBG,   s * X_GEAR, 111.0, 120.0, R_GEAR_Y, custom_shape=f"nac_{side}_tie_bush")
+        m.place_ldu("32123b", LBG,   s * X_GEAR, 301.0, 120.0, R_GEAR_Y, custom_shape=f"nac_{side}_tie_bush")
 
         # 4) TAGB (Tilt-Axis Gearbox — 90 deg Coaxial Bevel Pair RIGHT ON THE TILT AXIS!):
         m.place_ldu("32270", YELLOW, s * (X_GEAR - 20.0), Y_TILT, 0.0, R_GEAR_X, custom_shape="icds_tagb_12t")
-        m.place_ldu("3706",  BLACK,  s * X_GEAR, 240.0, 0.0, R_PIN_Y,  custom_shape=f"nac_{side}_pylon_axle")
+        m.place_ldu("3706",  BLACK,  s * X_GEAR, 236.0, 0.0, R_PIN_Y,  custom_shape=f"nac_{side}_pylon_axle")
         m.place_ldu("32270", YELLOW, s * X_GEAR, 186.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_12t")
-        m.place_ldu("3647",  YELLOW, s * X_GEAR, 276.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_8t")
-        m.place_ldu("32123b", LBG,   s * X_GEAR, 311.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_bush")
+        m.place_ldu("3647",  YELLOW, s * X_GEAR, 266.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_8t")
+        m.place_ldu("32123b", LBG,   s * X_GEAR, 301.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_bush")
 
-        # 5) PRGB Main Proprotor Output Shaft (Shaft 2, X = s*336, Z = +40, Y_up = [136, 355]):
-        # Note: real V-22 rotation directions -> Left Rotor = CW (-Y), Right Rotor = CCW (+Y)!
-        m.place_ldu("3708",  BLACK,  s * X_GEAR, 250.0, 40.0, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_axle")
-        m.place_ldu("94925", LBG,    s * X_GEAR, 216.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_16t")
-        m.place_ldu("3648b", LBG,    s * X_GEAR, 276.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_24t")
-        m.place_ldu("3648b", YELLOW, s * X_GEAR, 330.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_flange_24t")
-        m.place_ldu("32523", RED,    s * X_GEAR, 350.0, 40.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_rotor_pointer")
-        m.place_ldu("43093", BLACK,  s * X_GEAR, 340.0, 60.0, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_ptr_pin")
+        # 5) PRGB Main Proprotor Output Shaft (Shaft 2, X = s*350, Z = +40, Y_up = [126, 345]):
+        # Real V-22 rotation directions -> Left Rotor = CW (-Y), Right Rotor = CCW (+Y)!
+        m.place_ldu("3708",  BLACK,  s * X_GEAR, 240.0, 40.0, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_axle")
+        m.place_ldu("94925", LBG,    s * X_GEAR, 206.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_16t")
+        m.place_ldu("3648b", LBG,    s * X_GEAR, 266.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_24t")
+        m.place_ldu("3648b", YELLOW, s * X_GEAR, 320.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_flange_24t")
+        m.place_ldu("32523", RED,    s * X_GEAR, 340.0, 40.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_rotor_pointer")
+        m.place_ldu("43093", BLACK,  s * X_GEAR, 330.0, 60.0, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_ptr_pin")
 
         # 6) MANUAL ENGINE INPUT + AUTOMATIC ONE-WAY OVERRUNNING CLUTCH (Ruota Libera Automatica OEI!)
-        # Shaft 3 (Engine Input) at exact 40490 pinhole #8: X = s*336, Z = +100 (Delta-Z = 60.0 LDU from Rotor @ Z=+40!)
-        # Exact isosceles 40-40-60 LDU gear triangle (16T <-> 16T = 40.0 LDU mesh!):
-        #   - Engine 16T (94925 Black) keyed onto Shaft 3 @ (s*336, Y=216, Z=100)
-        #   - Orange 32523 Sandwich Swinging Carrier (Y=198 bottom, Y=234 top) pivots FREELY on Shaft 3
-        #   - DBG 6542b 16T Idler Gear on 6558 Blue Friction Pin sits at exact theta_in = 41.41 deg outboard:
-        #       X_idl = s*(336 + 26.46) = s*362.46, Z_idl = 70.0 -> dist(Idler, Rotor) = 40.000 LDU EXACT!
-        #   - Forward Drive (L=CW, R=CCW): self-wedges INWARD into exact 40.0 LDU mesh with PRGB 16T!
-        #   - OEI Failure / Reverse: spinning PRGB kicks Orange arm OUTWARD +16.6 deg to theta_out = 58.0 deg
-        #     against the Blue mechanical stop rail (X=s*388), cleanly separating gears by 8.9 LDU with ZERO drag!
+        # Shaft 3 (Engine Input) at exact 40490 pinhole #8: X = s*350, Z = +100 (Delta-Z = 60.0 LDU from Rotor @ Z=+40!)
+        # Exact isosceles 40-40-60 LDU gear triangle (16T <-> 16T = 40.0 LDU mesh!, theta = 41.41 deg):
+        #   - Engine 16T (94925 Black) keyed onto Shaft 3 @ (s*350, Y=206, Z=100)
+        #   - Orange 32523 Sandwich Swinging Carrier (Y=186 bottom, Y=226 top) pivots FREELY on Shaft 3
+        #   - DBG 6542b 16T Idler Gear on 6558 Blue Friction Pin @ (s*376.46, Y=206, Z=70) -> dist(Idler, Rotor) = 40.000 LDU!
+        #   - Rigid Blue 2x4 L-Beam Outward Travel-Stop Bracket locked at 2 holes (Z=+80 & Z=+120) -> vertical Blue stop post @ (s*390, Y=186, Z=+100)!
         theta_deg = math.degrees(math.asin(math.sqrt(700.0) / 40.0))  # 41.4096 deg
         theta_rad = math.radians(theta_deg)
         x_idl = s * (X_GEAR + 40.0 * math.sin(theta_rad))
@@ -358,19 +362,28 @@ def build_s1c_mechanical_drivetrain() -> LDrawModel:
         z_arm = 0.5 * (100.0 + z_idl)               # Exact 85.0 LDU!
         R_ARM = rot_y_mat(-s * theta_deg)
 
-        m.place_ldu("3707",  BLACK,  s * X_GEAR, 180.0, 100.0, R_PIN_Y,  custom_shape=f"nac_{side}_eng_axle")
-        m.place_ldu("3648b", RED,    s * X_GEAR, 106.0, 100.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_crank_24t")
-        m.place_ldu("43093", BLACK,  s * X_GEAR,  96.0, 120.0, R_PIN_Y,  custom_shape=f"nac_{side}_eng_handle_pin")
-        m.place_ldu("3713",  YELLOW, s * X_GEAR,  84.0, 120.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_handle")
-        m.place_ldu("94925", BLACK,  s * X_GEAR, 216.0, 100.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_gear_16t")
-        # Orange Swinging Sandwich Carrier + DBG 16T Idler on Blue 6558 Friction Pin (exact 20-LDU Y spacing: 196 / 216 / 236!):
-        m.place_ldu("32523", ORANGE, x_arm, 196.0, z_arm, R_ARM, custom_shape=f"nac_{side}_owc_arm")
-        m.place_ldu("32523", ORANGE, x_arm, 236.0, z_arm, R_ARM, custom_shape=f"nac_{side}_owc_arm")
-        m.place_ldu("6558",  BLUE,   x_idl, 216.0, z_idl, R_PIN_Y, custom_shape=f"nac_{side}_owc_idler_pin")
-        m.place_ldu("6542b", DBG,    x_idl, 216.0, z_idl, R_GEAR_Y, custom_shape=f"nac_{side}_owc_idler_16t")
-        # Blue Outward Freewheel Travel-Stop Rail pinned flush outside front column @ X=s*390, Y=196, Z=+100 (keeps gears 100% visible!):
-        m.place_ldu("32523", BLUE,   s * (X_OUT_F + 20.0), 196.0, 100.0, R_LONG_Z, custom_shape=f"nac_{side}_owc_stop_rail")
-        m.place_ldu("2780",  BLACK,  s * (X_OUT_F + 10.0), 196.0, 120.0, R_PIN_X,  custom_shape=f"nac_{side}_owc_stop_pin")
+        m.place_ldu("3707",  BLACK,  s * X_GEAR, 170.0, 100.0, R_PIN_Y,  custom_shape=f"nac_{side}_eng_axle")
+        m.place_ldu("3648b", RED,    s * X_GEAR,  96.0, 100.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_crank_24t")
+        m.place_ldu("43093", BLACK,  s * X_GEAR,  86.0, 120.0, R_PIN_Y,  custom_shape=f"nac_{side}_eng_handle_pin")
+        m.place_ldu("3713",  YELLOW, s * X_GEAR,  74.0, 120.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_handle")
+        m.place_ldu("94925", BLACK,  s * X_GEAR, 206.0, 100.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_gear_16t")
+        # Orange Swinging Sandwich Carrier + DBG 16T Idler on Blue 6558 Friction Pin (exact 20-LDU Y spacing: 186 / 206 / 226!):
+        m.place_ldu("32523", ORANGE, x_arm, 186.0, z_arm, R_ARM, custom_shape=f"nac_{side}_owc_arm")
+        m.place_ldu("32523", ORANGE, x_arm, 226.0, z_arm, R_ARM, custom_shape=f"nac_{side}_owc_arm")
+        m.place_ldu("6558",  BLUE,   x_idl, 206.0, z_idl, R_PIN_Y, custom_shape=f"nac_{side}_owc_idler_pin")
+        m.place_ldu("6542b", DBG,    x_idl, 206.0, z_idl, R_GEAR_Y, custom_shape=f"nac_{side}_owc_idler_16t")
+        # Rigid Dual-Locked Blue Outward Travel-Stop Bracket (100% real Y-holes, ZERO twist!):
+        # 1) Lower Blue 32140 @ Y=146 along Z (Z=60,80,100,120 -> pinned into Z=80 of bottom 40490 + Z=120 tie-rod; short leg @ s*370, Z=120!)
+        R_STOP_LO = orient_axes((float(s), 0.0, 0.0), (0.0, float(s), 0.0), (0.0, 0.0, 1.0))
+        m.place_ldu("32140", BLUE,  s * X_GEAR, 146.0, 60.0, R_STOP_LO, custom_shape=f"nac_{side}_owc_stop_lo")
+        m.place_ldu("2780",  BLACK, s * X_GEAR, 136.0, 80.0, R_PIN_Y,   custom_shape=f"nac_{side}_owc_stop_pin")
+        # 2) Upper Blue 32140 @ Y=166 along X (locked at BOTH s*350 tie-rod AND s*370 pin -> short leg reaches exact s*390, Z=100!)
+        R_STOP_HI = orient_axes((0.0, 0.0, -1.0), (0.0, float(s), 0.0), (float(s), 0.0, 0.0))
+        m.place_ldu("32140", BLUE,  s * (X_GEAR - 20.0), 166.0, 120.0, R_STOP_HI, custom_shape=f"nac_{side}_owc_stop_hi")
+        m.place_ldu("2780",  BLACK, s * (X_GEAR + 20.0), 156.0, 120.0, R_PIN_Y,   custom_shape=f"nac_{side}_owc_stop_pin")
+        # 3) Vertical Blue Stop Post (43093 + 3713) at exact (s*390, Y=186, Z=+100) catching bottom Orange arm cleanly in OEI!
+        m.place_ldu("43093", BLACK, s * (X_GEAR + 40.0), 176.0, 100.0, R_PIN_Y,  custom_shape=f"nac_{side}_owc_stop_pin")
+        m.place_ldu("3713",  BLUE,  s * (X_GEAR + 40.0), 186.0, 100.0, R_GEAR_Y, custom_shape=f"nac_{side}_owc_stop_post")
 
     return m
 
@@ -402,15 +415,15 @@ def main():
         "pivotZ": 0.0,
         "wormY": 78.0,
         "syncZ": 120.0,
-        "ttX": 260.0,
-        "gearX": 336.0,
+        "ttX": 270.0,
+        "gearX": 350.0,
         "rotorZ": 40.0,
         "engZ": 100.0,
         "idlerDX": round(40.0 * math.sin(theta_in_rad), 3),
         "idlerZ": round(100.0 - 40.0 * math.cos(theta_in_rad), 3),
         "owcOutDeg": 16.6,
         "brakeY": 206.0,
-        "brakeZ": 60.0,
+        "brakeZ": 40.0,
     }
     finalize_study(
         study_id="v22_s1c",
