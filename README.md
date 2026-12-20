@@ -29,10 +29,11 @@ LEGO/
 │   │   ├── build_s5b_classic_rotor_controls.py
 │   │   └── build_v22_lab_dashboard.py
 │   ├── render_4view.py             # Renderer ortografico a 4 viste
+│   ├── render_leocad.py            # Renderer CAD headless con LeoCAD + libreria ufficiale LDraw (.dat reali)
 │   └── render_overlay.py           # Renderer sovrapposizione Disegno Originale vs LEGO
 ├── v22_osprey/                     # Studi Preliminari V-22 Osprey (scale differenziate, colori da laboratorio)
 │   ├── reference/                  # Disegni tecnici originali Bell-Boeing V-22 (Osprey1, trittico, trasmissione)
-│   ├── s1c_mechanical_drivetrain/  # Banco Meccanico · 295 pz — Trasmissione pura 60T (18938/18939) + ICDS coassiale + 2× frizioni OEI (6539/6542b/6641) + 100% manuale
+│   ├── s1c_mechanical_drivetrain/  # Banco Meccanico · 299 pz — Trasmissione pura 60T (18938/18939) + ICDS coassiale + 2× frizioni OEI (6539/6542b/6641) + 100% manuale
 │   ├── s1b_classic_drivetrain/     # ~1:18 · 405 pz — Trasmissione 100% classica LEGO (studful + 8T/12T/16T/20T/24T/40T + vite 4716 + cardani 61903)
 │   ├── s1_nacelles_drivetrain/     # ~1:22 · 296 pz — Twin nacelles (AE1107C + TAGB/MWGB/PRGB), no ala, no rotori
 │   ├── s2_fuselage_tail/           # ~1:25 · 1.241 pz — Fusoliera cava F1–F12 + coda H, portellone chiuso fisso, no ala
@@ -74,7 +75,7 @@ Progetti di studio modulari con struttura cava leggera, **scale diverse** e **co
 
 | Studio | Scala | Dimensioni | Pezzi | Lotti | Descrizione | Cartella |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
-| **Studio 1C** *(Trasmissione Pura 60T + Frizioni OEI)* | **Banco Meccanico** | **13,9 × 34,6 × 14,8 cm** | **295** | **48** | **Oggetto meccanico puro (`295/295` parti connesse, 0 gusci finti, 100% manuale)**: 2× ralle grandi **60T `18938/18939`** su `64179` con **ICDS passante al centro**, tilt **60:1** (`2× 4716`), MWGB + freno `Red`, TAGB `12T` controrotante, PRGB `3:1`, **2× frizioni OEI** (`6539/32187/6542b/6641`) | [`v22_osprey/s1c_mechanical_drivetrain/`](v22_osprey/s1c_mechanical_drivetrain/) |
+| **Studio 1C** *(Trasmissione Pura 60T + Frizioni OEI)* | **Banco Meccanico** | **13,9 × 34,6 × 14,8 cm** | **299** | **48** | **Oggetto meccanico puro (`299/299` parti connesse, verificato su mesh LDraw via LeoCAD, 100% manuale)**: 2× ralle grandi **60T `18938/18939`** su `64179` con **ICDS passante al centro**, tilt **60:1** (`2× 4716`), MWGB + freno `Red` incernierato, TAGB `12T` controrotante, PRGB `3:1`, **2× frizioni OEI** (`6539/32187/6542b/6641`) | [`v22_osprey/s1c_mechanical_drivetrain/`](v22_osprey/s1c_mechanical_drivetrain/) |
 | **Studio 1B** *(Trasmissione Classica LEGO)* | **~1:18** | **17,8 × 49,6 × 9,3 cm** | **405** | **56** | **100% componenti classici LEGO Technic studful (ZERO liftarm)**: mattoncini forati `3703/3701/3700`, PRGB 2 stadi `8T→24T` (`9:1`), TAGB `20T`, cardani `61903`, tilt a vite senza fine `4716→24T` (`24:1`), freno `40T` | [`v22_osprey/s1b_classic_drivetrain/`](v22_osprey/s1b_classic_drivetrain/) |
 | **Studio 1** *(Nacelle & Trasmissione)* | **~1:22** | **18,8 × 46,4 × 8,3 cm** | **296** | **48** | Due nacelle (`Red` AE1107C) + trasmissione passante `TAGB/MWGB/PRGB` (`Yellow`), attuatori tilt `Blue` (**no ala, no rotori**) | [`v22_osprey/s1_nacelles_drivetrain/`](v22_osprey/s1_nacelles_drivetrain/) |
 | **Studio 2** *(Fusoliera & Coda H)* | **~1:25** | **68,0 × 24,0 × 11,2 cm** | **1.241** | **61** | Fusoliera cava a 12 centine `F1–F12` + coda bi-deriva ad H, rampa posteriore sigillata chiusa (**no ala**) | [`v22_osprey/s2_fuselage_tail/`](v22_osprey/s2_fuselage_tail/) |

@@ -273,11 +273,15 @@ def build_s1c_mechanical_drivetrain() -> LDrawModel:
     m.place_ldu("3713",  YELLOW,  0.0, Y_TILT + 20.0, -104.0, R_GEAR_Z, custom_shape="mwgb_pto_indicator")
 
     # REAL MECHANICAL ROTOR BRAKE ON MWGB (Red Locking Lever + 16T LBG Brake Gear on ICDS at X = -25!)
+    # Two vertical 32523 upright pivot ears pinned flush OUTSIDE MWGB 64179 at Z=+60 (X=-40 and X=0 -> Y_up=206 pinhole!)
     m.place_ldu("94925", LBG,   -25.0, Y_TILT,  0.0, R_GEAR_X, custom_shape="icds_brake_16t")
-    m.place_ldu("3705",  BLACK, -25.0, Y_TILT + 20.0, 40.0, R_PIN_X,  custom_shape="mwgb_brake_pivot")
-    m.place_ldu("32523", RED,   -25.0, Y_TILT + 30.0, 26.0, R_LONG_Z, custom_shape="mwgb_brake_lever")
-    m.place_ldu("2780",  BLACK, -25.0, Y_TILT + 30.0, 68.0, R_PIN_Z,  custom_shape="mwgb_brake_pin")
-    m.place_ldu("3713",  RED,   -25.0, Y_TILT + 30.0, 78.0, R_GEAR_Z, custom_shape="mwgb_brake_knob")
+    for x_be in (-36.0, 4.0):
+        m.place_ldu("32523", DBG,   x_be, Y_TILT + 20.0, 60.0, R_RIB_Y, custom_shape="mwgb_brake_ear")
+        m.place_ldu("2780",  BLACK, x_be, Y_TILT,        50.0, R_PIN_Z, custom_shape="mwgb_brake_ear_pin")
+    m.place_ldu("3705",  BLACK, -16.0, Y_TILT + 40.0, 60.0, R_PIN_X,  custom_shape="mwgb_brake_pivot")
+    m.place_ldu("32523", RED,   -16.0, Y_TILT + 40.0, 40.0, R_LONG_Z, custom_shape="mwgb_brake_lever")
+    m.place_ldu("43093", BLACK, -16.0, Y_TILT + 50.0, 40.0, R_PIN_Y,  custom_shape="mwgb_brake_pin")
+    m.place_ldu("3713",  RED,   -16.0, Y_TILT + 62.0, 40.0, R_GEAR_Y, custom_shape="mwgb_brake_knob")
 
     # ========================================================================
     # 3 & 4. Left & Right Open Tilting Gearbox Units (60T Top + TAGB + Pylon + PRGB + OEI Clutch!)
@@ -298,19 +302,21 @@ def build_s1c_mechanical_drivetrain() -> LDrawModel:
             for z_p in (-20.0, 0.0, 20.0):
                 m.place_ldu("2780", BLACK, s * (X_ROT_F - 10.0), Y_TILT + dy_p, z_p, R_PIN_X, custom_shape=f"nac_{side}_tt_pin")
 
-        # 3) Open Rigid Tilting Gearbox Cage (EXACT 20-LDU face spacing — ZERO overlaps, 100% pinned!):
-        for y_rail in (142.0, 252.0, 292.0):
+        # 3) Open Rigid Tilting Gearbox Cage — EXACT 20-LDU (1-stud) REAL PINHOLE GRID!
+        # 40490 vertical columns @ Y=216 -> real X-pinholes at Y = 136, 156, 176, 196, 216, 236, 256, 276, 296!
+        # 40490 horizontal rails @ Y=136, 256, 296 -> real Y-pinholes at Z = -40, 0 (Pylon), +40 (Rotor), +80 (Engine), +120!
+        for y_rail in (136.0, 256.0, 296.0):
             m.place_ldu("40490", LBG, s * X_GEAR, y_rail, 40.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_gear_rail")
         for z_col in (-40.0, 120.0):
             m.place_ldu("40490", DBG, s * X_OUT_F, 216.0, z_col, R_RIB_Y, custom_shape=f"nac_{side}_cage_col")
             z_tie = -60.0 if z_col < 0 else 140.0
             z_pin = -50.0 if z_col < 0 else 130.0
-            for y_tie in (142.0, 252.0, 292.0):
+            for y_tie in (136.0, 256.0, 296.0):
                 m.place_ldu("32523", DBG, s * 340.0, y_tie, z_tie, R_BEAM_X_HZ, custom_shape=f"nac_{side}_cage_tie")
                 m.place_ldu("2780", BLACK, s * X_GEAR,  y_tie, z_pin, R_PIN_Z, custom_shape=f"nac_{side}_cage_pin")
                 m.place_ldu("2780", BLACK, s * X_OUT_F, y_tie, z_pin, R_PIN_Z, custom_shape=f"nac_{side}_cage_pin")
-        # Rear Structural Bridge Beams linking Rotating 64179 (X=s*300, Z=-60, Y=122/206) to Outer Rear Column (X=s*370, Z=-40)!
-        for y_br in (122.0, 206.0):
+        # Rear Structural Bridge Beams linking Rotating 64179 (X=s*300, Z=-60, Y=116/196) to Outer Rear Column (X=s*370, Z=-40)!
+        for y_br in (116.0, 196.0):
             m.place_ldu("32523", DBG, s * 340.0, y_br, -60.0, R_BEAM_X_HZ, custom_shape=f"nac_{side}_cage_bridge")
             m.place_ldu("2780", BLACK, s * 310.0, y_br, -60.0, R_PIN_X, custom_shape=f"nac_{side}_cage_pin")
             m.place_ldu("2780", BLACK, s * X_OUT_F, y_br, -50.0, R_PIN_Z, custom_shape=f"nac_{side}_cage_pin")
@@ -319,31 +325,33 @@ def build_s1c_mechanical_drivetrain() -> LDrawModel:
         m.place_ldu("32270", YELLOW, s * (X_GEAR - 20.0), Y_TILT, 0.0, R_GEAR_X, custom_shape="icds_tagb_12t")
         m.place_ldu("3706",  BLACK,  s * X_GEAR, 240.0, 0.0, R_PIN_Y,  custom_shape=f"nac_{side}_pylon_axle")
         m.place_ldu("32270", YELLOW, s * X_GEAR, 186.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_12t")
-        m.place_ldu("3647",  YELLOW, s * X_GEAR, 272.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_8t")
-        m.place_ldu("32123b", LBG,   s * X_GEAR, 307.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_bush")
+        m.place_ldu("3647",  YELLOW, s * X_GEAR, 276.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_8t")
+        m.place_ldu("32123b", LBG,   s * X_GEAR, 311.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_bush")
 
-        # 5) PRGB Main Proprotor Output Shaft (Shaft 2, X = s*336, Z = +40, Y_up = [142, 355]):
+        # 5) PRGB Main Proprotor Output Shaft (Shaft 2, X = s*336, Z = +40, Y_up = [136, 355]):
         m.place_ldu("3708",  BLACK,  s * X_GEAR, 250.0, 40.0, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_axle")
-        m.place_ldu("94925", LBG,    s * X_GEAR, 232.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_16t")
-        m.place_ldu("3648b", LBG,    s * X_GEAR, 272.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_24t")
-        m.place_ldu("3648b", YELLOW, s * X_GEAR, 326.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_flange_24t")
-        m.place_ldu("32523", RED,    s * X_GEAR, 346.0, 40.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_rotor_pointer")
-        m.place_ldu("43093", BLACK,  s * X_GEAR, 336.0, 60.0, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_ptr_pin")
+        m.place_ldu("94925", LBG,    s * X_GEAR, 226.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_16t")
+        m.place_ldu("3648b", LBG,    s * X_GEAR, 276.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_24t")
+        m.place_ldu("3648b", YELLOW, s * X_GEAR, 330.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_flange_24t")
+        m.place_ldu("32523", RED,    s * X_GEAR, 350.0, 40.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_rotor_pointer")
+        m.place_ldu("43093", BLACK,  s * X_GEAR, 340.0, 60.0, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_ptr_pin")
 
         # 6) MANUAL ENGINE INPUT + REAL OEI DISENGAGEMENT CLUTCH (Shaft 3, X = s*336, Z = +80, Y_up = [96, 256]):
+        # Exact real-LEGO clutch stack: 32187 @ Y=176 -> 6539 @ Y=196 -> 6542b @ Y=226!
+        # Exact real-LEGO 40-LDU (2-stud) 6641 Changeover Catch pivot @ Z=+120, Y=196 (passing RIGHT THROUGH front column pinhole!)
         m.place_ldu("3707",  BLACK,  s * X_GEAR, 176.0, 80.0, R_PIN_Y,  custom_shape=f"nac_{side}_eng_axle")
         m.place_ldu("3648b", RED,    s * X_GEAR, 104.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_crank_24t")
         m.place_ldu("43093", BLACK,  s * X_GEAR,  94.0, 100.0, R_PIN_Y, custom_shape=f"nac_{side}_eng_handle_pin")
         m.place_ldu("3713",  YELLOW, s * X_GEAR,  82.0, 100.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_handle")
-        m.place_ldu("32187", LBG,    s * X_GEAR, 180.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_clutch_ext")
-        m.place_ldu("6539",  RED,    s * X_GEAR, 202.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_clutch_ring")
-        m.place_ldu("6542b", DBG,    s * X_GEAR, 232.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_clutch_gear_16t")
-        # Orange 6641 Changeover Catch + Selector Lever sticking cleanly outboard at X = s*392, Z = +100!
-        m.place_ldu("6641",  ORANGE, s * X_GEAR, 202.0, 100.0, rot_y_mat(0.0), custom_shape=f"nac_{side}_clutch_catch")
-        m.place_ldu("3706",  BLACK,  s * (X_GEAR + 36.0), 202.0, 100.0, R_PIN_X, custom_shape=f"nac_{side}_clutch_lever_ax")
-        m.place_ldu("32523", ORANGE, s * (X_OUT_F + 22.0), 202.0, 100.0, R_RIB_Y, custom_shape=f"nac_{side}_clutch_lever")
-        m.place_ldu("43093", BLACK,  s * (X_OUT_F + 32.0), 222.0, 100.0, R_PIN_X, custom_shape=f"nac_{side}_clutch_knob_pin")
-        m.place_ldu("3713",  RED,    s * (X_OUT_F + 42.0), 222.0, 100.0, R_GEAR_X, custom_shape=f"nac_{side}_clutch_knob")
+        m.place_ldu("32187", LBG,    s * X_GEAR, 176.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_clutch_ext")
+        m.place_ldu("6539",  RED,    s * X_GEAR, 196.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_clutch_ring")
+        m.place_ldu("6542b", DBG,    s * X_GEAR, 226.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_clutch_gear_16t")
+        # Orange 6641 Changeover Catch @ Z=+120 (fork reaches Z=120-42=78 -> SMACK IN 6539 GROOVE @ Z=80!)
+        m.place_ldu("6641",  ORANGE, s * X_GEAR, 196.0, 120.0, rot_y_mat(0.0), custom_shape=f"nac_{side}_clutch_catch")
+        m.place_ldu("3706",  BLACK,  s * (X_GEAR + 36.0), 196.0, 120.0, R_PIN_X, custom_shape=f"nac_{side}_clutch_lever_ax")
+        m.place_ldu("32523", ORANGE, s * (X_OUT_F + 22.0), 196.0, 120.0, R_RIB_Y, custom_shape=f"nac_{side}_clutch_lever")
+        m.place_ldu("43093", BLACK,  s * (X_OUT_F + 32.0), 216.0, 120.0, R_PIN_X, custom_shape=f"nac_{side}_clutch_knob_pin")
+        m.place_ldu("3713",  RED,    s * (X_OUT_F + 42.0), 216.0, 120.0, R_GEAR_X, custom_shape=f"nac_{side}_clutch_knob")
 
     return m
 
@@ -377,8 +385,10 @@ def main():
         "gearX": 336.0,
         "rotorZ": 40.0,
         "engZ": 80.0,
-        "catchZ": 100.0,
-        "catchY": 202.0,
+        "catchZ": 120.0,
+        "catchY": 196.0,
+        "brakeY": 206.0,
+        "brakeZ": 60.0,
     }
     finalize_study(
         study_id="v22_s1c",

@@ -758,7 +758,7 @@ function bucketKeyOf(studyId, gname, pt) {{
     if (sh.startsWith("tilt_worm_") && sh.endsWith("_R")) return gname + "::tilt_worm_R";
     if (sh.startsWith("icds_")) return gname + "::icds_spin";
     if (sh.startsWith("mwgb_pto_")) return gname + "::mwgb_pto";
-    if (sh.startsWith("mwgb_brake_")) return gname + "::mwgb_brake";
+    if (sh === "mwgb_brake_pivot" || sh === "mwgb_brake_lever" || sh === "mwgb_brake_pin" || sh === "mwgb_brake_knob") return gname + "::mwgb_brake";
     if (gname === "sub_gruppo_sx_oei" || gname === "sub_gruppo_dx_oei") {{
       const side = (gname === "sub_gruppo_sx_oei") ? "L" : "R";
       const pfx = "nac_" + side + "_";
@@ -872,7 +872,8 @@ function computeBucketMatrix(study, bkey, t) {{
     const wY = meta.wormY || 78, sZ = meta.syncZ || 120;
     const ttX = meta.ttX || 260, gX = meta.gearX || 336;
     const rZ = meta.rotorZ || 40, eZ = meta.engZ || 80;
-    const cY = meta.catchY || 202, cZ = meta.catchZ || 100;
+    const cY = meta.catchY || 196, cZ = meta.catchZ || 120;
+    const bY = meta.brakeY || 206, bZ = meta.brakeZ || 60;
     const wormDeg = kin.s1cTilt * 60.0;
     const rotorDeg = kin.s1cPhase;
     const icdsDeg = rotorDeg * 3.0;
@@ -884,7 +885,7 @@ function computeBucketMatrix(study, bkey, t) {{
     if (tag === "tilt_worm_R") return m4PivotXYZ( ttX, wY, 0, 0, 0, -wormDeg);
     if (tag === "icds_spin")   return m4PivotXYZ(0, pY, pZ, icdsDeg, 0, 0);
     if (tag === "mwgb_pto")    return m4PivotXYZ(0, pY, 0, 0, 0, icdsDeg);
-    if (tag === "mwgb_brake")  return m4PivotXYZ(0, pY + 20, 40, kin.s1cBrake ? -16 : 0, 0, 0);
+    if (tag === "mwgb_brake")  return m4PivotXYZ(0, bY, bZ, kin.s1cBrake ? -18 : 0, 0, 0);
 
     if (tag.startsWith("nac_L_") || tag.startsWith("nac_R_")) {{
       const isL = tag.startsWith("nac_L_");
