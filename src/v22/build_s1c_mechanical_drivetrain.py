@@ -1,7 +1,7 @@
 """
 V-22 Osprey Study 1C (v22_s1c):
 True Mechanical V-22 Osprey Drivetrain Bench — Pure LEGO Technic Mechanical Object
-(Approccio da oggetto meccanico reale: Ralla Grande 60T 18938/18939 + Frizione di Sgancio OEI 6539/6542b/6641 + 100% Manuale).
+(Ralla Grande 60T 18938/18939 + Doppia Ruota Libera Unidirezionale Automatica OEI + 100% Manuale).
 
 Verified 100% physically interconnected mechanical chain (0 floating parts, 0 voxel collisions,
 0 3D OBB SAT overlaps, 0 Rebrickable catalog mismatches):
@@ -13,16 +13,19 @@ Verified 100% physically interconnected mechanical chain (0 floating parts, 0 vo
   2. Continuous Interconnect Drive Shaft (ICDS) & Central Midwing Gearbox (MWGB):
      - Continuous Black ICDS shaft passes LITERALLY THROUGH THE OPEN CENTER of both 60T turntables & 64179 frames!
      - Central MWGB (open 64179 frame): 12T perp 12T bevel PTO driving a rear Orange 24T Accessory Flywheel,
-       plus a real manual Red Rotor Brake lever engaging a 16T brake gear on the ICDS!
-  3. Left & Right Open Tilting Gearbox Units (TAGB + Pylon Driveshaft + PRGB + Real OEI Disengagement Clutch):
+       plus a real hinged manual Red Rotor Brake lever engaging a 16T brake gear on the ICDS!
+  3. Left & Right Open Tilting Gearbox Units (TAGB + Pylon Driveshaft + PRGB + Automatic One-Way Overrunning Clutch):
      - TAGB (Tilt-Axis Gearbox): coaxial 12T perp 12T bevel pair right on the tilt axis (naturally counter-rotating
-       Left CW and Right CCW from one single ICDS shaft, staying meshed continuously across 0 -> 90 deg tilt!)
+       real V-22 directions: Left CW and Right CCW from one single ICDS shaft, staying meshed across 0 -> 90 deg tilt!)
      - Pylon-Mounted Driveshaft: vertical shaft carrying TAGB 12T bevel (bottom) -> 8T pinion (top)
      - PRGB (Proprotor Gearbox): 8T -> 24T (3:1 reduction) driving the exposed Yellow/Red Proprotor Output Pointer
        (NO blades, NO spinner, NO fake aerodynamic shells!)
-     - Real OEI Engine Disengagement Clutch on EACH side: Red 24T Manual Engine Crank -> 32187 Extension ->
-       Red 6539 Driving Ring shifted by Orange 6641 Changeover Catch Lever -> DBG 6542b 16T Free-Spinning Clutch Gear
-       meshing PRGB 16T (94925). Disengage Engine L -> Engine R drives BOTH counter-rotating outputs + MWGB via ICDS!
+     - Real Gravity-Independent Automatic One-Way Overrunning Clutch (Ruota Libera Unidirezionale Automatica) on EACH side:
+       Engine 16T (94925 Black @ Z=+100) drives DBG 16T Idler (6542b on 6558 friction pin) carried inside an Orange
+       32523 sandwich swinging arm pivoting freely on the Engine shaft (exact 40-40-60 LDU triangle, theta=41.41 deg).
+       Forward drive self-wedges the idler into exact 40.0 LDU mesh with PRGB 16T (94925 LBG @ Z=+40); if an engine
+       stops (OEI) or reverses, the spinning PRGB gear automatically kicks the Orange arm outward (+16.6 deg against
+       the Blue stop rail), silently decoupling the failed engine with ZERO drag at ANY tilt angle (0 -> 90 deg)!
 """
 
 from __future__ import annotations
@@ -61,8 +64,8 @@ from ldraw_engine import LDrawModel, PlacedPart
 SUBMODELS = [
     ("sub_banco_e_tilt_60t.ldr", "Banco aperto con doppi montanti 64179, ralle fisse 18939 (60T) e comando tilt manuale 60:1 a viti senza fine 4716"),
     ("sub_icds_e_mwgb.ldr",      "Albero passante ICDS dentro le ralle 60T, scatola centrale MWGB (64179), volano PTO Orange e leva freno rotore Red"),
-    ("sub_gruppo_sx_oei.ldr",    "Gruppo basculante SX su ralla 18938: TAGB 12T, albero pilone, PRGB 3:1, frizione di sgancio OEI (6539/6542b/6641) e manovella motore SX"),
-    ("sub_gruppo_dx_oei.ldr",    "Gruppo basculante DX su ralla 18938: TAGB 12T controrotante, albero pilone, PRGB 3:1, frizione OEI (6539/6542b/6641) e manovella motore DX"),
+    ("sub_gruppo_sx_oei.ldr",    "Gruppo basculante SX su ralla 18938: TAGB 12T, PRGB 3:1 (CW) e ruota libera unidirezionale automatica OEI (braccio Orange + 6542b)"),
+    ("sub_gruppo_dx_oei.ldr",    "Gruppo basculante DX su ralla 18938: TAGB 12T controrotante, PRGB 3:1 (CCW) e ruota libera unidirezionale automatica OEI"),
 ]
 
 
@@ -329,36 +332,52 @@ def build_s1c_mechanical_drivetrain() -> LDrawModel:
         m.place_ldu("32123b", LBG,   s * X_GEAR, 311.0, 0.0, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_bush")
 
         # 5) PRGB Main Proprotor Output Shaft (Shaft 2, X = s*336, Z = +40, Y_up = [136, 355]):
+        # Note: real V-22 rotation directions -> Left Rotor = CW (-Y), Right Rotor = CCW (+Y)!
         m.place_ldu("3708",  BLACK,  s * X_GEAR, 250.0, 40.0, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_axle")
-        m.place_ldu("94925", LBG,    s * X_GEAR, 226.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_16t")
+        m.place_ldu("94925", LBG,    s * X_GEAR, 216.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_16t")
         m.place_ldu("3648b", LBG,    s * X_GEAR, 276.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_24t")
         m.place_ldu("3648b", YELLOW, s * X_GEAR, 330.0, 40.0, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_flange_24t")
         m.place_ldu("32523", RED,    s * X_GEAR, 350.0, 40.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_rotor_pointer")
         m.place_ldu("43093", BLACK,  s * X_GEAR, 340.0, 60.0, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_ptr_pin")
 
-        # 6) MANUAL ENGINE INPUT + REAL OEI DISENGAGEMENT CLUTCH (Shaft 3, X = s*336, Z = +80, Y_up = [96, 256]):
-        # Exact real-LEGO clutch stack: 32187 @ Y=176 -> 6539 @ Y=196 -> 6542b @ Y=226!
-        # Exact real-LEGO 40-LDU (2-stud) 6641 Changeover Catch pivot @ Z=+120, Y=196 (passing RIGHT THROUGH front column pinhole!)
-        m.place_ldu("3707",  BLACK,  s * X_GEAR, 176.0, 80.0, R_PIN_Y,  custom_shape=f"nac_{side}_eng_axle")
-        m.place_ldu("3648b", RED,    s * X_GEAR, 104.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_crank_24t")
-        m.place_ldu("43093", BLACK,  s * X_GEAR,  94.0, 100.0, R_PIN_Y, custom_shape=f"nac_{side}_eng_handle_pin")
-        m.place_ldu("3713",  YELLOW, s * X_GEAR,  82.0, 100.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_handle")
-        m.place_ldu("32187", LBG,    s * X_GEAR, 176.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_clutch_ext")
-        m.place_ldu("6539",  RED,    s * X_GEAR, 196.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_clutch_ring")
-        m.place_ldu("6542b", DBG,    s * X_GEAR, 226.0, 80.0, R_GEAR_Y, custom_shape=f"nac_{side}_clutch_gear_16t")
-        # Orange 6641 Changeover Catch @ Z=+120 (fork reaches Z=120-42=78 -> SMACK IN 6539 GROOVE @ Z=80!)
-        m.place_ldu("6641",  ORANGE, s * X_GEAR, 196.0, 120.0, rot_y_mat(0.0), custom_shape=f"nac_{side}_clutch_catch")
-        m.place_ldu("3706",  BLACK,  s * (X_GEAR + 36.0), 196.0, 120.0, R_PIN_X, custom_shape=f"nac_{side}_clutch_lever_ax")
-        m.place_ldu("32523", ORANGE, s * (X_OUT_F + 22.0), 196.0, 120.0, R_RIB_Y, custom_shape=f"nac_{side}_clutch_lever")
-        m.place_ldu("43093", BLACK,  s * (X_OUT_F + 32.0), 216.0, 120.0, R_PIN_X, custom_shape=f"nac_{side}_clutch_knob_pin")
-        m.place_ldu("3713",  RED,    s * (X_OUT_F + 42.0), 216.0, 120.0, R_GEAR_X, custom_shape=f"nac_{side}_clutch_knob")
+        # 6) MANUAL ENGINE INPUT + AUTOMATIC ONE-WAY OVERRUNNING CLUTCH (Ruota Libera Automatica OEI!)
+        # Shaft 3 (Engine Input) at exact 40490 pinhole #8: X = s*336, Z = +100 (Delta-Z = 60.0 LDU from Rotor @ Z=+40!)
+        # Exact isosceles 40-40-60 LDU gear triangle (16T <-> 16T = 40.0 LDU mesh!):
+        #   - Engine 16T (94925 Black) keyed onto Shaft 3 @ (s*336, Y=216, Z=100)
+        #   - Orange 32523 Sandwich Swinging Carrier (Y=198 bottom, Y=234 top) pivots FREELY on Shaft 3
+        #   - DBG 6542b 16T Idler Gear on 6558 Blue Friction Pin sits at exact theta_in = 41.41 deg outboard:
+        #       X_idl = s*(336 + 26.46) = s*362.46, Z_idl = 70.0 -> dist(Idler, Rotor) = 40.000 LDU EXACT!
+        #   - Forward Drive (L=CW, R=CCW): self-wedges INWARD into exact 40.0 LDU mesh with PRGB 16T!
+        #   - OEI Failure / Reverse: spinning PRGB kicks Orange arm OUTWARD +16.6 deg to theta_out = 58.0 deg
+        #     against the Blue mechanical stop rail (X=s*388), cleanly separating gears by 8.9 LDU with ZERO drag!
+        theta_deg = math.degrees(math.asin(math.sqrt(700.0) / 40.0))  # 41.4096 deg
+        theta_rad = math.radians(theta_deg)
+        x_idl = s * (X_GEAR + 40.0 * math.sin(theta_rad))
+        z_idl = 100.0 - 40.0 * math.cos(theta_rad)  # Exact 70.0 LDU!
+        x_arm = 0.5 * (s * X_GEAR + x_idl)
+        z_arm = 0.5 * (100.0 + z_idl)               # Exact 85.0 LDU!
+        R_ARM = rot_y_mat(-s * theta_deg)
+
+        m.place_ldu("3707",  BLACK,  s * X_GEAR, 180.0, 100.0, R_PIN_Y,  custom_shape=f"nac_{side}_eng_axle")
+        m.place_ldu("3648b", RED,    s * X_GEAR, 106.0, 100.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_crank_24t")
+        m.place_ldu("43093", BLACK,  s * X_GEAR,  96.0, 120.0, R_PIN_Y,  custom_shape=f"nac_{side}_eng_handle_pin")
+        m.place_ldu("3713",  YELLOW, s * X_GEAR,  84.0, 120.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_handle")
+        m.place_ldu("94925", BLACK,  s * X_GEAR, 216.0, 100.0, R_GEAR_Y, custom_shape=f"nac_{side}_eng_gear_16t")
+        # Orange Swinging Sandwich Carrier + DBG 16T Idler on Blue 6558 Friction Pin (exact 20-LDU Y spacing: 196 / 216 / 236!):
+        m.place_ldu("32523", ORANGE, x_arm, 196.0, z_arm, R_ARM, custom_shape=f"nac_{side}_owc_arm")
+        m.place_ldu("32523", ORANGE, x_arm, 236.0, z_arm, R_ARM, custom_shape=f"nac_{side}_owc_arm")
+        m.place_ldu("6558",  BLUE,   x_idl, 216.0, z_idl, R_PIN_Y, custom_shape=f"nac_{side}_owc_idler_pin")
+        m.place_ldu("6542b", DBG,    x_idl, 216.0, z_idl, R_GEAR_Y, custom_shape=f"nac_{side}_owc_idler_16t")
+        # Blue Outward Freewheel Travel-Stop Rail pinned flush outside front column @ X=s*390, Y=196, Z=+100 (keeps gears 100% visible!):
+        m.place_ldu("32523", BLUE,   s * (X_OUT_F + 20.0), 196.0, 100.0, R_LONG_Z, custom_shape=f"nac_{side}_owc_stop_rail")
+        m.place_ldu("2780",  BLACK,  s * (X_OUT_F + 10.0), 196.0, 120.0, R_PIN_X,  custom_shape=f"nac_{side}_owc_stop_pin")
 
     return m
 
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    parser = argparse.ArgumentParser(description="Build V-22 Osprey Study 1C: Pure Mechanical Drivetrain (60T + OEI Clutch + Manual).")
+    parser = argparse.ArgumentParser(description="Build V-22 Osprey Study 1C: Pure Mechanical Drivetrain (60T + Automatic One-Way OEI Freewheel + Manual).")
     parser.add_argument("--out-dir", default=os.path.join(root, "v22_osprey", "s1c_mechanical_drivetrain"))
     args = parser.parse_args()
 
@@ -368,10 +387,12 @@ def main():
     for fl in floating[:10]:
         print("  FLOATING:", fl)
 
+    theta_in_deg = math.degrees(math.asin(math.sqrt(700.0) / 40.0))
+    theta_in_rad = math.radians(theta_in_deg)
     meta = {
         "id": "s1c",
-        "title": "Studio 1C: Trasmissione Meccanica Pura V-22 (Ralle 60T + Frizioni OEI 6539/6542b + 100% Manuale)",
-        "subtitle": "Oggetto meccanico reale: 2x Ralle 60T 18938/18939 + Tilt 60:1 (4716) + ICDS coassiale + MWGB/Freno + TAGB controrotante + PRGB 3:1 + 2x Frizioni OEI",
+        "title": "Studio 1C: Trasmissione Meccanica Pura V-22 (Ralle 60T + Ruota Libera Automatica OEI + 100% Manuale)",
+        "subtitle": "Oggetto meccanico reale: 2x Ralle 60T 18938/18939 + Tilt 60:1 (4716) + ICDS coassiale + MWGB/Freno + TAGB controrotante + PRGB 3:1 + 2x Ruote Libere Automatiche OEI",
         "scale": "Banco Meccanico",
         "exclusions": [
             "100% catena meccanica aperta e interconnessa (0 pezzi fluttuanti, 0 carenature finte)",
@@ -384,9 +405,10 @@ def main():
         "ttX": 260.0,
         "gearX": 336.0,
         "rotorZ": 40.0,
-        "engZ": 80.0,
-        "catchZ": 120.0,
-        "catchY": 196.0,
+        "engZ": 100.0,
+        "idlerDX": round(40.0 * math.sin(theta_in_rad), 3),
+        "idlerZ": round(100.0 - 40.0 * math.cos(theta_in_rad), 3),
+        "owcOutDeg": 16.6,
         "brakeY": 206.0,
         "brakeZ": 60.0,
     }

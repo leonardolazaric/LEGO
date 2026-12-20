@@ -199,7 +199,7 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
-  s1c: "1C · Trasmissione Pura 60T + Frizioni OEI",
+  s1c: "1C · Trasmissione Pura 60T + Ruota Libera OEI",
   s5b: "5B · Comandi Rotore Classico LEGO (~1:10)",
   s1b: "1B · Trasmissione Classica LEGO (~1:18)",
   s1:  "1 · Nacelle & Trasmissione (~1:22)",
@@ -222,7 +222,7 @@ let clipZLimit = 9999;
 
 // Kinematic states
 const kin = {{
-  s1cTilt: 0, s1cSpin: true, s1cClutchL: true, s1cClutchR: true, s1cBrake: false, s1cPhase: 0, s1cEngLPhase: 0, s1cEngRPhase: 0,
+  s1cTilt: 0, s1cSpin: true, s1cEngL: true, s1cEngR: true, s1cBrake: false, s1cPhase: 0, s1cEngLPhase: 0, s1cEngRPhase: 0, s1cArmL: 0, s1cArmR: 0,
   s5bColl: 5, s5bCycPitch: 0, s5bCycRoll: 0, s5bAzim: 0, s5bSpin: true,
   s1bTilt: 0, s1bSpin: true,
   s1Tilt: 0, s1Spin: true,
@@ -764,12 +764,9 @@ function bucketKeyOf(studyId, gname, pt) {{
       const pfx = "nac_" + side + "_";
       if (sh.startsWith(pfx + "pylon_")) return gname + "::nac_" + side + "_pylon";
       if (sh.startsWith(pfx + "rotor_")) return gname + "::nac_" + side + "_rotor";
-      if (sh === pfx + "clutch_gear_16t") return gname + "::nac_" + side + "_clutch_gear";
       if (sh.startsWith(pfx + "eng_")) return gname + "::nac_" + side + "_eng";
-      if (sh === pfx + "clutch_ring") return gname + "::nac_" + side + "_clutch_ring";
-      if (sh === pfx + "clutch_catch" || sh.startsWith(pfx + "clutch_lever") || sh.startsWith(pfx + "clutch_knob")) {{
-        return gname + "::nac_" + side + "_clutch_catch";
-      }}
+      if (sh === pfx + "owc_arm" || sh === pfx + "owc_idler_pin") return gname + "::nac_" + side + "_owc_arm";
+      if (sh === pfx + "owc_idler_16t") return gname + "::nac_" + side + "_owc_idler";
       return gname + "::nac_" + side + "_frame";
     }}
     return gname;
@@ -871,8 +868,9 @@ function computeBucketMatrix(study, bkey, t) {{
     const pY = meta.pivotY || 166, pZ = meta.pivotZ || 0;
     const wY = meta.wormY || 78, sZ = meta.syncZ || 120;
     const ttX = meta.ttX || 260, gX = meta.gearX || 336;
-    const rZ = meta.rotorZ || 40, eZ = meta.engZ || 80;
-    const cY = meta.catchY || 196, cZ = meta.catchZ || 120;
+    const rZ = meta.rotorZ || 40, eZ = meta.engZ || 100;
+    const iDX = meta.idlerDX || 26.458, iZ = meta.idlerZ || 70;
+    const owcOut = meta.owcOutDeg || 16.6;
     const bY = meta.brakeY || 206, bZ = meta.brakeZ || 60;
     const wormDeg = kin.s1cTilt * 60.0;
     const rotorDeg = kin.s1cPhase;
@@ -883,28 +881,26 @@ function computeBucketMatrix(study, bkey, t) {{
     if (tag === "tilt_sync")   return m4PivotXYZ(0, wY, sZ, wormDeg, 0, 0);
     if (tag === "tilt_worm_L") return m4PivotXYZ(-ttX, wY, 0, 0, 0, wormDeg);
     if (tag === "tilt_worm_R") return m4PivotXYZ( ttX, wY, 0, 0, 0, -wormDeg);
-    if (tag === "icds_spin")   return m4PivotXYZ(0, pY, pZ, icdsDeg, 0, 0);
-    if (tag === "mwgb_pto")    return m4PivotXYZ(0, pY, 0, 0, 0, icdsDeg);
+    // Real V-22 rotation: ICDS = -icdsDeg -> Left Pylon +3x CCW -> Left Rotor -1x CW; Right Pylon -3x CW -> Right Rotor +1x CCW!
+    if (tag === "icds_spin")   return m4PivotXYZ(0, pY, pZ, -icdsDeg, 0, 0);
+    if (tag === "mwgb_pto")    return m4PivotXYZ(0, pY, 0, 0, 0, -icdsDeg);
     if (tag === "mwgb_brake")  return m4PivotXYZ(0, bY, bZ, kin.s1cBrake ? -18 : 0, 0, 0);
 
     if (tag.startsWith("nac_L_") || tag.startsWith("nac_R_")) {{
       const isL = tag.startsWith("nac_L_");
       const s = isL ? -1 : 1;
-      const engaged = isL ? kin.s1cClutchL : kin.s1cClutchR;
       const engDeg = isL ? kin.s1cEngLPhase : kin.s1cEngRPhase;
+      const armT = isL ? kin.s1cArmL : kin.s1cArmR;
+      const swingM = m4PivotXYZ(s * gX, 0, eZ, 0, -s * armT * owcOut, 0);
       const sub = tag.slice(6);
-      if (sub === "frame")       return tiltM;
-      if (sub === "pylon")       return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, 0,  0,  s * icdsDeg, 0));
-      if (sub === "rotor")       return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, rZ, 0, -s * rotorDeg, 0));
-      if (sub === "clutch_gear") return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, eZ, 0,  s * rotorDeg, 0));
-      if (sub === "eng")         return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, eZ, 0,  s * engDeg, 0));
-      if (sub === "clutch_ring") {{
-        const shiftM = m4Trans(0, engaged ? 0 : -10, 0);
-        const spinM = m4PivotXYZ(s * gX, 0, eZ, 0, s * engDeg, 0);
-        return m4Mul(tiltM, m4Mul(shiftM, spinM));
-      }}
-      if (sub === "clutch_catch") {{
-        return m4Mul(tiltM, m4PivotXYZ(0, cY, cZ, engaged ? 0 : -26, 0, 0));
+      if (sub === "frame")     return tiltM;
+      if (sub === "pylon")     return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, 0,  0, -s * icdsDeg, 0));
+      if (sub === "rotor")     return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, rZ, 0,  s * rotorDeg, 0));
+      if (sub === "eng")       return m4Mul(tiltM, m4PivotXYZ(s * gX, 0, eZ, 0,  s * engDeg, 0));
+      if (sub === "owc_arm")   return m4Mul(tiltM, swingM);
+      if (sub === "owc_idler") {{
+        const idlSpin = m4PivotXYZ(s * (gX + iDX), 0, iZ, 0, -s * engDeg, 0);
+        return m4Mul(tiltM, m4Mul(swingM, idlSpin));
       }}
       return tiltM;
     }}
@@ -1191,21 +1187,21 @@ function getS1cStatusInfo() {{
   if (kin.s1cBrake) {{
     return {{ text: "FRENO ROTORE MWGB INSERITO — Catena bloccata", cls: "bg-red-900/50 border-red-500/60 text-red-200" }};
   }}
-  if (kin.s1cClutchL && kin.s1cClutchR) {{
-    return {{ text: "2 MOTORI INGRANATI — Coppia bilanciata su entrambi i PRGB + ICDS", cls: "bg-emerald-900/40 border-emerald-500/50 text-emerald-200" }};
+  if (kin.s1cEngL && kin.s1cEngR) {{
+    return {{ text: "2 MOTORI ATTIVI — Entrambi i bracci Orange auto-ingranati (41,4°) · SX CW / DX CCW", cls: "bg-emerald-900/40 border-emerald-500/50 text-emerald-200" }};
   }}
-  if (!kin.s1cClutchL && kin.s1cClutchR) {{
-    return {{ text: "OEI: MOTORE SX SGANCIATO — DX trascina SX e MWGB via ICDS!", cls: "bg-amber-900/50 border-amber-500/60 text-amber-200" }};
+  if (!kin.s1cEngL && kin.s1cEngR) {{
+    return {{ text: "OEI AUTOMATICO: MOTORE SX FERMO — Ruota libera SX espulsa (+16,6°), DX trascina SX via ICDS!", cls: "bg-amber-900/50 border-amber-500/60 text-amber-200" }};
   }}
-  if (kin.s1cClutchL && !kin.s1cClutchR) {{
-    return {{ text: "OEI: MOTORE DX SGANCIATO — SX trascina DX e MWGB via ICDS!", cls: "bg-amber-900/50 border-amber-500/60 text-amber-200" }};
+  if (kin.s1cEngL && !kin.s1cEngR) {{
+    return {{ text: "OEI AUTOMATICO: MOTORE DX FERMO — Ruota libera DX espulsa (+16,6°), SX trascina DX via ICDS!", cls: "bg-amber-900/50 border-amber-500/60 text-amber-200" }};
   }}
-  return {{ text: "FOLLE (ENTRAMBI SGANCIATI) — Entrambi i 6539 disinnestati", cls: "bg-slate-800/80 border-slate-600 text-slate-300" }};
+  return {{ text: "ENTRAMBI I MOTORI FERMI — Nessuna coppia applicata", cls: "bg-slate-800/80 border-slate-600 text-slate-300" }};
 }}
 
 function toggleS1cControl(which) {{
-  if (which === "L") kin.s1cClutchL = !kin.s1cClutchL;
-  else if (which === "R") kin.s1cClutchR = !kin.s1cClutchR;
+  if (which === "L") kin.s1cEngL = !kin.s1cEngL;
+  else if (which === "R") kin.s1cEngR = !kin.s1cEngR;
   else if (which === "B") kin.s1cBrake = !kin.s1cBrake;
   renderKinematicsPanel();
 }}
@@ -1214,10 +1210,10 @@ function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
   if (activeId === "s1c") {{
     const st = getS1cStatusInfo();
-    const clsL = kin.s1cClutchL
+    const clsL = kin.s1cEngL
       ? "bg-emerald-600/30 border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/45"
       : "bg-amber-600/30 border-amber-400/70 text-amber-200 hover:bg-amber-600/45";
-    const clsR = kin.s1cClutchR
+    const clsR = kin.s1cEngR
       ? "bg-emerald-600/30 border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/45"
       : "bg-amber-600/30 border-amber-400/70 text-amber-200 hover:bg-amber-600/45";
     const clsB = kin.s1cBrake
@@ -1227,10 +1223,10 @@ function renderKinematicsPanel() {{
       makeSlider("s1ct", "Tilt Ralle 60T (Manovella Blue → 2× Viti 4716 · 60:1)", 0, 90, 1, kin.s1cTilt, "°", "v => kin.s1cTilt = v") +
       `<div class="grid grid-cols-2 gap-1.5 pt-1">
         <button onclick="toggleS1cControl('L')" class="px-2 py-1.5 rounded border text-[10px] font-bold transition ${{clsL}}">
-          Frizione SX (6539)<br/><span class="font-normal">${{kin.s1cClutchL ? "INGRANATA" : "SGANCIATA (OEI)"}}</span>
+          Motore SX (Manov. Red)<br/><span class="font-normal">${{kin.s1cEngL ? "ATTIVO (CW)" : "SPENTO → OEI"}}</span>
         </button>
         <button onclick="toggleS1cControl('R')" class="px-2 py-1.5 rounded border text-[10px] font-bold transition ${{clsR}}">
-          Frizione DX (6539)<br/><span class="font-normal">${{kin.s1cClutchR ? "INGRANATA" : "SGANCIATA (OEI)"}}</span>
+          Motore DX (Manov. Red)<br/><span class="font-normal">${{kin.s1cEngR ? "ATTIVO (CCW)" : "SPENTO → OEI"}}</span>
         </button>
       </div>
       <button onclick="toggleS1cControl('B')" class="w-full px-2.5 py-1.5 rounded border text-[11px] font-bold transition ${{clsB}}">
@@ -1239,9 +1235,9 @@ function renderKinematicsPanel() {{
       <div id="s1c-status" class="px-2.5 py-1.5 rounded border text-[10px] font-semibold leading-snug ${{st.cls}}">${{st.text}}</div>
       <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-0.5">
         <input type="checkbox" class="accent-emerald-500" ${{kin.s1cSpin ? "checked" : ""}} onchange="kin.s1cSpin = this.checked" />
-        Azionamento manuale continuo (osserva controrotazione PRGB, 6542b folle su motore sganciato e ICDS dentro ralle 60T)
+        Azionamento continuo (spegni SX o DX per vedere il braccio Orange aprirsi automaticamente in ruota libera!)
       </label>
-      <p class="text-[10px] text-slate-400 leading-snug">Oggetto meccanico 100% aperto e manuale: ralle 60T 18938/18939 con ICDS coassiale passante al centro, doppie frizioni OEI 6539+6542b+6641, TAGB 12T⊥12T, PRGB 3:1 (8T→24T).</p>`;
+      <p class="text-[10px] text-slate-400 leading-snug">Ruota libera unidirezionale automatica (indipendente dalla gravità 0°→90°, zero elastici): triangolo esatto 40-40-60 LDU con ingranaggio 6542b su pin 6558 + arresto meccanico Blue.</p>`;
   }} else if (activeId === "s5b") {{
     pan.innerHTML =
       makeSlider("s5bcol", "Collettivo Orange (Manopola 24T → Pignone 8T → Cremagliera 3743)", -4, 18, 0.5, kin.s5bColl, "°", "v => kin.s5bColl = v") +
@@ -1323,12 +1319,17 @@ function frame(ts) {{
   const dt = 0.016;
   simTime += dt;
   if (activeId === "s1c") {{
-    const driveOn = kin.s1cSpin && !kin.s1cBrake && (kin.s1cClutchL || kin.s1cClutchR);
+    const driveOn = kin.s1cSpin && !kin.s1cBrake && (kin.s1cEngL || kin.s1cEngR);
     if (driveOn) {{
       kin.s1cPhase = (kin.s1cPhase + dt * 42) % 360000;
-      if (kin.s1cClutchL) kin.s1cEngLPhase = (kin.s1cEngLPhase + dt * 42) % 360000;
-      if (kin.s1cClutchR) kin.s1cEngRPhase = (kin.s1cEngRPhase + dt * 42) % 360000;
+      if (kin.s1cEngL) kin.s1cEngLPhase = (kin.s1cEngLPhase + dt * 42) % 360000;
+      if (kin.s1cEngR) kin.s1cEngRPhase = (kin.s1cEngRPhase + dt * 42) % 360000;
     }}
+    // Automatic one-way freewheel kick-out whenever an engine is OFF while the drivetrain spins via ICDS!
+    const targetL = (!kin.s1cEngL && kin.s1cEngR) ? 1.0 : 0.0;
+    const targetR = (!kin.s1cEngR && kin.s1cEngL) ? 1.0 : 0.0;
+    kin.s1cArmL += (targetL - kin.s1cArmL) * 0.14;
+    kin.s1cArmR += (targetR - kin.s1cArmR) * 0.14;
   }}
   if (activeId === "s5" && kin.s5Spin) {{
     kin.s5Azim = (kin.s5Azim + dt * 55) % 360;

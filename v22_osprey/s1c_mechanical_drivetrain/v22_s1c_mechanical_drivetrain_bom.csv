@@ -1,25 +1,25 @@
 LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLink_Color,Quantity
-2780.dat,2780,2780,Technic Pin with Friction,Black,0,11,70
+2780.dat,2780,2780,Technic Pin with Friction,Black,0,11,72
 3004.dat,3004,3004,Brick 1 x 2,Dark Bluish Gray,72,85,22
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Dark Bluish Gray,72,85,18
 3023.dat,3023,3023,Plate 1 x 2,Dark Bluish Gray,72,85,12
 3035.dat,3035,3035,Plate 4 x 8,Dark Bluish Gray,72,85,12
 32270.dat,32270,32270,Technic Gear 12 Tooth Double Bevel,Yellow,14,3,12
-43093.dat,43093,43093,Technic Axle Pin with Friction,Black,0,11,9
 3010.dat,3010,3010,Brick 1 x 4,Dark Bluish Gray,72,85,8
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Light Bluish Gray,71,86,8
 3738.dat,3738,3738,Technic Plate 2 x 8 with 7 Holes,Light Bluish Gray,71,86,8
+43093.dat,43093,43093,Technic Axle Pin with Friction,Black,0,11,7
 3005.dat,3005,3005,Brick 1 x 1,Dark Bluish Gray,72,85,6
 3705.dat,3705,3705,Technic Axle 4,Black,0,11,6
-3706.dat,3706,3706,Technic Axle 6,Black,0,11,6
 3708.dat,3708,3708,Technic Axle 12,Black,0,11,6
 40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Light Bluish Gray,71,86,6
 6538b.dat,6538b,6538b,Technic Axle Connector 2L Ribbed,Black,0,11,6
 3701.dat,3701,3701,Technic Brick 1 x 4,Blue,1,7,5
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Orange,25,4,4
 3700.dat,3700,3700,Technic Brick 1 x 2,Blue,1,7,4
 3700.dat,3700,3700,Technic Brick 1 x 2,Light Bluish Gray,71,86,4
+3706.dat,3706,3706,Technic Axle 6,Black,0,11,4
 3710.dat,3710,3710,Plate 1 x 4,Dark Bluish Gray,72,85,4
-3713.dat,3713,3713,Technic Bush,Red,4,5,4
 3713.dat,3713,3713,Technic Bush,Light Bluish Gray,71,86,4
 40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Dark Bluish Gray,72,85,4
 6558.dat,6558,6558,Technic Pin Long 3L with Friction,Black,0,11,4
@@ -32,18 +32,18 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 18938.dat,18938,18938,"Technic Turntable Large Type 3 Top, 60 Tooth",Black,0,11,2
 18939.dat,18939,18939,Technic Turntable Large Type 3 Base,Light Bluish Gray,71,86,2
 32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Light Bluish Gray,71,86,2
-32187.dat,32187,32187,"Technic Driving Ring Extension, 4 Ridges",Light Bluish Gray,71,86,2
-32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Orange,25,4,2
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Blue,1,7,2
 3647.dat,3647,3647,Technic Gear 8 Tooth,Yellow,14,3,2
 3648b.dat,3648b,3648,Technic Gear 24 Tooth,Red,4,5,2
 3648b.dat,3648b,3648,Technic Gear 24 Tooth,Yellow,14,3,2
 3648b.dat,3648b,3648,Technic Gear 24 Tooth,Light Bluish Gray,71,86,2
 3701.dat,3701,3701,Technic Brick 1 x 4,Light Bluish Gray,71,86,2
+3713.dat,3713,3713,Technic Bush,Red,4,5,2
 4716.dat,4716,4716,Technic Worm Gear 2L,Black,0,11,2
 64179.dat,64179,64179,Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick,Black,0,11,2
-6539.dat,6539,6539,"Technic Driving Ring 2L, 4 Ridges",Red,4,5,2
 6542b.dat,6542b,6542b,Technic Gear 16 Tooth with Clutch Smooth,Dark Bluish Gray,72,85,2
-6641.dat,6641,6641,Technic Changeover Catch,Orange,25,4,2
+6558.dat,6558,6558,Technic Pin Long 3L with Friction,Blue,1,7,2
+94925.dat,94925,94925,Technic Gear 16 Tooth Reinforced,Black,0,11,2
 3022.dat,3022,3022,Plate 2 x 2,Dark Bluish Gray,72,85,1
 3648b.dat,3648b,3648,Technic Gear 24 Tooth,Blue,1,7,1
 3648b.dat,3648b,3648,Technic Gear 24 Tooth,Orange,25,4,1
