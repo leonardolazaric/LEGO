@@ -51,21 +51,23 @@ from common import (
     RED,
     YELLOW,
     finalize_study,
+    rot_y_mat,
 )
 from ldraw_engine import LDrawModel, PlacedPart
 
 SUBMODELS = [
-    ("sub_n3_motore_xl_e_prgb.ldr",          "Motore Control+ XL 22172 (AE1107C) + Riduttore PRGB 2 Stadi 8.33:1 (12T-20T / 8T-40T) + Presa ICDS"),
+    ("sub_n3_motore_xl_e_prgb.ldr",          "Motore Control+ XL 22172 + Ruota Libera OEI Automatica + Riduttore PRGB 5:1 (8T-40T) + Presa ICDS"),
     ("sub_n3_gabbia_prgb_e_mast.ldr",        "Gabbia PRGB superiore a doppia flangia + Albero Mast continuo su 5 cuscinetti"),
     ("sub_n3_motori_22169_e_attuatori.ldr",  "3x Motori Control+ Large 22169 coassiali -> 3x 92693c01 + 3 bielle 2739a"),
     ("sub_n3_cardano_e_anti_rotazione.ldr",  "Cardano reale a 2 assi (slitta 32034 Red + anello 64179 Green) e Forbice Anti-Rotazione R-R-S"),
     ("sub_n3_piatto_fisso_60t.ldr",          "Ralla fissa 60T (18939) in collare 64179 + culla Pitch Blue + 3 attacchi sferici P-S-S"),
     ("sub_n3_piatto_rotante_e_forbice.ldr",  "Ralla rotante 60T (18938) in collare Yellow + 3 torrette 120 deg + Forbice Rotante R-R-S Orange"),
     ("sub_n3_yoke_e_pale_v22.ldr",           "Testa Rotore V-22: Giunto CV 52730/52731 + Yoke 120 deg + 3x Pale 65422 + 3x Pitch Links 32293"),
-    ("sub_n3_spinner_rotore.ldr",            "Spinner Ogivale V-22 (4032a + 44375b Dish 6x6 + 3943b Cone 4x4x2 + 3942c Cone 2x2x2)"),
+    ("sub_n3_spinner_rotore.ldr",            "Spinner Ovoidale Smussato V-22 (4032a + 3961 Dish 8x8 + 44375b Dish 6x6 + 6222 + 86500 Dome 4x4)"),
     ("sub_n3_carenatura_sx.ldr",             "Carenatura Aerodinamica Lato SX (62531 + 24119 + 64782 + finestra asse ICDS)"),
     ("sub_n3_carenatura_dx.ldr",             "Carenatura Aerodinamica Lato DX (62531 + 24119 + 64782 bicolore LBG/DBG)"),
     ("sub_n3_cofano_fronte_retro.ldr",       "Cofano Fronte-Retro: Presa d'Aria AE1107C, Ugello Scarico e Dorsale Nacella"),
+    ("sub_n3_copertura_comandi.ldr",         "Copertura Aerodinamica Comandi Rotore (Collare Swashplate 60T + Blister Forbice + Rastrematura)"),
 ]
 
 
@@ -83,6 +85,7 @@ def classify_part(pp: PlacedPart) -> str:
         "Fairing Left":          "sub_n3_carenatura_sx.ldr",
         "Fairing Right":         "sub_n3_carenatura_dx.ldr",
         "Fairing Front/Rear":    "sub_n3_cofano_fronte_retro.ldr",
+        "Controls Shroud":       "sub_n3_copertura_comandi.ldr",
     }
     return mapping.get(sec, "sub_n3_gabbia_prgb_e_mast.ldr")
 
@@ -317,43 +320,59 @@ def build_n3_complete_nacelle() -> Tuple[LDrawModel, List[float]]:
         for y_b in (20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 200.0, 220.0):
             m.place_ldu("3713", LBG, s * 60.0, y_b, -60.0, R_GEAR_Y, custom_shape="eng_inner_bush")
 
-    # 0B. Official LEGO Control+ XL Motor (22172, DBG = 72) at (0, Y_XL_ORIG=180, Z=+100): body Y=[30..190], X=[-50..+50], Z=[+51..+149]!
-    m.place_ldu("22172", DBG, 0.0, Y_XL_ORIG, 100.0, R_MOT_UP_X3, custom_shape="xl_motor_22172")
+    # 0B. Official LEGO Control+ XL Motor (22172, DBG = 72) at (0, Y_XL_ORIG=180, Z=+120): body Y=[30..190], X=[-50..+50], Z=[+71..+169]!
+    # Offset Delta-Z = 60.0 LDU from Layshaft (Z=+60) to form the exact 40-40-60 LDU Automatic One-Way OEI Freewheel Triangle!
+    m.place_ldu("22172", DBG, 0.0, Y_XL_ORIG, 120.0, R_MOT_UP_X3, custom_shape="xl_motor_22172")
     for sx in (-20.0, 20.0):
-        m.place_ldu("2780", BLACK, sx,  30.0, 100.0, R_PIN_Y, custom_shape="xl_tail_pin")
-        m.place_ldu("2780", BLACK, sx, 190.0, 100.0, R_PIN_Y, custom_shape="xl_head_pin")
+        m.place_ldu("2780", BLACK, sx,  30.0, 120.0, R_PIN_Y, custom_shape="xl_tail_pin")
+        m.place_ldu("2780", BLACK, sx, 190.0, 120.0, R_PIN_Y, custom_shape="xl_head_pin")
     for s in (-1, 1):
-        m.place_ldu("32524", LBG,   s * 60.0,  120.0, 100.0, R_BEAM_Y_HX, custom_shape="xl_clamp_col")  # Y=[51..189]: holes 60..180!
-        m.place_ldu("32523", DBG,   s * 80.0,   60.0, 100.0, R_BEAM_Z_HX, custom_shape="xl_side_bridge")
-        m.place_ldu("32523", DBG,   s * 80.0,  160.0, 100.0, R_BEAM_Z_HX, custom_shape="xl_side_bridge")
+        m.place_ldu("32524", LBG,   s * 60.0,  120.0, 120.0, R_BEAM_Y_HX, custom_shape="xl_clamp_col")   # Y=[51..189]: holes 60..180!
+        m.place_ldu("32523", DBG,   s * 80.0,   60.0, 120.0, R_BEAM_Z_HX, custom_shape="xl_side_bridge")
+        m.place_ldu("32523", DBG,   s * 80.0,  160.0, 120.0, R_BEAM_Z_HX, custom_shape="xl_side_bridge")
         # Single 3L 6558 pin at X=±60 (X=[±30..±90]) locks 22172 + xl_clamp_col + xl_side_bridge in ONE real LEGO Technic pin!
-        m.place_ldu("6558",  BLUE,  s * 60.0,   60.0, 100.0, R_PIN_X,     custom_shape="xl_side_pin")
-        m.place_ldu("6558",  BLUE,  s * 60.0,  160.0, 100.0, R_PIN_X,     custom_shape="xl_side_pin")
-        m.place_ldu("32524", DBG,   s * 100.0, 120.0, 120.0, R_BEAM_Y_HX, custom_shape="xl_rear_post")  # Y=[51..189]: clears Y=40 rear_tie!
-        m.place_ldu("2780",  BLACK, s * 90.0,   60.0, 120.0, R_PIN_X,     custom_shape="xl_pin")
-        m.place_ldu("2780",  BLACK, s * 90.0,  160.0, 120.0, R_PIN_X,     custom_shape="xl_pin")
+        m.place_ldu("6558",  BLUE,  s * 60.0,   60.0, 120.0, R_PIN_X,     custom_shape="xl_side_pin")
+        m.place_ldu("6558",  BLUE,  s * 60.0,  160.0, 120.0, R_PIN_X,     custom_shape="xl_side_pin")
+        m.place_ldu("32524", DBG,   s * 100.0, 120.0, 100.0, R_BEAM_Y_HX, custom_shape="xl_rear_post")   # Y=[51..189] at Z=100!
+        m.place_ldu("2780",  BLACK, s * 90.0,   60.0, 100.0, R_PIN_X,     custom_shape="xl_pin")
+        m.place_ldu("2780",  BLACK, s * 90.0,  160.0, 100.0, R_PIN_X,     custom_shape="xl_pin")
 
-    # 0C. 2-Stage V-22 PRGB Gearbox Chamber (Lower Deck Y=200, Stage 1 Y=220, Stage 2 Y=240, Upper Deck Y=260!):
-    for z_g, tag_g in ((-120.0, "front"), (0.0, "mast"), (60.0, "lay"), (100.0, "xl"), (120.0, "rear")):
+    # 0C. 2-Stage V-22 PRGB + Automatic One-Way Overrunning Clutch (Ruota Libera OEI) Chamber (Y=200..260):
+    for z_g, tag_g in ((-120.0, "front"), (0.0, "mast"), (60.0, "lay"), (120.0, "rear")):
         m.place_ldu("32278", DBG, 0.0, Y_PRGB_LO, z_g, R_BEAM_X_HY, custom_shape=f"prgb_lo_bar_{tag_g}")
     for s in (-1, 1):
         m.place_ldu("32278", LBG, s * 140.0, 180.0, 0.0, R_BEAM_Z_HY, custom_shape="prgb_lo_rail_z")
-        for z_p in (0.0, 60.0, 100.0):
+        for z_p in (0.0, 60.0):
             m.place_ldu("2780", BLACK, s * 140.0, 190.0, z_p, R_PIN_Y, custom_shape="prgb_gb_pin")
 
-    # Stage 1 (Y=220, ΔZ=40 LDU): XL 12T (Z=+100) -> Layshaft 20T (Z=+60) [1.667:1]
-    m.place_ldu("3705",  BLACK,  0.0, 220.0,     100.0, R_PIN_Y,  custom_shape="xl_out_axle")
-    m.place_ldu("32270", YELLOW, 0.0, Y_PRGB_S1, 100.0, R_GEAR_Y, custom_shape="xl_out_12t")
-    m.place_ldu("3713",  LBG,    0.0, Y_PRGB_S2, 100.0, R_GEAR_Y, custom_shape="xl_out_bush")
+    # Stage 1 — Automatic One-Way OEI Freewheel Clutch (Y=220, exact 40-40-60 LDU triangle, theta=41.41 deg!):
+    # XL Motor 16T (94925 Black @ Z=+120) -> DBG 16T Idler (6542b on friction pin @ X=+26.46, Z=+90) -> Layshaft 16T (94925 LBG @ Z=+60)!
+    # Forward drive self-wedges idler into exact 40.0 LDU mesh; if XL Motor stops (OEI), Layshaft driven by ICDS kicks Orange arm outward!
+    owc_theta_deg = math.degrees(math.asin(math.sqrt(700.0) / 40.0))  # 41.4096 deg
+    owc_theta_rad = math.radians(owc_theta_deg)
+    x_idl = 40.0 * math.sin(owc_theta_rad)      # +26.4575 LDU
+    z_idl = 120.0 - 40.0 * math.cos(owc_theta_rad)  # Exact +90.0 LDU!
+    x_arm = 0.5 * x_idl
+    z_arm = 0.5 * (120.0 + z_idl)               # Exact +105.0 LDU!
+    R_OWC_ARM = rot_y_mat(-owc_theta_deg)
 
-    m.place_ldu("3705",  BLACK,  0.0, 230.0,      60.0, R_PIN_Y,  custom_shape="prgb_lay_axle")
-    m.place_ldu("32269", LBG,    0.0, Y_PRGB_S1,  60.0, R_GEAR_Y, custom_shape="prgb_lay_20t")
+    m.place_ldu("3705",  BLACK, 0.0, 210.0,     120.0, R_PIN_Y,  custom_shape="xl_out_axle")     # Y=[170..250] clears prgb_gb_pin @ Y=270!
+    m.place_ldu("94925", BLACK, 0.0, Y_PRGB_S1, 120.0, R_GEAR_Y, custom_shape="xl_out_16t")      # Engine 16T Drive Gear
+    m.place_ldu("32523", ORANGE, x_arm, Y_PRGB_S2, z_arm, R_OWC_ARM, custom_shape="xl_owc_arm")  # Swinging OEI Carrier @ Y=240!
+    m.place_ldu("6558",  BLUE,   x_idl, Y_PRGB_S1, z_idl, R_PIN_Y,   custom_shape="xl_owc_idler_pin")  # Y=[190..250] locks arm + 6542b + retainer!
+    m.place_ldu("6542b", DBG,    x_idl, Y_PRGB_S1, z_idl, R_GEAR_Y,  custom_shape="xl_owc_idler_16t")  # Freewheeling 16T Idler!
+    m.place_ldu("3713",  LBG,    x_idl, Y_PRGB_LO, z_idl, R_GEAR_Y,  custom_shape="xl_owc_idler_bush") # Lower pin retainer @ Y=200 (clears Z=60 & 120!)
+    # Mechanical Blue Outward Travel Stop anchored in prgb_lo_bar_rear (X=+40, Z=+120) catching Orange arm cleanly at OEI kick-out!
+    m.place_ldu("4519",  BLACK, 40.0, 225.0,     120.0, R_PIN_Y,  custom_shape="xl_owc_stop_axle")
+    m.place_ldu("3713",  BLUE,  40.0, Y_PRGB_S2, 120.0, R_GEAR_Y, custom_shape="xl_owc_stop_post")
 
-    # Stage 2 (Y=240, ΔZ=60 LDU): Layshaft 8T Reinforced (Z=+60) -> Rotor Mast 40T Bull Gear (Z=0) [5.000:1] -> Total 8.333:1!
-    m.place_ldu("10928", DBG,    0.0, Y_PRGB_S2,  60.0, R_GEAR_Y, custom_shape="prgb_lay_8t")
-    m.place_ldu("3649",  LBG,    0.0, Y_PRGB_S2,   0.0, R_GEAR_Y, custom_shape="mast_bull_40t")
+    # Layshaft (Z=+60): 16T OEI Driven Gear (Y=220) + 8T Reinforced Pinion (Y=240) -> 40T Bull Gear (Z=0) [5.000:1]!
+    m.place_ldu("3705",  BLACK, 0.0, 230.0,      60.0, R_PIN_Y,  custom_shape="prgb_lay_axle")
+    m.place_ldu("94925", LBG,   0.0, Y_PRGB_S1,  60.0, R_GEAR_Y, custom_shape="prgb_lay_16t")
+    m.place_ldu("10928", DBG,   0.0, Y_PRGB_S2,  60.0, R_GEAR_Y, custom_shape="prgb_lay_8t")
+    m.place_ldu("3649",  LBG,   0.0, Y_PRGB_S2,   0.0, R_GEAR_Y, custom_shape="mast_bull_40t")
 
-    # Upper PRGB Bearing Carrier along Z (7L @ X=0, Y=260, Z=[0..120]) holding Mast(0), Layshaft(+60), XL(+100)!
+    # Upper PRGB Bearing Carrier along Z (7L @ X=0, Y=260, Z=[0..120]) holding Mast(0), Layshaft(+60), XL(+120)!
     m.place_ldu("32524", LBG,   0.0, Y_SKID,  60.0, R_BEAM_Z_HY, custom_shape="prgb_hi_carrier_z")
     m.place_ldu("32524", DBG,   0.0, Y_DRIVE,  0.0, R_BEAM_X_HY, custom_shape="prgb_hi_tie_0")
     for sx in (-60.0, 60.0):
@@ -801,12 +820,14 @@ def build_n3_complete_nacelle() -> Tuple[LDrawModel, List[float]]:
 
     # 6538b joiner couples top of 52730 integrated axle (Y=1029.5) to vertical 3705 4L spinner shaft (Y=[1045..1125]):
     # (6538b centered at Y=1030 -> Y=[1010..1050], clears yoke_arm @ Y=1000 & blade ret_bush @ r=25!)
+    # Authentic V-22 Osprey Blunt Ovoid Dome Spinner (smooth continuous silhouette, NO pointed tip, NO double saucer step!):
+    # 4032a (2x2 axle collar) + 44375b (Dish 6x6 DBG, r=60) + 6222 (Round 4x4 DBG, r=40) + 86500 (Smooth Dome 4x4 Black, r=40)!
     m.place_ldu("6538b",  DBG,   0.0, 1030.0, 0.0, R_GEAR_Y, custom_shape="yoke_spinner_join")
-    m.place_ldu("3705",   BLACK, 0.0, 1090.0, 0.0, R_PIN_Y,  custom_shape="yoke_spinner_axle")   # Y=[1050..1130]
-    m.place_ldu("4032a",  DBG,   0.0, 1058.0, 0.0, R_ID,     custom_shape="yoke_spinner_plate")  # Y=[1050..1058] flush above joiner!
-    m.place_ldu("44375b", DBG,   0.0, 1074.0, 0.0, R_ID,     custom_shape="yoke_spinner_dish6")  # Y=[1058..1074], r=60 (< r=70 pitch horns!)
-    m.place_ldu("3943b",  DBG,   0.0, 1122.0, 0.0, R_ID,     custom_shape="yoke_spinner_cone4")  # Y=[1074..1122], keyed on 3705 axle!
-    m.place_ldu("3942c",  BLACK, 0.0, 1170.0, 0.0, R_ID,     custom_shape="yoke_spinner_cone2")  # Y=[1122..1170], black bullet tip!
+    m.place_ldu("3705",   BLACK, 0.0, 1085.0, 0.0, R_PIN_Y,  custom_shape="yoke_spinner_axle")   # Y=[1045..1125]
+    m.place_ldu("4032a",  DBG,   0.0, 1058.0, 0.0, R_ID,     custom_shape="yoke_spinner_plate")  # Y=[1050..1058]
+    m.place_ldu("44375b", DBG,   0.0, 1074.0, 0.0, R_ID,     custom_shape="yoke_spinner_dish6")  # Y=[1058..1074], r=60 skirt!
+    m.place_ldu("6222",   DBG,   0.0, 1098.0, 0.0, R_ID,     custom_shape="yoke_spinner_cyl4")   # Y=[1074..1098], cylindrical body r=40!
+    m.place_ldu("86500",  BLACK, 0.0, 1098.0, 0.0, R_ID,     custom_shape="yoke_spinner_dome4")  # Y=[1098..1138], blunt smooth hemisphere cap!
 
     # ========================================================================
     # 8. Aerodynamic Nacelle Fairing — Left Shell (-X, removable cutaway!) & Right Shell (+X, removable cutaway!)
@@ -938,12 +959,71 @@ def build_n3_complete_nacelle() -> Tuple[LDrawModel, List[float]]:
             m.place_ldu("32523", DBG if y_rt < 250 else LBG, s * 100.0, y_rt, 140.0, R_BEAM_Z_HY, custom_shape="rear_tie")
             m.place_ldu("2780",  BLACK, s * 100.0, y_rt + dy_rt, 120.0, R_PIN_Y, custom_shape="rear_pin")
 
+    # ========================================================================
+    # 10. Aerodynamic Rotor Controls Shroud (Swashplate 60T + Pitch-Link Collar + Tapered Neck, removable cutaway!)
+    # ========================================================================
+    m.next_step("Copertura Aerodinamica Comandi Rotore (Collare Swashplate 60T + Blister Forbice + Rastrematura)", "Controls Shroud")
+
+    # Vertical corner shroud columns (4x 62531 LBG @ Y=720 -> Y=[610..830], flush on top of 24119 corners @ Y=610!)
+    # Plus smooth side flanks (4x 64782 LBG @ X=±180, Z=±80), front shield (3x 64782 LBG/DBG/LBG @ Z=-180),
+    # rear split panels (2x 64782 LBG @ Z=+180, X=±100) + rear anti-rotation blister (64782 DBG @ Z=+220) clearing Green scissor!
+    for side_sign, r_fc, r_rc, r_fp in (
+        (-1, R_CPANEL_FL, R_CPANEL_RL, R_FPANEL_LX),
+        ( 1, R_CPANEL_FR, R_CPANEL_RR, R_FPANEL_RX),
+    ):
+        xs = side_sign * 180.0
+        m.place_ldu("62531", LBG, xs, 720.0, -140.0, r_fc, custom_shape="shroud_cpanel_f")
+        m.place_ldu("62531", LBG, xs, 720.0,  140.0, r_rc, custom_shape="shroud_cpanel_r")
+        for z_sgn in (-1, 1):
+            m.place_ldu("64782", LBG, xs, 720.0, z_sgn * 80.0, r_fp, custom_shape="shroud_fpanel_side")
+            m.place_ldu("32525", LBG, xs, 720.0, z_sgn * 20.0, R_BEAM_Y_HX, custom_shape="shroud_band_side")
+            for y_sp in (660.0, 780.0):
+                m.place_ldu("2780", BLACK, xs, y_sp, z_sgn * 130.0, R_PIN_Z, custom_shape="shroud_pin")
+                m.place_ldu("2780", BLACK, xs, y_sp, z_sgn *  30.0, R_PIN_Z, custom_shape="shroud_pin")
+        m.place_ldu("32525", ORANGE, xs, 720.0, 0.0, R_BEAM_Y_HZ, custom_shape="shroud_orange_stripe")
+        # Vertical splice pins locking shroud_fpanel_side (Y=610..830) directly onto fairing upper shoulder (Y=470..610)!
+        for z_sp in (-100.0, 100.0):
+            m.place_ldu("2780", BLACK, xs, 610.0, z_sp, R_PIN_Y, custom_shape="shroud_splice_pin")
+
+    # Front Controls Cowling (Z = -180, Y = 720 -> Y=[610..830])
+    m.place_ldu("64782", DBG, 0.0, 720.0, -180.0, R_FPANEL_FZ, custom_shape="shroud_front_ctr")
+    for s in (-1, 1):
+        m.place_ldu("64782", LBG, s * 100.0, 720.0, -180.0, R_FPANEL_FZ, custom_shape="shroud_front_side")
+        for y_lp in (660.0, 780.0):
+            m.place_ldu("2780", BLACK, s * 150.0, y_lp, -180.0, R_PIN_X, custom_shape="shroud_pin")
+            m.place_ldu("2780", BLACK, s *  50.0, y_lp, -180.0, R_PIN_X, custom_shape="shroud_pin")
+        # Rear Split Cowling (Z = +180, X = ±100) + Rear Anti-Rotation Scissor Blister (Z = +260, X = 0) with flush 71709 side cheeks!
+        m.place_ldu("64782", LBG, s * 100.0, 720.0, 180.0, R_FPANEL_RZ, custom_shape="shroud_rear_side")
+        m.place_ldu("71709", DBG, s *  60.0, 720.0, 220.0, R_FPANEL_RX if s > 0 else R_FPANEL_LX, custom_shape="shroud_blister_cheek")
+        for y_lp in (660.0, 780.0):
+            m.place_ldu("2780", BLACK, s * 150.0, y_lp, 180.0, R_PIN_X, custom_shape="shroud_pin")
+            m.place_ldu("2780", BLACK, s *  60.0, y_lp, 190.0, R_PIN_Z, custom_shape="shroud_pin")
+    m.place_ldu("64782", DBG, 0.0, 720.0, 260.0, R_FPANEL_RZ, custom_shape="shroud_rear_blister")
+    for s in (-1, 1):
+        for y_lp in (660.0, 780.0):
+            m.place_ldu("2780", BLACK, s * 50.0, y_lp, 250.0, R_PIN_X, custom_shape="shroud_pin")
+
+    # Upper Tapered Rotor-Neck Collar (4x 62531 DBG horizontal curved cowls at Y=840 -> convex outer arc tapers smoothly inward to ±150 & up to Y=889!):
+    R_NECK_PX = orient_axes(( 1.0, 0.0, 0.0), (0.0, 1.0, 0.0), ( 0.0, 0.0,  1.0))  # Right rim (+X) curving inward & UP (+Y_up)!
+    R_NECK_MX = orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), ( 0.0, 0.0, -1.0))  # Left rim (-X) curving inward & UP (+Y_up)!
+    R_NECK_MZ = orient_axes(( 0.0, 0.0,-1.0), (0.0, 1.0, 0.0), ( 1.0, 0.0,  0.0))  # Front rim (-Z) curving inward & UP (+Y_up)!
+    R_NECK_PZ = orient_axes(( 0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0,  0.0))  # Rear rim (+Z) curving inward & UP (+Y_up)!
+    m.place_ldu("62531", DBG,  180.0, 840.0,    0.0, R_NECK_PX, custom_shape="shroud_neck_cpanel_R")
+    m.place_ldu("62531", DBG, -180.0, 840.0,    0.0, R_NECK_MX, custom_shape="shroud_neck_cpanel_L")
+    m.place_ldu("62531", DBG,    0.0, 840.0, -180.0, R_NECK_MZ, custom_shape="shroud_neck_cpanel_F")
+    m.place_ldu("62531", DBG,    0.0, 840.0,  180.0, R_NECK_PZ, custom_shape="shroud_neck_cpanel_B")
+    for s in (-1, 1):
+        for z_np in (-80.0, 80.0):
+            m.place_ldu("2780", BLACK, s * 180.0, 830.0, z_np, R_PIN_Y, custom_shape="shroud_neck_pin")
+        for x_np in (-80.0, 80.0):
+            m.place_ldu("2780", BLACK, x_np, 830.0, s * 180.0, R_PIN_Y, custom_shape="shroud_neck_pin")
+
     return m, blade_theta0_deg
 
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    parser = argparse.ArgumentParser(description="Build V-22 Osprey Complete Motorized Nacelle N3 (XL 22172 + PRGB 8.33:1 + 3x 22169 + 60T Swashplate + CV Yoke + Blades + Spinner + Curved Fairing).")
+    parser = argparse.ArgumentParser(description="Build V-22 Osprey Complete Motorized Nacelle N3 (XL 22172 + OEI Freewheel + PRGB 5:1 + 3x 22169 + 60T Swashplate + CV Yoke + Blades + Blunt Dome Spinner + Controls Shroud).")
     parser.add_argument("--out-dir", default=os.path.join(root, "v22_osprey", "n3_complete_nacelle"))
     args = parser.parse_args()
 
@@ -956,14 +1036,15 @@ def main():
 
     E = 240.0
     DY = 160.0 + E
+    owc_theta_rad = math.asin(math.sqrt(700.0) / 40.0)
     meta = {
         "id": "n3",
-        "title": "Nacella N3 Completa: XL 22172 + PRGB 8.33:1 + 3× 22169 + Swashplate 60T + Yoke CV + Pale 65422 + Spinner + Carenatura",
-        "subtitle": "Nacella V-22 Osprey Integrale: Motore XL 22172 -> PRGB 2 Stadi (12T-20T / 8T-40T) + Presa ICDS -> 3× 22169/92693 -> Testa Rotore CV 120° + Spinner + Carenatura Curva Rimovibile",
-        "scale": "Nacella Completa ~1:10 (15.1 × 15.1 × 46.8 cm)",
+        "title": "Nacella N3 Completa: XL 22172 + Ruota Libera OEI + PRGB 5:1 + 3× 22169 + Swashplate 60T + CV Yoke + Spinner V-22 + Carenatura",
+        "subtitle": "Nacella V-22 Integrale: XL 22172 → Ruota Libera Automatica OEI (40-40-60) → PRGB 8T/40T + ICDS → 3× 22169/92693 → Testa CV + Spinner Ovoidale + Copertura Comandi",
+        "scale": "Nacella Completa ~1:10 (15.1 × 15.1 × 46.5 cm)",
         "exclusions": [
-            "Motore XL 22172 -> PRGB 2 Stadi 8.33:1 (12T-20T + 8T-40T Bull Gear) + Presa ICDS 20T-12T",
-            "Carenatura a pannelli curvi 62531/24119/64782/71709 (3 gusci cutaway SX/DX/Fronte-Retro) + Spinner ogivale 44375b/3943b/3942c",
+            "Motore XL 22172 → Ruota Libera Automatica OEI (16T/6542b/16T) → PRGB 5:1 (8T-40T Bull Gear) + Presa ICDS 20T-12T",
+            "Carenatura a pannelli curvi + Copertura Comandi Rotore (4 gusci cutaway) + Spinner ovoidale smussato V-22 (3961/44375b/6222/86500)",
         ],
         "gimbalY": 280.0 + DY,
         "swBallY": 340.0 + DY,
@@ -994,9 +1075,12 @@ def main():
         "phiBaseDeg": round(180.0 - math.degrees(math.atan2(60.0, 100.0)), 6),
         "swPlBalls": [[0.0, 600.0 + E, -120.0], [100.0, 600.0 + E, 60.0], [-100.0, 600.0 + E, 60.0]],
         "bladeTheta0Deg": blade_theta0_deg,
-        "prgbRatio": 25.0 / 3.0,
+        "prgbRatio": 5.0,
         "prgbLayZ": 60.0,
-        "prgbXlZ": 100.0,
+        "prgbXlZ": 120.0,
+        "owcIdlerX": round(40.0 * math.sin(owc_theta_rad), 3),
+        "owcIdlerZ": 90.0,
+        "owcOutDeg": 16.6,
         "icdsY": 140.0,
     }
     finalize_study(
@@ -1006,7 +1090,7 @@ def main():
         prefix="v22_n3_complete_nacelle",
         submodel_defs=SUBMODELS,
         classify_fn=classify_part,
-        open_exclude_groups={"sub_n3_carenatura_sx", "sub_n3_carenatura_dx", "sub_n3_cofano_fronte_retro"},
+        open_exclude_groups={"sub_n3_carenatura_sx", "sub_n3_carenatura_dx", "sub_n3_cofano_fronte_retro", "sub_n3_copertura_comandi"},
         meta=meta,
     )
     if floating:

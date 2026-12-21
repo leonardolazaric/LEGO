@@ -432,6 +432,27 @@ PARTS: Dict[str, PartSpec] = {
                       (-4.0, 4.0, 0.0, 80.0, -4.0, 4.0), (1, 10, 1), shape="bar", solid_voxels=False),
     "87087": PartSpec("87087.dat", "87087", "87087", "Brick 1 x 1 with Stud on 1 Side",
                       (-10.0, 10.0, 0.0, 24.0, -10.0, 10.0), (1, 3, 1), shape="box"),
+    # --- V-22 Authentic Blunt Dome Spinner & Aerodynamic Curved Fairing Panels (100% Rebrickable verified!) ---
+    "3961":  PartSpec("3961.dat",  "3961",  "3961",  "Dish 8 x 8 Inverted with Solid Studs",
+                      (-80.0, 80.0, 0.0, 24.0, -80.0, 80.0), (8, 3, 8), shape="dish_8x8", solid_voxels=False),
+    "6222":  PartSpec("6222.dat",  "6222",  "6222",  "Brick Round 4 x 4 with Holes",
+                      (-40.0, 40.0, 0.0, 24.0, -40.0, 40.0), (4, 3, 4), shape="cyl_4x4", solid_voxels=False),
+    "86500": PartSpec("86500.dat", "86500", "86500", "Dome 4 x 4 Smooth Hemisphere",
+                      (-40.0, 40.0, -40.0, 0.0, -40.0, 40.0), (4, 5, 4), shape="dome_4x4", solid_voxels=False),
+    "11213": PartSpec("11213.dat", "11213", "11213", "Plate Round 6 x 6 with Hole",
+                      (-60.0, 60.0, 0.0, 8.0, -60.0, 60.0), (6, 1, 6), shape="plate_6x6", solid_voxels=False),
+    "64681": PartSpec("64681.dat", "64681", "64681", "Technic Panel Fairing #5 Long Smooth (Left)",
+                      (-30.0, 9.0, -49.0, 10.0, -10.0, 206.0), (2, 7, 11), shape="panel_fairing", solid_voxels=False),
+    "64393": PartSpec("64393.dat", "64393", "64393", "Technic Panel Fairing #6 Long Smooth (Right)",
+                      (-9.0, 30.0, -49.0, 10.0, -10.0, 206.0), (2, 7, 11), shape="panel_fairing", solid_voxels=False),
+    "64683": PartSpec("64683.dat", "64683", "64683", "Technic Panel Fairing #3 Medium Smooth (Left)",
+                      (-30.0, 9.0, -49.0, 10.0, -10.0, 126.0), (2, 7, 7), shape="panel_fairing", solid_voxels=False),
+    "64391": PartSpec("64391.dat", "64391", "64391", "Technic Panel Fairing #4 Medium Smooth (Right)",
+                      (-9.0, 30.0, -49.0, 10.0, -10.0, 126.0), (2, 7, 7), shape="panel_fairing", solid_voxels=False),
+    "64682": PartSpec("64682.dat", "64682", "64682", "Technic Panel Fairing #18 Wide Long Smooth",
+                      (-9.0, 30.0, -89.0, 10.0, -10.0, 206.0), (2, 12, 11), shape="panel_fairing", solid_voxels=False),
+    "64392": PartSpec("64392.dat", "64392", "64392", "Technic Panel Fairing #17 Wide Long Smooth",
+                      (-30.0, 9.0, -89.0, 10.0, -10.0, 206.0), (2, 12, 11), shape="panel_fairing", solid_voxels=False),
 }
 
 

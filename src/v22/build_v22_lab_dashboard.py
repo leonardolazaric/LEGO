@@ -79,7 +79,7 @@ def build_html(studies: dict) -> str:
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bell-Boeing V-22 Osprey — Laboratorio Meccanico LEGO Technic (8 Studi)</title>
+<title>Bell-Boeing V-22 Osprey — Laboratorio Meccanico LEGO Technic (12 Studi · Integrale W1 + N3 OEI)</title>
 <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
 <style>
   html, body {{ margin: 0; padding: 0; height: 100%; background: #0b111c; color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; overflow: hidden; }}
@@ -100,7 +100,7 @@ def build_html(studies: dict) -> str:
     <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center font-black text-white text-xs shadow">V22</div>
     <div>
       <h1 class="text-sm font-bold text-white tracking-tight">Bell-Boeing V-22 Osprey · Laboratorio Meccanico LEGO Technic</h1>
-      <p id="hdr-sub" class="text-[11px] text-slate-400">Trasmissione pura 60T + frizioni OEI (1C), comandi rotore (5B) e studi preliminari · Verificato 0/0/0 Rebrickable</p>
+      <p id="hdr-sub" class="text-[11px] text-slate-400">Integrale Ala + Doppia Nacella W1 (Tilt XL Fusoliera + OEI + Spinner V-22) · Nacella PRGB/OEI N3 · Verificato 0/0/0 Rebrickable</p>
     </div>
   </div>
   <nav id="study-tabs" class="flex flex-wrap gap-1.5"></nav>
@@ -172,7 +172,7 @@ def build_html(studies: dict) -> str:
         <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#ce2424] border border-slate-600"></span>Red: Motore / Flap / Bielle</div>
         <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#f5c820] border border-slate-600"></span>Yellow: Coppie Coniche / Rot.</div>
         <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#145cb9] border border-slate-600"></span>Blue: Attuatori / Fisso</div>
-        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#f57616] border border-slate-600"></span>Orange: Bus FBW / Collettivo</div>
+        <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#f57616] border border-slate-600"></span>Orange: OEI / Collettivo</div>
         <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#1a8a45] border border-slate-600"></span>Green/Lime: Avionica MFD / Servo</div>
         <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#daecfa]/50 border border-slate-500"></span>Trans-Clear: Canopy</div>
       </div>
@@ -188,7 +188,8 @@ const PALETTE = {palette_json};
 
 // Open/Cutaway excluded submodel stems per study (matches closed vs open PNGs)
 const OPEN_EXCLUDES = {{
-  n3:  new Set(["sub_n3_carenatura_sx", "sub_n3_carenatura_dx", "sub_n3_cofano_fronte_retro"]),
+  w1:  new Set(["sub_w1_copertura_ala", "sub_w1_carenatura_nacella_sx", "sub_w1_carenatura_nacella_dx"]),
+  n3:  new Set(["sub_n3_carenatura_sx", "sub_n3_carenatura_dx", "sub_n3_cofano_fronte_retro", "sub_n3_copertura_comandi"]),
   s1c: new Set([]),
   s5b: new Set(["sub_pale_classiche"]),
   s1b: new Set(["sub_carenatura_sx_classica", "sub_carenatura_dx_classica"]),
@@ -200,7 +201,8 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
-  n3:  "N3 · Nacella Completa (XL 22172 + PRGB 8.33:1 + Spinner + Carenatura)",
+  w1:  "W1 · V-22 Integrale (Ala + Tilt XL Fusoliera + 2× Nacelle OEI + Spinner)",
+  n3:  "N3 · Nacella Completa (XL 22172 + OEI + PRGB 5:1 + Spinner V-22 + Copertura)",
   n2m: "N2-M + N1 · 3× 22169 + Swashplate 60T + Yoke CV + Pale V-22",
   n2:  "N2 v2 · Manuale (Ralla 60T + Cardano 2 Assi + 3× 92693)",
   s1c: "1C · Trasmissione Pura 60T + Ruota Libera OEI",
@@ -214,7 +216,7 @@ const TAB_LABELS = {{
 }};
 
 // ==================== GLOBAL STATE ====================
-let activeId = "n3";
+let activeId = "w1";
 let gl = null, prog = null;
 let cam = {{ yaw: 0.72, pitch: 0.42, dist: 950, target: [0, 120, 0] }};
 let centerModel = [0, 120, 0];
@@ -226,7 +228,8 @@ let clipZLimit = 9999;
 
 // Kinematic states
 const kin = {{
-  n2Coll: 25, n2Pitch: 0, n2Roll: 0, n2Azim: 0, n2Spin: true, n2GimbalPitch: 0, n2GimbalRoll: 0,
+  w1Tilt: 0, w1Spin: true, w1EngL: true, w1EngR: true, w1Brake: false, w1Phase: 0, w1EngLPhase: 0, w1EngRPhase: 0, w1ArmL: 0, w1ArmR: 0,
+  n2Coll: 25, n2Pitch: 0, n2Roll: 0, n2Azim: 0, n2Spin: true, n2GimbalPitch: 0, n2GimbalRoll: 0, n3XlOn: true, n3XlPhase: 0, n3OwcArm: 0,
   s1cTilt: 0, s1cSpin: true, s1cEngL: true, s1cEngR: true, s1cBrake: false, s1cPhase: 0, s1cEngLPhase: 0, s1cEngRPhase: 0, s1cArmL: 0, s1cArmR: 0,
   s5bColl: 5, s5bCycPitch: 0, s5bCycRoll: 0, s5bAzim: 0, s5bSpin: true,
   s1bTilt: 0, s1bSpin: true,
@@ -577,8 +580,8 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if (sh.includes("turntable") || sh.includes("18938") || sh.includes("18939")) {{
-      const is60 = sh.includes("60t") || sh.includes("18938") || sh.includes("18939");
+    if (sh.includes("turntable") || sh.includes("18938") || sh.includes("18939") || sh.includes("tt60_") || sh.includes("_swash_")) {{
+      const is60 = sh.includes("60t") || sh.includes("tt60_") || sh.includes("18938") || sh.includes("18939");
       const rOut = 0.5 * (lx1 - lx0);
       const rMid = rOut * (is60 ? 0.90 : 0.84);
       const rHole = rOut * (is60 ? 0.44 : 0.38);
@@ -642,7 +645,7 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if (sh === "xl_motor_22172") {{
+    if (sh.endsWith("_22172")) {{
       // Authentic Control+ XL Motor 22172 (88014): 5x5x8 stepped housing + Red 40940 output hub + rear cable stub
       const emitSub = (ax0, ax1, ay0, ay1, az0, az1, col) => {{
         const cs = [];
@@ -695,15 +698,48 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if (sh === "yoke_spinner_dish6" || sh === "yoke_spinner_cone4" || sh === "yoke_spinner_cone2" || sh === "yoke_spinner_plate") {{
-      // Parabolic V-22 bullet spinner frustums (4032a + 44375b Dish 6x6 + 3943b Cone 4x4x2 + 3942c Cone 2x2x2)
+    if (sh.includes("spinner_dome4")) {{
+      // Authentic V-22 Osprey 86500 Smooth 4x4 Hemisphere Dome (rounded blunt tip, zero needle cone!)
+      const stacks = 6, slices = 16;
+      const r = 0.5 * (lx1 - lx0);
+      const yBot = ly1, h = ly1 - ly0;
+      const ctr = xf(0, yBot - h * 0.35, 0);
+      const ring = (s) => {{
+        const phi = (s / stacks) * (Math.PI * 0.5);
+        const rad = r * Math.cos(phi);
+        const ly  = yBot - h * Math.sin(phi);
+        const pts = [];
+        for (let k = 0; k < slices; k++) {{
+          const a = (k * 2 * Math.PI) / slices;
+          pts.push(xf(rad * Math.cos(a), ly, rad * Math.sin(a)));
+        }}
+        return pts;
+      }};
+      const rings = [];
+      for (let s = 0; s <= stacks; s++) rings.push(ring(s));
+      const cB = xf(0, yBot, 0);
+      const nB = vNorm([cB[0]-ctr[0], cB[1]-ctr[1], cB[2]-ctr[2]]);
+      for (let s = 0; s < stacks; s++) {{
+        for (let k = 0; k < slices; k++) {{
+          const k2 = (k + 1) % slices;
+          pushQuad(arr, rings[s][k], rings[s][k2], rings[s+1][k2], rings[s+1][k], ctr, rgb);
+        }}
+      }}
+      for (let k = 0; k < slices; k++) {{
+        const k2 = (k + 1) % slices;
+        pushTri(arr, cB, rings[0][k2], rings[0][k], nB, rgb);
+      }}
+      return;
+    }}
+
+    if (sh.includes("spinner_dish6") || sh.includes("spinner_cyl4") || sh.includes("spinner_cone4") || sh.includes("spinner_cone2") || sh.includes("spinner_plate")) {{
+      // V-22 Blunt Ovoid Spinner base stack (4032a Plate + 44375b Dish 6x6 + 6222 Round 4x4 Cylinder)
       const segs = 16;
       const rMax = 0.5 * (lx1 - lx0);
       let rTop = rMax, rBot = rMax;
-      if (sh === "yoke_spinner_dish6")      {{ rBot = rMax; rTop = rMax * 0.68; }}
-      else if (sh === "yoke_spinner_cone4") {{ rBot = rMax; rTop = rMax * 0.50; }}
-      else if (sh === "yoke_spinner_cone2") {{ rBot = rMax; rTop = rMax * 0.42; }}
-      // In LDraw Y-down: ly0 is top (higher world Y_up), ly1 is bottom (lower world Y_up)!
+      if (sh.includes("spinner_dish6"))      {{ rBot = rMax; rTop = rMax * 0.68; }}
+      else if (sh.includes("spinner_cone4")) {{ rBot = rMax; rTop = rMax * 0.50; }}
+      else if (sh.includes("spinner_cone2")) {{ rBot = rMax; rTop = rMax * 0.42; }}
       const ctr = xf(0, 0.5*(ly0+ly1), 0), cT = xf(0, ly0, 0), cB = xf(0, ly1, 0);
       const tPts = [], bPts = [];
       for (let k = 0; k < segs; k++) {{
@@ -744,7 +780,7 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if (sh.includes("rotor_star") || sh.includes("yoke_star")) {{
+    if (sh.includes("rotor_star") || sh.includes("yoke_star") || sh.includes("rotor_yoke")) {{
       for (const deg of [0, 120, 240]) {{
         const rad = deg * Math.PI / 180, ca = Math.cos(rad), sa = Math.sin(rad);
         const cs = [];
@@ -1052,8 +1088,30 @@ function addPartMesh(arr, pt) {{
 function bucketKeyOf(studyId, gname, pt) {{
   const sh = String(pt[8] || "");
   const cx = 0.5 * (pt[0] + pt[1]);
+  if (studyId === "w1") {{
+    if (sh.startsWith("tilt_mot_"))  return gname + "::w1_tilt_mot";
+    if (sh.startsWith("tilt_sync_")) return gname + "::w1_tilt_sync";
+    if (sh.startsWith("tilt_worm_") && sh.endsWith("_L")) return gname + "::w1_tilt_worm_L";
+    if (sh.startsWith("tilt_worm_") && sh.endsWith("_R")) return gname + "::w1_tilt_worm_R";
+    if (sh.startsWith("icds_"))      return gname + "::w1_icds";
+    if (sh.startsWith("mwgb_pto_"))  return gname + "::w1_mwgb_pto";
+    if (sh === "mwgb_brake_pivot" || sh === "mwgb_brake_lever") return gname + "::w1_mwgb_brake";
+    if (gname.includes("nacella_sx") || gname.includes("nacella_dx")) {{
+      const side = gname.includes("nacella_sx") ? "L" : "R";
+      const pfx = "nac_" + side + "_";
+      if (sh.startsWith(pfx + "pylon_")) return gname + "::nac_" + side + "_pylon";
+      if (sh.startsWith(pfx + "rotor_") || sh === pfx + "swash_rot") return gname + "::nac_" + side + "_rotor";
+      if (sh.startsWith(pfx + "eng_"))   return gname + "::nac_" + side + "_eng";
+      if (sh === pfx + "owc_arm" || sh === pfx + "owc_idler_pin") return gname + "::nac_" + side + "_owc_arm";
+      if (sh === pfx + "owc_idler_16t")  return gname + "::nac_" + side + "_owc_idler";
+      return gname + "::nac_" + side + "_frame";
+    }}
+    return gname;
+  }}
   if (studyId === "n2" || studyId === "n2m" || studyId === "n3") {{
     if (sh.startsWith("xl_out_"))   return gname + "::n3_xl_shaft";
+    if (sh === "xl_owc_arm" || sh === "xl_owc_idler_pin" || sh === "xl_owc_idler_bush") return gname + "::n3_owc_arm";
+    if (sh === "xl_owc_idler_16t")  return gname + "::n3_owc_idler";
     if (sh.startsWith("prgb_lay_")) return gname + "::n3_lay_shaft";
     if (sh.startsWith("icds_out_")) return gname + "::n3_icds_shaft";
     if (sh.startsWith("mast_") || sh === "scissor_mast_hub" || sh === "scissor_mast_bush" || sh === "scissor_pin_top") return gname + "::n2_mast";
@@ -1339,11 +1397,59 @@ function computeBucketMatrix(study, bkey, t) {{
   if (parts.length < 2) return m4Id();
   const tag = parts[1];
 
+  if (study.meta.id === "w1") {{
+    const pY = meta.pivotY || 180, pZ = meta.pivotZ || 0;
+    const wY = meta.wormY || 92,   sZ = meta.syncZ || 120;
+    const ttX = meta.ttX || 500,   nX = meta.nacX || 640;
+    const rZ = meta.rotorZ || -40, eZ = meta.engZ || 60;
+    const iDX = meta.idlerDX || 26.458, iZ = meta.idlerZ || 30;
+    const owcOut = meta.owcOutDeg || 16.6;
+    const bY = meta.brakeY || 220, bZ = meta.brakeZ || 40;
+    const wormDeg = kin.w1Tilt * 60.0;
+    const rotorDeg = kin.w1Phase;
+    const icdsDeg = rotorDeg * 3.0;
+    const tiltM = m4PivotX(pY, pZ, kin.w1Tilt);
+
+    if (tag === "w1_tilt_mot")    return m4PivotXYZ(0, wY, 0, 0, 0, wormDeg);
+    if (tag === "w1_tilt_sync")   return m4PivotXYZ(0, wY, sZ, wormDeg, 0, 0);
+    if (tag === "w1_tilt_worm_L") return m4PivotXYZ(-ttX, wY, 0, 0, 0, wormDeg);
+    if (tag === "w1_tilt_worm_R") return m4PivotXYZ( ttX, wY, 0, 0, 0, -wormDeg);
+    if (tag === "w1_icds")        return m4PivotXYZ(0, pY, pZ, -icdsDeg, 0, 0);
+    if (tag === "w1_mwgb_pto")    return m4PivotXYZ(0, pY, 0, 0, 0, -icdsDeg);
+    if (tag === "w1_mwgb_brake")  return m4PivotXYZ(0, bY, bZ, kin.w1Brake ? -18 : 0, 0, 0);
+
+    if (tag.startsWith("nac_L_") || tag.startsWith("nac_R_")) {{
+      const isL = tag.startsWith("nac_L_");
+      const s = isL ? -1 : 1;
+      const engDeg = isL ? kin.w1EngLPhase : kin.w1EngRPhase;
+      const armT = isL ? kin.w1ArmL : kin.w1ArmR;
+      const swingM = m4PivotXYZ(s * nX, 0, eZ, 0, -s * armT * owcOut, 0);
+      const sub = tag.slice(6);
+      if (sub === "frame")     return tiltM;
+      if (sub === "pylon")     return m4Mul(tiltM, m4PivotXYZ(s * nX, 0, 0,  0, -s * icdsDeg, 0));
+      if (sub === "rotor")     return m4Mul(tiltM, m4PivotXYZ(s * nX, 0, rZ, 0,  s * rotorDeg, 0));
+      if (sub === "eng")       return m4Mul(tiltM, m4PivotXYZ(s * nX, 0, eZ, 0, -s * engDeg, 0));
+      if (sub === "owc_arm")   return m4Mul(tiltM, swingM);
+      if (sub === "owc_idler") {{
+        const idlSpin = m4PivotXYZ(s * (nX + iDX), 0, iZ, 0, s * engDeg, 0);
+        return m4Mul(tiltM, m4Mul(swingM, idlSpin));
+      }}
+      return tiltM;
+    }}
+    return m4Id();
+  }}
+
   if (study.meta.id === "n2" || study.meta.id === "n2m" || study.meta.id === "n3") {{
     const ik = solveN2IK(meta);
     const A = ik.acts.A, B = ik.acts.B, C = ik.acts.C;
-    if (tag === "n3_xl_shaft")      return m4PivotXYZ(0, 0, meta.prgbXlZ || 100, 0, -(meta.prgbRatio || (25/3)) * ik.azDeg, 0);
-    if (tag === "n3_lay_shaft")     return m4PivotXYZ(0, 0, meta.prgbLayZ || 60, 0,  5.0 * ik.azDeg, 0);
+    const xlZ = meta.prgbXlZ || 120;
+    const layZ = meta.prgbLayZ || 60;
+    const ratio = meta.prgbRatio || 5.0;
+    const owcSwing = m4PivotXYZ(0, 0, xlZ, 0, -(kin.n3OwcArm || 0) * (meta.owcOutDeg || 16.6), 0);
+    if (tag === "n3_xl_shaft")      return m4PivotXYZ(0, 0, xlZ, 0, ratio * kin.n3XlPhase, 0);
+    if (tag === "n3_owc_arm")       return owcSwing;
+    if (tag === "n3_owc_idler")     return m4Mul(owcSwing, m4PivotXYZ(meta.owcIdlerX || 26.458, 0, meta.owcIdlerZ || 90, 0, -ratio * kin.n3XlPhase, 0));
+    if (tag === "n3_lay_shaft")     return m4PivotXYZ(0, 0, layZ, 0, ratio * ik.azDeg, 0);
     if (tag === "n3_icds_shaft")    return m4PivotXYZ(0, meta.icdsY || 140, 0, -(5.0/3.0) * ik.azDeg, 0, 0);
     if (tag === "n2_mast")          return ik.rotM;
     if (tag === "n2_rotor_crank")   return m4PivotXYZ(0, ik.dY, 0, 0, 0, ik.azDeg);
@@ -1629,7 +1735,7 @@ function selectStudy(sid) {{
 function renderTabs() {{
   const nav = document.getElementById("study-tabs");
   nav.innerHTML = "";
-  for (const sid of ["n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
+  for (const sid of ["w1", "n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
     const btn = document.createElement("button");
     btn.className = "px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition " +
       (sid === activeId ? "tab-active" : "tab-idle");
@@ -1696,6 +1802,34 @@ function makeSlider(id, label, min, max, step, val, unit, onInput) {{
   `;
 }}
 
+function getW1StatusInfo() {{
+  if (kin.w1Brake) {{
+    return {{ text: "FRENO ROTORE MWGB INSERITO — Catena bloccata", cls: "bg-red-900/50 border-red-500/60 text-red-200" }};
+  }}
+  if (kin.w1EngL && kin.w1EngR) {{
+    return {{ text: "2× XL 22172 ATTIVI — Entrambe le ruote libere OEI ingranate (41,4°) · SX CW / DX CCW", cls: "bg-emerald-900/40 border-emerald-500/50 text-emerald-200" }};
+  }}
+  if (!kin.w1EngL && kin.w1EngR) {{
+    return {{ text: "OEI AUTOMATICO: XL SX SPENTO — Ruota libera SX espulsa (+16,6°), XL DX trascina SX via ICDS!", cls: "bg-amber-900/50 border-amber-500/60 text-amber-200" }};
+  }}
+  if (kin.w1EngL && !kin.w1EngR) {{
+    return {{ text: "OEI AUTOMATICO: XL DX SPENTO — Ruota libera DX espulsa (+16,6°), XL SX trascina DX via ICDS!", cls: "bg-amber-900/50 border-amber-500/60 text-amber-200" }};
+  }}
+  return {{ text: "ENTRAMBI I MOTORI XL FERMI — Nessuna coppia applicata", cls: "bg-slate-800/80 border-slate-600 text-slate-300" }};
+}}
+
+function toggleW1Control(which) {{
+  if (which === "L") kin.w1EngL = !kin.w1EngL;
+  else if (which === "R") kin.w1EngR = !kin.w1EngR;
+  else if (which === "B") kin.w1Brake = !kin.w1Brake;
+  renderKinematicsPanel();
+}}
+
+function toggleN3Xl() {{
+  kin.n3XlOn = !kin.n3XlOn;
+  renderKinematicsPanel();
+}}
+
 function getS1cStatusInfo() {{
   if (kin.s1cBrake) {{
     return {{ text: "FRENO ROTORE MWGB INSERITO — Catena bloccata", cls: "bg-red-900/50 border-red-500/60 text-red-200" }};
@@ -1730,12 +1864,13 @@ function updateN2Telemetry() {{
     const extra = isMot ? ` · ${{(h*18).toFixed(0)}}° mot.` : "";
     return `<span class="${{warn}}">${{(h*0.4).toFixed(1)}} mm (${{(h/20).toFixed(2)}} stud${{extra}})</span>`;
   }};
+  const prgbRatio = st.meta.prgbRatio || 5.0;
   const prgbHtml = (activeId === "n3")
-    ? `<div class="text-amber-300 pt-0.5 border-t border-slate-700/70">PRGB 8.33:1: XL <b>${{(ik.azDeg * 25 / 3).toFixed(0)}}°</b> → Lay <b>${{(ik.azDeg * 5).toFixed(0)}}°</b> → Mast <b>${{ik.azDeg.toFixed(0)}}°</b> · ICDS <b>${{(ik.azDeg * 5 / 3).toFixed(0)}}°</b></div>`
+    ? `<div class="text-amber-300 pt-0.5 border-t border-slate-700/70">PRGB 5:1 + OEI: XL <b>${{kin.n3XlOn ? (kin.n3XlPhase * prgbRatio).toFixed(0) + "°" : "OEI SGANC."}}</b> → Lay <b>${{(ik.azDeg * prgbRatio).toFixed(0)}}°</b> → Mast <b>${{ik.azDeg.toFixed(0)}}°</b> · ICDS <b>${{(ik.azDeg * 5 / 3).toFixed(0)}}°</b></div>`
     : "";
   const bladeHtml = (isMot && st.meta.hubY)
     ? `<div class="text-rose-300 pt-0.5 border-t border-slate-700/70">Passo Pale 65422: P1 <b>${{ik.bladePitchDeg[0].toFixed(1)}}°</b> · P2 <b>${{ik.bladePitchDeg[1].toFixed(1)}}°</b> · P3 <b>${{ik.bladePitchDeg[2].toFixed(1)}}°</b></div>` +
-      `<div class="text-cyan-300">Gimbal CV 52730/52731 + Spinner: Pitch ${{kin.n2GimbalPitch.toFixed(1)}}° · Roll ${{kin.n2GimbalRoll.toFixed(1)}}°</div>`
+      `<div class="text-cyan-300">Gimbal CV 52730/52731 + Spinner V-22: Pitch ${{kin.n2GimbalPitch.toFixed(1)}}° · Roll ${{kin.n2GimbalRoll.toFixed(1)}}°</div>`
     : "";
   el.innerHTML =
     `<div><span class="text-sky-300 font-bold">${{isMot ? "Mot. A (22169 Fronte)" : "Att. A (Pitch Blue)"}}:</span> ${{fmt(ik.acts.A.h)}}</div>` +
@@ -1747,10 +1882,40 @@ function updateN2Telemetry() {{
 
 function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
-  if (activeId === "n2" || activeId === "n2m" || activeId === "n3") {{
+  if (activeId === "w1") {{
+    const st = getW1StatusInfo();
+    const clsL = kin.w1EngL
+      ? "bg-emerald-600/30 border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/45"
+      : "bg-amber-600/30 border-amber-400/70 text-amber-200 hover:bg-amber-600/45";
+    const clsR = kin.w1EngR
+      ? "bg-emerald-600/30 border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/45"
+      : "bg-amber-600/30 border-amber-400/70 text-amber-200 hover:bg-amber-600/45";
+    const clsB = kin.w1Brake
+      ? "bg-red-600/40 border-red-400/70 text-red-100 hover:bg-red-600/55"
+      : "bg-slate-800/90 border-slate-600 text-slate-200 hover:bg-slate-700";
+    pan.innerHTML =
+      makeSlider("w1t", "Motore Elettrico Tilt Fusoliera XL 22172 (60:1 · 0° Eli → 90° Aereo)", 0, 90, 1, kin.w1Tilt, "°", "v => kin.w1Tilt = v") +
+      `<div class="grid grid-cols-2 gap-1.5 pt-1">
+        <button onclick="toggleW1Control('L')" class="px-2 py-1.5 rounded border text-[10px] font-bold transition ${{clsL}}">
+          Motore XL SX (22172)<br/><span class="font-normal">${{kin.w1EngL ? "ATTIVO (CW)" : "SPENTO → OEI"}}</span>
+        </button>
+        <button onclick="toggleW1Control('R')" class="px-2 py-1.5 rounded border text-[10px] font-bold transition ${{clsR}}">
+          Motore XL DX (22172)<br/><span class="font-normal">${{kin.w1EngR ? "ATTIVO (CCW)" : "SPENTO → OEI"}}</span>
+        </button>
+      </div>
+      <button onclick="toggleW1Control('B')" class="w-full px-2.5 py-1.5 rounded border text-[11px] font-bold transition ${{clsB}}">
+        Freno Rotore MWGB (Leva Red): ${{kin.w1Brake ? "BLOCCATO" : "SBLOCCATO"}}
+      </button>
+      <div id="w1-status" class="px-2.5 py-1.5 rounded border text-[10px] font-semibold leading-snug ${{st.cls}}">${{st.text}}</div>
+      <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-0.5">
+        <input type="checkbox" class="accent-emerald-500" ${{kin.w1Spin ? "checked" : ""}} onchange="kin.w1Spin = this.checked" />
+        Azionamento continuo (clicca Spaccato in alto + spegni SX o DX per vedere la ruota libera OEI aprirsi!)
+      </label>
+      <p class="text-[10px] text-slate-400 leading-snug">Proporzioni reali Bell-Boeing V-22 (~1:22 · Span 51,2 cm · Rotori Ø 36 cm · Gap 15,2 cm): copertura ala senza flaperon, carenature nacelle & comandi cutaway, spinner ovoidali smussati (44375b/6222/86500), 1× XL 22172 Tilt in fusoliera (2× viti 4716 → 60T) + 2× XL 22172 con ruote libere OEI e ICDS passante.</p>`;
+  }} else if (activeId === "n2" || activeId === "n2m" || activeId === "n3") {{
     const isMot = (activeId === "n2m" || activeId === "n3");
     const desc = (activeId === "n3")
-      ? "Nacella V-22 Integrale N3 (896 pz, 0/0/0): Motore XL 22172 → PRGB 2 Stadi 8.33:1 (12T-20T / 8T-40T) + Presa ICDS 20T-12T → 3× 22169/92693 → Ralla 60T + CV Yoke + Pale 65422 + Spinner Ogivale + Carenatura Curva (usa Spaccato in alto per aprire i 3 gusci!)."
+      ? "Nacella V-22 Integrale N3 (972 pz, 0/0/0): XL 22172 → Ruota Libera Automatica OEI (16T/6542b/16T) → PRGB 5:1 (8T-40T) + ICDS 20T-12T → 3× 22169/92693 → Ralla 60T + CV Yoke + Pale 65422 + Spinner Ovoidale V-22 + Copertura Comandi (4 gusci Cutaway!)."
       : (activeId === "n2m")
       ? "Catena completa Nacella N2-M + N1 (513 pz, 0/0/0): 3× Control+ L-Motor 22169 → 3× 92693 → Ralla 60T + Cardano 2 Assi → 3× Pitch Links 32293 → Giunto Omocinetico 52730/52731 + Yoke 120° (44374 + 6× 22961) + 3× Pale V-22 65422."
       : "Cinematica multibody esatta (COMSOL/RecurDyn): Slitta C (Red 32034) + Cardano U 2 assi (Green 64179) + Ralla 60T (18939/18938) + Forbice Anti-Rotazione R-R-S (Green) + 3× P-S-S (92693 + bielle 2739a) + Forbice Rotante R-R-S (Orange).";
@@ -1758,16 +1923,22 @@ function renderKinematicsPanel() {{
       ? makeSlider("n2gp", "Gimbal Flapping Pitch (Giunto CV 52730/52731 · ±8° V-22)", -8, 8, 0.5, kin.n2GimbalPitch, "°", "v => {{ kin.n2GimbalPitch = v; updateN2Telemetry(); }}") +
         makeSlider("n2gr", "Gimbal Flapping Roll (Giunto CV 52730/52731 · ±8° V-22)", -8, 8, 0.5, kin.n2GimbalRoll, "°", "v => {{ kin.n2GimbalRoll = v; updateN2Telemetry(); }}")
       : "";
+    const n3OeiBtn = (activeId === "n3")
+      ? `<button onclick="toggleN3Xl()" class="w-full px-2.5 py-1.5 rounded border text-[11px] font-bold transition ${{kin.n3XlOn ? 'bg-emerald-600/30 border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/45' : 'bg-amber-600/30 border-amber-400/70 text-amber-200 hover:bg-amber-600/45'}}">
+          Motore XL 22172 (Ruota Libera OEI): ${{kin.n3XlOn ? "ATTIVO — Braccio Orange Ingranato (41,4°)" : "SPENTO (OEI) — Braccio Espulso (+16,6°), Trascinato da ICDS!"}}
+        </button>`
+      : "";
     pan.innerHTML =
+      n3OeiBtn +
       makeSlider("n2col", "Collettivo (corsa 92693: 0..60 LDU · 0° pale ≈ 20)", 0, 60, 1, kin.n2Coll, " LDU", "v => {{ kin.n2Coll = v; updateN2Telemetry(); }}") +
       makeSlider("n2pit", "Ciclico Pitch (Cardano asse X · Att. A vs B/C)", -11, 11, 0.5, kin.n2Pitch, "°", "v => {{ kin.n2Pitch = v; updateN2Telemetry(); }}") +
       makeSlider("n2rol", "Ciclico Roll (Cardano asse Z · Att. B vs C)", -11, 11, 0.5, kin.n2Roll, "°", "v => {{ kin.n2Roll = v; updateN2Telemetry(); }}") +
       gimbalSliders +
-      makeSlider("n2az",  activeId === "n3" ? "Rotazione Rotore (XL 22172 → PRGB 8.33:1 → Mast)" : "Rotazione Albero Rotore (Manovella Yellow 24T)", 0, 360, 1, Math.round(kin.n2Azim), "°", "v => {{ kin.n2Spin=false; kin.n2Azim = v; document.getElementById('n2-spin-chk').checked=false; updateN2Telemetry(); }}") +
+      makeSlider("n2az",  activeId === "n3" ? "Rotazione Rotore (XL 22172 → OEI → PRGB 5:1 → Mast)" : "Rotazione Albero Rotore (Manovella Yellow 24T)", 0, 360, 1, Math.round(kin.n2Azim), "°", "v => {{ kin.n2Spin=false; kin.n2Azim = v; if (kin.n3XlOn) kin.n3XlPhase = v; document.getElementById('n2-spin-chk').checked=false; updateN2Telemetry(); }}") +
       `<div id="n2-telemetry" class="px-2.5 py-1.5 rounded border border-slate-700 bg-slate-800/80 text-[10px] font-mono space-y-0.5 text-slate-200"></div>
       <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-0.5">
         <input id="n2-spin-chk" type="checkbox" class="accent-emerald-500" ${{kin.n2Spin ? "checked" : ""}} onchange="kin.n2Spin = this.checked" />
-        Rotazione continua (osserva PRGB 8.33:1, ICDS, passo ciclico pale 65422, spinner e bielle 32293!)
+        Rotazione continua (osserva PRGB 5:1 + OEI, ICDS, passo ciclico pale 65422, spinner V-22 e bielle 32293!)
       </label>
       <p class="text-[10px] text-slate-400 leading-snug">${{desc}}</p>`;
     updateN2Telemetry();
@@ -1881,11 +2052,30 @@ function drawBuffer(buf, count, isTrans) {{
 function frame(ts) {{
   const dt = 0.016;
   simTime += dt;
-  if ((activeId === "n2" || activeId === "n2m" || activeId === "n3") && kin.n2Spin) {{
-    kin.n2Azim = (kin.n2Azim + dt * 55) % 360;
-    const lbl = document.getElementById("val-n2az");
-    if (lbl) lbl.textContent = Math.round(kin.n2Azim) + "°";
-    if (activeId === "n2m" || activeId === "n3") updateN2Telemetry();
+  if (activeId === "w1") {{
+    const driveOn = kin.w1Spin && !kin.w1Brake && (kin.w1EngL || kin.w1EngR);
+    if (driveOn) {{
+      kin.w1Phase = (kin.w1Phase + dt * 42) % 360000;
+      if (kin.w1EngL) kin.w1EngLPhase = (kin.w1EngLPhase + dt * 126) % 360000;
+      if (kin.w1EngR) kin.w1EngRPhase = (kin.w1EngRPhase + dt * 126) % 360000;
+    }}
+    const targetL = (!kin.w1EngL && kin.w1EngR) ? 1.0 : 0.0;
+    const targetR = (!kin.w1EngR && kin.w1EngL) ? 1.0 : 0.0;
+    kin.w1ArmL += (targetL - kin.w1ArmL) * 0.14;
+    kin.w1ArmR += (targetR - kin.w1ArmR) * 0.14;
+  }}
+  if (activeId === "n2" || activeId === "n2m" || activeId === "n3") {{
+    if (kin.n2Spin) {{
+      kin.n2Azim = (kin.n2Azim + dt * 55) % 360;
+      if (activeId !== "n3" || kin.n3XlOn) kin.n3XlPhase = (kin.n3XlPhase + dt * 55) % 360000;
+      const lbl = document.getElementById("val-n2az");
+      if (lbl) lbl.textContent = Math.round(kin.n2Azim) + "°";
+      if (activeId === "n2m" || activeId === "n3") updateN2Telemetry();
+    }}
+    if (activeId === "n3") {{
+      const tgt = kin.n3XlOn ? 0.0 : 1.0;
+      kin.n3OwcArm += (tgt - kin.n3OwcArm) * 0.14;
+    }}
   }}
   if (activeId === "s1c") {{
     const driveOn = kin.s1cSpin && !kin.s1cBrake && (kin.s1cEngL || kin.s1cEngR);
@@ -1961,7 +2151,7 @@ function frame(ts) {{
 
 window.addEventListener("DOMContentLoaded", () => {{
   initGL();
-  selectStudy("n3");
+  selectStudy("w1");
   requestAnimationFrame(frame);
 }});
 </script>
@@ -1972,7 +2162,7 @@ window.addEventListener("DOMContentLoaded", () => {{
 
 def main():
     studies = {}
-    for s_key in ("n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
+    for s_key in ("w1", "n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
         p = Path(SCRATCH_DIR) / f"v22_{s_key}_interactive.json"
         with open(p, "r") as f:
             studies[s_key] = compact_study(json.load(f))
