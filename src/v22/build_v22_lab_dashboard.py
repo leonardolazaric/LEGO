@@ -188,6 +188,7 @@ const PALETTE = {palette_json};
 
 // Open/Cutaway excluded submodel stems per study (matches closed vs open PNGs)
 const OPEN_EXCLUDES = {{
+  n3:  new Set(["sub_n3_carenatura_sx", "sub_n3_carenatura_dx", "sub_n3_cofano_fronte_retro"]),
   s1c: new Set([]),
   s5b: new Set(["sub_pale_classiche"]),
   s1b: new Set(["sub_carenatura_sx_classica", "sub_carenatura_dx_classica"]),
@@ -199,6 +200,7 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
+  n3:  "N3 · Nacella Completa (XL 22172 + PRGB 8.33:1 + Spinner + Carenatura)",
   n2m: "N2-M + N1 · 3× 22169 + Swashplate 60T + Yoke CV + Pale V-22",
   n2:  "N2 v2 · Manuale (Ralla 60T + Cardano 2 Assi + 3× 92693)",
   s1c: "1C · Trasmissione Pura 60T + Ruota Libera OEI",
@@ -212,7 +214,7 @@ const TAB_LABELS = {{
 }};
 
 // ==================== GLOBAL STATE ====================
-let activeId = "n2m";
+let activeId = "n3";
 let gl = null, prog = null;
 let cam = {{ yaw: 0.72, pitch: 0.42, dist: 950, target: [0, 120, 0] }};
 let centerModel = [0, 120, 0];
@@ -640,6 +642,86 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
+    if (sh === "xl_motor_22172") {{
+      // Authentic Control+ XL Motor 22172 (88014): 5x5x8 stepped housing + Red 40940 output hub + rear cable stub
+      const emitSub = (ax0, ax1, ay0, ay1, az0, az1, col) => {{
+        const cs = [];
+        for (const lz of [az0, az1])
+          for (const ly of [ay0, ay1])
+            for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
+        addBox8(arr, cs, col || rgb);
+      }};
+      const cLBG = [0.64, 0.66, 0.70];
+      const cDBG = [0.36, 0.40, 0.44];
+      const cRED = [0.81, 0.14, 0.14];
+      const cBLK = [0.12, 0.14, 0.17];
+      emitSub(-30.0, 30.0, -30.0, 30.0, -10.0,  10.0, cLBG); // Front mounting face
+      emitSub(-49.0, 49.0, -48.0, 48.0,  10.0, 130.0, cDBG); // 5x5 main XL barrel
+      emitSub(-30.0, 30.0, -30.0, 30.0, 130.0, 149.5, cDBG); // Rear tail flange
+      emitSub(-9.0,   9.0,  -9.0,  9.0, -11.0,   8.0, cRED); // Red 40940 rotary output collar
+      emitSub(-5.5,   5.5,  -5.5,  5.5, 149.5, 159.0, cBLK); // Powered Up cable exit
+      return;
+    }}
+
+    if (sh.includes("_cpanel_")) {{
+      // Authentic quarter-round curved corner Technic panel (62531 11x2x3 & 24119 7x2x3): smooth convex arc sweeping (+X,-Y) -> (-30,-49)!
+      const ptsOut = [
+        [ 9.0,  10.0],
+        [ 9.0, -12.0],
+        [ 4.0, -30.0],
+        [-7.0, -43.0],
+        [-22.0, -49.0],
+        [-30.0, -49.0],
+      ];
+      const ptsIn = [
+        [-9.0,  10.0],
+        [-2.0, -10.0],
+        [-6.0, -24.0],
+        [-14.0, -34.0],
+        [-24.0, -39.0],
+        [-30.0, -39.0],
+      ];
+      const ctr = xf(-12, -20, 0.5*(lz0+lz1));
+      for (let i = 0; i < ptsOut.length - 1; i++) {{
+        const o0a = xf(ptsOut[i][0],   ptsOut[i][1],   lz0), o1a = xf(ptsOut[i+1][0], ptsOut[i+1][1], lz0);
+        const o0b = xf(ptsOut[i][0],   ptsOut[i][1],   lz1), o1b = xf(ptsOut[i+1][0], ptsOut[i+1][1], lz1);
+        const i0a = xf(ptsIn[i][0],    ptsIn[i][1],    lz0), i1a = xf(ptsIn[i+1][0],  ptsIn[i+1][1],  lz0);
+        const i0b = xf(ptsIn[i][0],    ptsIn[i][1],    lz1), i1b = xf(ptsIn[i+1][0],  ptsIn[i+1][1],  lz1);
+        pushQuad(arr, o0a, o1a, o1b, o0b, ctr, rgb);
+        pushQuad(arr, i1a, i0a, i0b, i1b, ctr, rgb);
+        pushQuad(arr, o0a, i0a, i1a, o1a, ctr, rgb);
+        pushQuad(arr, i0b, o0b, o1b, i1b, ctr, rgb);
+      }}
+      return;
+    }}
+
+    if (sh === "yoke_spinner_dish6" || sh === "yoke_spinner_cone4" || sh === "yoke_spinner_cone2" || sh === "yoke_spinner_plate") {{
+      // Parabolic V-22 bullet spinner frustums (4032a + 44375b Dish 6x6 + 3943b Cone 4x4x2 + 3942c Cone 2x2x2)
+      const segs = 16;
+      const rMax = 0.5 * (lx1 - lx0);
+      let rTop = rMax, rBot = rMax;
+      if (sh === "yoke_spinner_dish6")      {{ rBot = rMax; rTop = rMax * 0.68; }}
+      else if (sh === "yoke_spinner_cone4") {{ rBot = rMax; rTop = rMax * 0.50; }}
+      else if (sh === "yoke_spinner_cone2") {{ rBot = rMax; rTop = rMax * 0.42; }}
+      // In LDraw Y-down: ly0 is top (higher world Y_up), ly1 is bottom (lower world Y_up)!
+      const ctr = xf(0, 0.5*(ly0+ly1), 0), cT = xf(0, ly0, 0), cB = xf(0, ly1, 0);
+      const tPts = [], bPts = [];
+      for (let k = 0; k < segs; k++) {{
+        const a = (k * 2 * Math.PI) / segs, ca = Math.cos(a), sa = Math.sin(a);
+        tPts.push(xf(rTop*ca, ly0, rTop*sa));
+        bPts.push(xf(rBot*ca, ly1, rBot*sa));
+      }}
+      const nT = vNorm([cT[0]-cB[0], cT[1]-cB[1], cT[2]-cB[2]]);
+      const nB = [-nT[0], -nT[1], -nT[2]];
+      for (let k = 0; k < segs; k++) {{
+        const k2 = (k + 1) % segs;
+        pushQuad(arr, bPts[k], bPts[k2], tPts[k2], tPts[k], ctr, rgb);
+        pushTri(arr, cT, tPts[k], tPts[k2], nT, rgb);
+        pushTri(arr, cB, bPts[k2], bPts[k], nB, rgb);
+      }}
+      return;
+    }}
+
     if (sh.includes("clutch_ring") || sh.includes("clutch_ext")) {{
       const segs = 12, rad = 0.5 * (lx1 - lx0) * 0.92;
       const ctr = xf(0, 0, 0.5*(lz0+lz1)), cA = xf(0, 0, lz0), cB = xf(0, 0, lz1);
@@ -970,7 +1052,10 @@ function addPartMesh(arr, pt) {{
 function bucketKeyOf(studyId, gname, pt) {{
   const sh = String(pt[8] || "");
   const cx = 0.5 * (pt[0] + pt[1]);
-  if (studyId === "n2" || studyId === "n2m") {{
+  if (studyId === "n2" || studyId === "n2m" || studyId === "n3") {{
+    if (sh.startsWith("xl_out_"))   return gname + "::n3_xl_shaft";
+    if (sh.startsWith("prgb_lay_")) return gname + "::n3_lay_shaft";
+    if (sh.startsWith("icds_out_")) return gname + "::n3_icds_shaft";
     if (sh.startsWith("mast_") || sh === "scissor_mast_hub" || sh === "scissor_mast_bush" || sh === "scissor_pin_top") return gname + "::n2_mast";
     if (sh.startsWith("rotor_crank_")) return gname + "::n2_rotor_crank";
     if (sh.startsWith("act_A_drive_") || sh === "motor_A_direct_axle") return gname + "::n2_actA_drv";
@@ -1254,9 +1339,12 @@ function computeBucketMatrix(study, bkey, t) {{
   if (parts.length < 2) return m4Id();
   const tag = parts[1];
 
-  if (study.meta.id === "n2" || study.meta.id === "n2m") {{
+  if (study.meta.id === "n2" || study.meta.id === "n2m" || study.meta.id === "n3") {{
     const ik = solveN2IK(meta);
     const A = ik.acts.A, B = ik.acts.B, C = ik.acts.C;
+    if (tag === "n3_xl_shaft")      return m4PivotXYZ(0, 0, meta.prgbXlZ || 100, 0, -(meta.prgbRatio || (25/3)) * ik.azDeg, 0);
+    if (tag === "n3_lay_shaft")     return m4PivotXYZ(0, 0, meta.prgbLayZ || 60, 0,  5.0 * ik.azDeg, 0);
+    if (tag === "n3_icds_shaft")    return m4PivotXYZ(0, meta.icdsY || 140, 0, -(5.0/3.0) * ik.azDeg, 0, 0);
     if (tag === "n2_mast")          return ik.rotM;
     if (tag === "n2_rotor_crank")   return m4PivotXYZ(0, ik.dY, 0, 0, 0, ik.azDeg);
     if (tag === "n2_actA_drv")      return m4PivotXYZ(A.base[0], 0, A.base[1], 0, A.h * 18.0, 0);
@@ -1541,7 +1629,7 @@ function selectStudy(sid) {{
 function renderTabs() {{
   const nav = document.getElementById("study-tabs");
   nav.innerHTML = "";
-  for (const sid of ["n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
+  for (const sid of ["n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
     const btn = document.createElement("button");
     btn.className = "px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition " +
       (sid === activeId ? "tab-active" : "tab-idle");
@@ -1634,32 +1722,39 @@ function toggleS1cControl(which) {{
 function updateN2Telemetry() {{
   const el = document.getElementById("n2-telemetry");
   const st = STUDIES[activeId];
-  if (!el || !st || (activeId !== "n2" && activeId !== "n2m")) return;
+  if (!el || !st || (activeId !== "n2" && activeId !== "n2m" && activeId !== "n3")) return;
+  const isMot = (activeId === "n2m" || activeId === "n3");
   const ik = solveN2IK(st.meta);
   const fmt = (h) => {{
     const warn = (h < -0.5 || h > 60.5) ? " text-rose-400" : "";
-    const extra = (activeId === "n2m") ? ` · ${{(h*18).toFixed(0)}}° mot.` : "";
+    const extra = isMot ? ` · ${{(h*18).toFixed(0)}}° mot.` : "";
     return `<span class="${{warn}}">${{(h*0.4).toFixed(1)}} mm (${{(h/20).toFixed(2)}} stud${{extra}})</span>`;
   }};
-  const bladeHtml = (activeId === "n2m" && st.meta.hubY)
+  const prgbHtml = (activeId === "n3")
+    ? `<div class="text-amber-300 pt-0.5 border-t border-slate-700/70">PRGB 8.33:1: XL <b>${{(ik.azDeg * 25 / 3).toFixed(0)}}°</b> → Lay <b>${{(ik.azDeg * 5).toFixed(0)}}°</b> → Mast <b>${{ik.azDeg.toFixed(0)}}°</b> · ICDS <b>${{(ik.azDeg * 5 / 3).toFixed(0)}}°</b></div>`
+    : "";
+  const bladeHtml = (isMot && st.meta.hubY)
     ? `<div class="text-rose-300 pt-0.5 border-t border-slate-700/70">Passo Pale 65422: P1 <b>${{ik.bladePitchDeg[0].toFixed(1)}}°</b> · P2 <b>${{ik.bladePitchDeg[1].toFixed(1)}}°</b> · P3 <b>${{ik.bladePitchDeg[2].toFixed(1)}}°</b></div>` +
-      `<div class="text-cyan-300">Gimbal CV 52730/52731: Pitch ${{kin.n2GimbalPitch.toFixed(1)}}° · Roll ${{kin.n2GimbalRoll.toFixed(1)}}°</div>`
+      `<div class="text-cyan-300">Gimbal CV 52730/52731 + Spinner: Pitch ${{kin.n2GimbalPitch.toFixed(1)}}° · Roll ${{kin.n2GimbalRoll.toFixed(1)}}°</div>`
     : "";
   el.innerHTML =
-    `<div><span class="text-sky-300 font-bold">${{activeId === "n2m" ? "Mot. A (22169 Fronte)" : "Att. A (Pitch Blue)"}}:</span> ${{fmt(ik.acts.A.h)}}</div>` +
-    `<div><span class="text-emerald-300 font-bold">${{activeId === "n2m" ? "Mot. B (22169 SX)" : "Att. B (Roll SX Green)"}}:</span> ${{fmt(ik.acts.B.h)}}</div>` +
-    `<div><span class="text-amber-300 font-bold">${{activeId === "n2m" ? "Mot. C (22169 DX)" : "Att. C (Roll DX Orange)"}}:</span> ${{fmt(ik.acts.C.h)}}</div>` +
+    `<div><span class="text-sky-300 font-bold">${{isMot ? "Mot. A (22169 Fronte)" : "Att. A (Pitch Blue)"}}:</span> ${{fmt(ik.acts.A.h)}}</div>` +
+    `<div><span class="text-emerald-300 font-bold">${{isMot ? "Mot. B (22169 SX)" : "Att. B (Roll SX Green)"}}:</span> ${{fmt(ik.acts.B.h)}}</div>` +
+    `<div><span class="text-amber-300 font-bold">${{isMot ? "Mot. C (22169 DX)" : "Att. C (Roll DX Orange)"}}:</span> ${{fmt(ik.acts.C.h)}}</div>` +
     `<div class="text-slate-400 pt-0.5 border-t border-slate-700/70">Cardano U: Roll ${{kin.n2Roll.toFixed(1)}}° (Green 64179) · Pitch ${{kin.n2Pitch.toFixed(1)}}° (Blue)</div>` +
-    bladeHtml;
+    prgbHtml + bladeHtml;
 }}
 
 function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
-  if (activeId === "n2" || activeId === "n2m") {{
-    const desc = (activeId === "n2m")
+  if (activeId === "n2" || activeId === "n2m" || activeId === "n3") {{
+    const isMot = (activeId === "n2m" || activeId === "n3");
+    const desc = (activeId === "n3")
+      ? "Nacella V-22 Integrale N3 (896 pz, 0/0/0): Motore XL 22172 → PRGB 2 Stadi 8.33:1 (12T-20T / 8T-40T) + Presa ICDS 20T-12T → 3× 22169/92693 → Ralla 60T + CV Yoke + Pale 65422 + Spinner Ogivale + Carenatura Curva (usa Spaccato in alto per aprire i 3 gusci!)."
+      : (activeId === "n2m")
       ? "Catena completa Nacella N2-M + N1 (513 pz, 0/0/0): 3× Control+ L-Motor 22169 → 3× 92693 → Ralla 60T + Cardano 2 Assi → 3× Pitch Links 32293 → Giunto Omocinetico 52730/52731 + Yoke 120° (44374 + 6× 22961) + 3× Pale V-22 65422."
       : "Cinematica multibody esatta (COMSOL/RecurDyn): Slitta C (Red 32034) + Cardano U 2 assi (Green 64179) + Ralla 60T (18939/18938) + Forbice Anti-Rotazione R-R-S (Green) + 3× P-S-S (92693 + bielle 2739a) + Forbice Rotante R-R-S (Orange).";
-    const gimbalSliders = (activeId === "n2m")
+    const gimbalSliders = isMot
       ? makeSlider("n2gp", "Gimbal Flapping Pitch (Giunto CV 52730/52731 · ±8° V-22)", -8, 8, 0.5, kin.n2GimbalPitch, "°", "v => {{ kin.n2GimbalPitch = v; updateN2Telemetry(); }}") +
         makeSlider("n2gr", "Gimbal Flapping Roll (Giunto CV 52730/52731 · ±8° V-22)", -8, 8, 0.5, kin.n2GimbalRoll, "°", "v => {{ kin.n2GimbalRoll = v; updateN2Telemetry(); }}")
       : "";
@@ -1668,11 +1763,11 @@ function renderKinematicsPanel() {{
       makeSlider("n2pit", "Ciclico Pitch (Cardano asse X · Att. A vs B/C)", -11, 11, 0.5, kin.n2Pitch, "°", "v => {{ kin.n2Pitch = v; updateN2Telemetry(); }}") +
       makeSlider("n2rol", "Ciclico Roll (Cardano asse Z · Att. B vs C)", -11, 11, 0.5, kin.n2Roll, "°", "v => {{ kin.n2Roll = v; updateN2Telemetry(); }}") +
       gimbalSliders +
-      makeSlider("n2az",  "Rotazione Albero Rotore (Manovella Yellow 24T)", 0, 360, 1, Math.round(kin.n2Azim), "°", "v => {{ kin.n2Spin=false; kin.n2Azim = v; document.getElementById('n2-spin-chk').checked=false; updateN2Telemetry(); }}") +
+      makeSlider("n2az",  activeId === "n3" ? "Rotazione Rotore (XL 22172 → PRGB 8.33:1 → Mast)" : "Rotazione Albero Rotore (Manovella Yellow 24T)", 0, 360, 1, Math.round(kin.n2Azim), "°", "v => {{ kin.n2Spin=false; kin.n2Azim = v; document.getElementById('n2-spin-chk').checked=false; updateN2Telemetry(); }}") +
       `<div id="n2-telemetry" class="px-2.5 py-1.5 rounded border border-slate-700 bg-slate-800/80 text-[10px] font-mono space-y-0.5 text-slate-200"></div>
       <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-0.5">
         <input id="n2-spin-chk" type="checkbox" class="accent-emerald-500" ${{kin.n2Spin ? "checked" : ""}} onchange="kin.n2Spin = this.checked" />
-        Rotazione continua rotore (osserva passo ciclico pale 65422, bielle 32293 e forbice R-R-S Orange!)
+        Rotazione continua (osserva PRGB 8.33:1, ICDS, passo ciclico pale 65422, spinner e bielle 32293!)
       </label>
       <p class="text-[10px] text-slate-400 leading-snug">${{desc}}</p>`;
     updateN2Telemetry();
@@ -1786,11 +1881,11 @@ function drawBuffer(buf, count, isTrans) {{
 function frame(ts) {{
   const dt = 0.016;
   simTime += dt;
-  if ((activeId === "n2" || activeId === "n2m") && kin.n2Spin) {{
+  if ((activeId === "n2" || activeId === "n2m" || activeId === "n3") && kin.n2Spin) {{
     kin.n2Azim = (kin.n2Azim + dt * 55) % 360;
     const lbl = document.getElementById("val-n2az");
     if (lbl) lbl.textContent = Math.round(kin.n2Azim) + "°";
-    if (activeId === "n2m") updateN2Telemetry();
+    if (activeId === "n2m" || activeId === "n3") updateN2Telemetry();
   }}
   if (activeId === "s1c") {{
     const driveOn = kin.s1cSpin && !kin.s1cBrake && (kin.s1cEngL || kin.s1cEngR);
@@ -1866,7 +1961,7 @@ function frame(ts) {{
 
 window.addEventListener("DOMContentLoaded", () => {{
   initGL();
-  selectStudy("n2m");
+  selectStudy("n3");
   requestAnimationFrame(frame);
 }});
 </script>
@@ -1877,7 +1972,7 @@ window.addEventListener("DOMContentLoaded", () => {{
 
 def main():
     studies = {}
-    for s_key in ("n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
+    for s_key in ("n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
         p = Path(SCRATCH_DIR) / f"v22_{s_key}_interactive.json"
         with open(p, "r") as f:
             studies[s_key] = compact_study(json.load(f))
