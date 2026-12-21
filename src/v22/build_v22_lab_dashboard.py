@@ -199,7 +199,7 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
-  n2m: "N2-M · Motorizzato PRGB (3× 22169 + 92693 + Ralla 60T)",
+  n2m: "N2-M + N1 · 3× 22169 + Swashplate 60T + Yoke CV + Pale V-22",
   n2:  "N2 v2 · Manuale (Ralla 60T + Cardano 2 Assi + 3× 92693)",
   s1c: "1C · Trasmissione Pura 60T + Ruota Libera OEI",
   s5b: "5B · Comandi Rotore Classico LEGO (~1:10)",
@@ -224,7 +224,7 @@ let clipZLimit = 9999;
 
 // Kinematic states
 const kin = {{
-  n2Coll: 30, n2Pitch: 0, n2Roll: 0, n2Azim: 0, n2Spin: true,
+  n2Coll: 25, n2Pitch: 0, n2Roll: 0, n2Azim: 0, n2Spin: true, n2GimbalPitch: 0, n2GimbalRoll: 0,
   s1cTilt: 0, s1cSpin: true, s1cEngL: true, s1cEngR: true, s1cBrake: false, s1cPhase: 0, s1cEngLPhase: 0, s1cEngRPhase: 0, s1cArmL: 0, s1cArmR: 0,
   s5bColl: 5, s5bCycPitch: 0, s5bCycRoll: 0, s5bAzim: 0, s5bSpin: true,
   s1bTilt: 0, s1bSpin: true,
@@ -263,6 +263,30 @@ function m4RotZ(rad) {{
   const c=Math.cos(rad), s=Math.sin(rad);
   return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]);
 }}
+function m4AxisAngle(axis, rad) {{
+  const u = vNorm(axis);
+  const x = u[0], y = u[1], z = u[2];
+  const c = Math.cos(rad), s = Math.sin(rad), t = 1 - c;
+  return new Float32Array([
+    t*x*x + c,   t*x*y + s*z, t*x*z - s*y, 0,
+    t*x*y - s*z, t*y*y + c,   t*y*z + s*x, 0,
+    t*x*z + s*y, t*y*z - s*x, t*z*z + c,   0,
+    0,           0,           0,           1
+  ]);
+}}
+function m4RigidInv(m) {{
+  // Exact inverse of orthonormal rigid-body 4x4 transform [R t; 0 1] -> [R^T -R^T*t; 0 1]
+  const tx = m[12], ty = m[13], tz = m[14];
+  return new Float32Array([
+    m[0], m[4], m[8],  0,
+    m[1], m[5], m[9],  0,
+    m[2], m[6], m[10], 0,
+    -(m[0]*tx + m[1]*ty + m[2]*tz),
+    -(m[4]*tx + m[5]*ty + m[6]*tz),
+    -(m[8]*tx + m[9]*ty + m[10]*tz),
+    1
+  ]);
+}}
 function m4PivotX(py, pz, deg) {{
   return m4Mul(m4Trans(0, py, pz), m4Mul(m4RotX(deg * Math.PI / 180), m4Trans(0, -py, -pz)));
 }}
@@ -278,6 +302,13 @@ function m4MulPt(m, p) {{
     m[0]*p[0] + m[4]*p[1] + m[8]*p[2]  + m[12],
     m[1]*p[0] + m[5]*p[1] + m[9]*p[2]  + m[13],
     m[2]*p[0] + m[6]*p[1] + m[10]*p[2] + m[14],
+  ];
+}}
+function m4MulDir(m, v) {{
+  return [
+    m[0]*v[0] + m[4]*v[1] + m[8]*v[2],
+    m[1]*v[0] + m[5]*v[1] + m[9]*v[2],
+    m[2]*v[0] + m[6]*v[1] + m[10]*v[2],
   ];
 }}
 function vNorm(v) {{
@@ -631,7 +662,7 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if (sh.includes("rotor_star")) {{
+    if (sh.includes("rotor_star") || sh.includes("yoke_star")) {{
       for (const deg of [0, 120, 240]) {{
         const rad = deg * Math.PI / 180, ca = Math.cos(rad), sa = Math.sin(rad);
         const cs = [];
@@ -647,7 +678,7 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if (sh.includes("ball_link")) {{
+    if (sh.includes("ball_link") || sh.startsWith("pitch_link_")) {{
       const emitSub = (ax0, ax1, ay0, ay1, az0, az1) => {{
         const cs = [];
         for (const lz of [az0, az1])
@@ -655,9 +686,65 @@ function addPartMesh(arr, pt) {{
             for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
         addBox8(arr, cs, rgb);
       }};
-      emitSub(-3.2, 3.2, -3.2, 3.2, lz0 + 10, lz1 - 10);
-      emitSub(-8.5, 8.5, -5.0, 5.0, lz0, lz0 + 16);
-      emitSub(-8.5, 8.5, -5.0, 5.0, lz1 - 16, lz1);
+      emitSub(-3.4, 3.4, -3.4, 3.4, lz0 + 10, lz1 - 10);
+      emitSub(-8.8, 8.8, -6.0, 5.0, lz0, lz0 + 17);
+      emitSub(-8.8, 8.8, -6.0, 5.0, lz1 - 17, lz1);
+      return;
+    }}
+
+    if (sh.includes("52731") || sh.includes("52730")) {{
+      // Heavy-Duty CV Joint: 52731 Male Ball + stem, 52730 Female Bell + 3L integrated axle!
+      const emitSub = (ax0, ax1, ay0, ay1, az0, az1) => {{
+        const cs = [];
+        for (const lz of [az0, az1])
+          for (const ly of [ay0, ay1])
+            for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
+        addBox8(arr, cs, rgb);
+      }};
+      if (sh.includes("52731")) {{
+        emitSub(-9.2, 9.2, -9.2, 9.2, -9.0, 9.0);     // CV Male ball head
+        emitSub(-6.0, 6.0, -6.0, 6.0, 9.0, 49.5);     // Axle socket barrel
+      }} else {{
+        emitSub(-12.5, 12.5, -12.5, 12.5, -19.5, 5.0); // CV Female bell cup
+        emitSub(-4.8, 4.8, -4.8, 4.8, -69.0, -19.5);   // 3L integrated vertical yoke axle
+      }}
+      return;
+    }}
+
+    if (sh.endsWith("_pitch_horn")) {{
+      // Authentic 32140 2x4 L-Beam Thick (4L arm Z=[-9..69], 2L stub X=[-9..29] at Z=[51..69])
+      const emitSub = (ax0, ax1, ay0, ay1, az0, az1) => {{
+        const cs = [];
+        for (const lz of [az0, az1])
+          for (const ly of [ay0, ay1])
+            for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
+        addBox8(arr, cs, rgb);
+      }};
+      emitSub(-9, 9, ly0, ly1, -9, 69);
+      emitSub(9, 29, ly0, ly1, 51, 69);
+      return;
+    }}
+
+    if (sh.includes("airfoil_65422")) {{
+      // Official LEGO V-22 Osprey 65422 19L Rotor Blade: 3L root beam (Y=[-29..29]) + swept tapered airfoil (Y=[-350..-24])
+      const emitSub = (ax0, ax1, ay0, ay1, az0, az1) => {{
+        const cs = [];
+        for (const lz of [az0, az1])
+          for (const ly of [ay0, ay1])
+            for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
+        addBox8(arr, cs, rgb);
+      }};
+      emitSub(-9.5, 9.5, -29, 29, -9.5, 9.5); // 3-hole root beam
+      const foil1 = [
+        xf(-26, -24, -4.2), xf(18, -24, -4.2), xf(-39, -180, -3.2), xf(17, -180, -3.2),
+        xf(-26, -24,  4.2), xf(18, -24,  4.2), xf(-39, -180,  3.2), xf(17, -180,  3.2),
+      ];
+      addBox8(arr, foil1, rgb);
+      const foil2 = [
+        xf(-39, -180, -3.2), xf(17, -180, -3.2), xf(-31, -350, -1.8), xf(13, -350, -1.8),
+        xf(-39, -180,  3.2), xf(17, -180,  3.2), xf(-31, -350,  1.8), xf(13, -350,  1.8),
+      ];
+      addBox8(arr, foil2, rgb);
       return;
     }}
 
@@ -765,7 +852,7 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if ((sh.includes("_axle") || sh.includes("_shaft") || sh.includes("_rod") || sh.includes("scissor_pin") || sh === "cyclic_stick" || sh.includes("_pin") || sh.includes("_pivot") || sh.includes("_tip")) && (lx1 - lx0) >= 28 && (ly1 - ly0) <= 18 && (lz1 - lz0) <= 18) {{
+    if ((sh.includes("_axle") || sh.includes("_shaft") || sh.includes("_rod") || sh.endsWith("_spindle") || sh === "mast_cv_stub" || sh.includes("scissor_pin") || sh === "cyclic_stick" || sh.includes("_pin") || sh.includes("_pivot") || sh.includes("_tip")) && (lx1 - lx0) >= 28 && (ly1 - ly0) <= 18 && (lz1 - lz0) <= 18) {{
       // Slim cylindrical Technic axle / pin along local X!
       const isPin = sh.includes("_pin") || sh.includes("_pivot") || sh.includes("_tip");
       const segs = 8, rad = isPin ? 5.2 : 4.8;
@@ -906,6 +993,13 @@ function bucketKeyOf(studyId, gname, pt) {{
     if (sh.startsWith("sw_rot_")) return gname + "::n2_sw_rot";
     if (sh === "scissor_arm_hi") return gname + "::n2_sc_hi";
     if (sh === "scissor_knee_axle" || sh === "scissor_arm_lo_fork" || sh === "scissor_mid_axle" || sh === "scissor_arm_lo_socket") return gname + "::n2_sc_lo";
+    if (sh.startsWith("yoke_")) return gname + "::n2m_yoke";
+    if (sh.startsWith("blade_0_")) return gname + "::n2m_blade_0";
+    if (sh.startsWith("blade_1_")) return gname + "::n2m_blade_1";
+    if (sh.startsWith("blade_2_")) return gname + "::n2m_blade_2";
+    if (sh === "pitch_link_0") return gname + "::n2m_pl_0";
+    if (sh === "pitch_link_1") return gname + "::n2m_pl_1";
+    if (sh === "pitch_link_2") return gname + "::n2m_pl_2";
     return gname;
   }}
   if (studyId === "s1c") {{
@@ -1083,7 +1177,75 @@ function solveN2IK(meta) {{
   const scHiM = m4AlignSeg(sT0, sK0, [0, 0, 1], sT1, sK1, sH1);
   const scLoM = m4AlignSeg(sK0, sQ0, [0, 0, 1], sK1, sQ1, sH1);
 
-  return {{ dY, azDeg, azRad, rotM, sliderM, ringM, swFixM, swRotM, acts, antiLoM, antiHiM, scHiM, scLoM }};
+  // 5. Exact 6-DOF V-22 Rotor Head IK (Heavy-Duty CV Gimbal 52730/52731 + 120-deg Yoke 44374 + 3x Feathering Blades 65422 + 3x Pitch Links 32293):
+  let yokeM = rotM;
+  const bladeM = [rotM, rotM, rotM];
+  const plM = [rotM, rotM, rotM];
+  const bladePitchDeg = [0, 0, 0];
+  if (meta.hubY && meta.swPlBalls && meta.bladeTheta0Deg) {{
+    const hubY = meta.hubY;
+    const bY = meta.bladeY || 780.0;
+    const Lpl = meta.plLen || 160.0;
+    const Rhorn = meta.hornR || 100.0;
+    const Lhorn = meta.hornL || 60.0;
+    const phi0 = (meta.phiBaseDeg || 149.036243) * Math.PI / 180.0;
+    const cb0 = Math.cos(phi0), sb0 = Math.sin(phi0);
+    const gPitch = kin.n2GimbalPitch || 0.0;
+    const gRoll  = kin.n2GimbalRoll  || 0.0;
+
+    // Homokinetic CV Joint centered at (0, hubY, 0): world tip-path-plane flapping tilt + 1:1 constant-velocity azimuth spin!
+    const gimbalM = m4PivotXYZ(0, hubY, 0, gPitch, 0, -gRoll);
+    yokeM = m4Mul(gimbalM, rotM);
+    const yokeInv = m4RigidInv(yokeM);
+
+    const armsLocal = [
+      [0.0, 1.0],
+      [-Math.sqrt(3.0) * 0.5, -0.5],
+      [ Math.sqrt(3.0) * 0.5, -0.5],
+    ];
+    for (let k = 0; k < 3; k++) {{
+      const [lxA, lzA] = armsLocal[k];
+      const ux = cb0 * lxA + sb0 * lzA;
+      const uz = -sb0 * lxA + cb0 * lzA;
+      const vx = uz, vz = -ux;
+      const uVec = [ux, 0.0, uz];
+      const pSw0 = meta.swPlBalls[k];
+      const pSw1 = m4MulPt(swRotM, pSw0);
+      // Express transformed swashplate lower ball in Yoke local rigid frame:
+      const pSwY = m4MulPt(yokeInv, pSw1);
+      const dx = pSwY[0] - Rhorn * ux;
+      const dy = pSwY[1] - bY;
+      const dz = pSwY[2] - Rhorn * uz;
+      const aCoef = 2.0 * Lhorn * (dx * vx + dz * vz);
+      const bCoef = 2.0 * Lhorn * dy;
+      const rhs = (dx*dx + dy*dy + dz*dz) + Lhorn*Lhorn - Lpl*Lpl;
+      const amp = Math.hypot(aCoef, bCoef) || 1e-9;
+      const phiEq = Math.atan2(bCoef, aCoef);
+      const ratio = Math.max(-1.0, Math.min(1.0, rhs / amp));
+      const dAng = Math.acos(ratio);
+      const wrap = (a) => ((a + Math.PI) % (2.0 * Math.PI) + 2.0 * Math.PI) % (2.0 * Math.PI) - Math.PI;
+      const c1 = wrap(phiEq + dAng), c2 = wrap(phiEq - dAng);
+      // Operating pitch branch centered near +0.20 rad (+11 deg, covers [-50..+70 deg] without branch flip!)
+      const theta = (Math.abs(c1 - 0.20) < Math.abs(c2 - 0.20)) ? c1 : c2;
+      bladePitchDeg[k] = theta * 180.0 / Math.PI;
+
+      const theta0 = meta.bladeTheta0Deg[k] * Math.PI / 180.0;
+      const dTheta = theta - theta0;
+      // Right-handed Rodrigues rotation around uVec through (0, bY, 0): uVec x vVec = (0, +1, 0) = +wVec!
+      const featherM = m4Mul(m4Trans(0, bY, 0), m4Mul(m4AxisAngle(uVec, dTheta), m4Trans(0, -bY, 0)));
+      bladeM[k] = m4Mul(yokeM, featherM);
+
+      // Exact rest & current Pitch Horn ball centers -> m4AlignSeg locks 32293 to <1e-12 LDU!
+      const ct0 = Math.cos(theta0), st0 = Math.sin(theta0);
+      const pH0 = [Rhorn * ux + Lhorn * ct0 * vx, bY + Lhorn * st0, Rhorn * uz + Lhorn * ct0 * vz];
+      const pH1 = m4MulPt(bladeM[k], pH0);
+      const ref0 = vNorm([-pSw0[0], 0.0, -pSw0[2]]);
+      const ref1 = vNorm(m4MulDir(swRotM, ref0));
+      plM[k] = m4AlignSeg(pSw0, pH0, ref0, pSw1, pH1, ref1);
+    }}
+  }}
+
+  return {{ dY, azDeg, azRad, rotM, sliderM, ringM, swFixM, swRotM, acts, antiLoM, antiHiM, scHiM, scLoM, yokeM, bladeM, plM, bladePitchDeg }};
 }}
 
 function computeBucketMatrix(study, bkey, t) {{
@@ -1117,6 +1279,13 @@ function computeBucketMatrix(study, bkey, t) {{
     if (tag === "n2_sw_rot")        return ik.swRotM;
     if (tag === "n2_sc_hi")         return ik.scHiM;
     if (tag === "n2_sc_lo")         return ik.scLoM;
+    if (tag === "n2m_yoke")         return ik.yokeM;
+    if (tag === "n2m_blade_0")      return ik.bladeM[0];
+    if (tag === "n2m_blade_1")      return ik.bladeM[1];
+    if (tag === "n2m_blade_2")      return ik.bladeM[2];
+    if (tag === "n2m_pl_0")         return ik.plM[0];
+    if (tag === "n2m_pl_1")         return ik.plM[1];
+    if (tag === "n2m_pl_2")         return ik.plM[2];
     return m4Id();
   }}
 
@@ -1472,28 +1641,38 @@ function updateN2Telemetry() {{
     const extra = (activeId === "n2m") ? ` · ${{(h*18).toFixed(0)}}° mot.` : "";
     return `<span class="${{warn}}">${{(h*0.4).toFixed(1)}} mm (${{(h/20).toFixed(2)}} stud${{extra}})</span>`;
   }};
+  const bladeHtml = (activeId === "n2m" && st.meta.hubY)
+    ? `<div class="text-rose-300 pt-0.5 border-t border-slate-700/70">Passo Pale 65422: P1 <b>${{ik.bladePitchDeg[0].toFixed(1)}}°</b> · P2 <b>${{ik.bladePitchDeg[1].toFixed(1)}}°</b> · P3 <b>${{ik.bladePitchDeg[2].toFixed(1)}}°</b></div>` +
+      `<div class="text-cyan-300">Gimbal CV 52730/52731: Pitch ${{kin.n2GimbalPitch.toFixed(1)}}° · Roll ${{kin.n2GimbalRoll.toFixed(1)}}°</div>`
+    : "";
   el.innerHTML =
     `<div><span class="text-sky-300 font-bold">${{activeId === "n2m" ? "Mot. A (22169 Fronte)" : "Att. A (Pitch Blue)"}}:</span> ${{fmt(ik.acts.A.h)}}</div>` +
     `<div><span class="text-emerald-300 font-bold">${{activeId === "n2m" ? "Mot. B (22169 SX)" : "Att. B (Roll SX Green)"}}:</span> ${{fmt(ik.acts.B.h)}}</div>` +
     `<div><span class="text-amber-300 font-bold">${{activeId === "n2m" ? "Mot. C (22169 DX)" : "Att. C (Roll DX Orange)"}}:</span> ${{fmt(ik.acts.C.h)}}</div>` +
-    `<div class="text-slate-400 pt-0.5 border-t border-slate-700/70">Cardano U: Roll ${{kin.n2Roll.toFixed(1)}}° (Green 64179) · Pitch ${{kin.n2Pitch.toFixed(1)}}° (Blue)</div>`;
+    `<div class="text-slate-400 pt-0.5 border-t border-slate-700/70">Cardano U: Roll ${{kin.n2Roll.toFixed(1)}}° (Green 64179) · Pitch ${{kin.n2Pitch.toFixed(1)}}° (Blue)</div>` +
+    bladeHtml;
 }}
 
 function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
   if (activeId === "n2" || activeId === "n2m") {{
     const desc = (activeId === "n2m")
-      ? "Variante Motorizzata Opzione A: 3× Control+ Large Motor 22169 (encoder assoluto) verticali coassiali 1:1 sotto i 3× 92693 in gabbia PRGB a doppia flangia (12 pin/motore, sezione 12.0 × 12.8 cm). Hub 88012/45601 remoto in gondola o fusoliera."
+      ? "Catena completa Nacella N2-M + N1 (513 pz, 0/0/0): 3× Control+ L-Motor 22169 → 3× 92693 → Ralla 60T + Cardano 2 Assi → 3× Pitch Links 32293 → Giunto Omocinetico 52730/52731 + Yoke 120° (44374 + 6× 22961) + 3× Pale V-22 65422."
       : "Cinematica multibody esatta (COMSOL/RecurDyn): Slitta C (Red 32034) + Cardano U 2 assi (Green 64179) + Ralla 60T (18939/18938) + Forbice Anti-Rotazione R-R-S (Green) + 3× P-S-S (92693 + bielle 2739a) + Forbice Rotante R-R-S (Orange).";
+    const gimbalSliders = (activeId === "n2m")
+      ? makeSlider("n2gp", "Gimbal Flapping Pitch (Giunto CV 52730/52731 · ±8° V-22)", -8, 8, 0.5, kin.n2GimbalPitch, "°", "v => {{ kin.n2GimbalPitch = v; updateN2Telemetry(); }}") +
+        makeSlider("n2gr", "Gimbal Flapping Roll (Giunto CV 52730/52731 · ±8° V-22)", -8, 8, 0.5, kin.n2GimbalRoll, "°", "v => {{ kin.n2GimbalRoll = v; updateN2Telemetry(); }}")
+      : "";
     pan.innerHTML =
-      makeSlider("n2col", "Collettivo (corsa 92693: 0..60 LDU, neutro=30)", 0, 60, 1, kin.n2Coll, " LDU", "v => {{ kin.n2Coll = v; updateN2Telemetry(); }}") +
+      makeSlider("n2col", "Collettivo (corsa 92693: 0..60 LDU · 0° pale ≈ 20)", 0, 60, 1, kin.n2Coll, " LDU", "v => {{ kin.n2Coll = v; updateN2Telemetry(); }}") +
       makeSlider("n2pit", "Ciclico Pitch (Cardano asse X · Att. A vs B/C)", -11, 11, 0.5, kin.n2Pitch, "°", "v => {{ kin.n2Pitch = v; updateN2Telemetry(); }}") +
       makeSlider("n2rol", "Ciclico Roll (Cardano asse Z · Att. B vs C)", -11, 11, 0.5, kin.n2Roll, "°", "v => {{ kin.n2Roll = v; updateN2Telemetry(); }}") +
-      makeSlider("n2az",  "Rotazione Albero Rotore (Manovella Yellow 24T)", 0, 360, 1, Math.round(kin.n2Azim), "°", "v => {{ kin.n2Spin=false; kin.n2Azim = v; document.getElementById('n2-spin-chk').checked=false; }}") +
+      gimbalSliders +
+      makeSlider("n2az",  "Rotazione Albero Rotore (Manovella Yellow 24T)", 0, 360, 1, Math.round(kin.n2Azim), "°", "v => {{ kin.n2Spin=false; kin.n2Azim = v; document.getElementById('n2-spin-chk').checked=false; updateN2Telemetry(); }}") +
       `<div id="n2-telemetry" class="px-2.5 py-1.5 rounded border border-slate-700 bg-slate-800/80 text-[10px] font-mono space-y-0.5 text-slate-200"></div>
       <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-0.5">
         <input id="n2-spin-chk" type="checkbox" class="accent-emerald-500" ${{kin.n2Spin ? "checked" : ""}} onchange="kin.n2Spin = this.checked" />
-        Rotazione continua rotore (osserva ralla 60T, piatto Yellow e forbice R-R-S Orange!)
+        Rotazione continua rotore (osserva passo ciclico pale 65422, bielle 32293 e forbice R-R-S Orange!)
       </label>
       <p class="text-[10px] text-slate-400 leading-snug">${{desc}}</p>`;
     updateN2Telemetry();
@@ -1611,6 +1790,7 @@ function frame(ts) {{
     kin.n2Azim = (kin.n2Azim + dt * 55) % 360;
     const lbl = document.getElementById("val-n2az");
     if (lbl) lbl.textContent = Math.round(kin.n2Azim) + "°";
+    if (activeId === "n2m") updateN2Telemetry();
   }}
   if (activeId === "s1c") {{
     const driveOn = kin.s1cSpin && !kin.s1cBrake && (kin.s1cEngL || kin.s1cEngR);

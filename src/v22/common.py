@@ -77,9 +77,9 @@ R_GEAR_Y: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0)
 # Part categories for OBB Technic audit
 PIN_KEYS: Set[str] = {"2780", "3673", "6558", "6628", "3749", "43093", "2736"}
 AXLE_KEYS: Set[str] = {"3704", "32062", "4519", "3705", "32073", "3706", "3707", "3708", "30374"}
-LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677", "44374", "64179", "64178", "32140", "32526"}
+LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677", "44374", "64179", "64178", "32140", "32526", "65422"}
 HOLE_BRICK_KEYS: Set[str] = {"6541", "3700", "32000", "3701", "3894", "3702", "2730", "3895", "3703", "32064a", "3709", "3738", "32125"}
-CONNECTOR_KEYS: Set[str] = {"59443", "6538b", "61903", "6536", "32039", "32013", "32034", "48989", "32174", "32474", "32184", "99009", "99010", "53585", "62743", "99012", "18938", "18939", "6539", "32187", "6641", "92693", "52730", "52731", "22169"}
+CONNECTOR_KEYS: Set[str] = {"59443", "6538b", "61903", "6536", "32039", "32013", "32034", "48989", "32174", "32474", "32184", "99009", "99010", "53585", "62743", "99012", "18938", "18939", "6539", "32187", "6641", "92693", "52730", "52731", "22169", "22961"}
 BALL_LINK_KEYS: Set[str] = {"32005a", "32293"}
 GEAR_KEYS: Set[str] = {"3647", "4019", "94925", "6542b", "18946", "3648b", "3649", "3650c", "6589", "32270", "32269", "4716"}
 BEVEL_KEYS: Set[str] = {"32270", "32269", "6589", "3650c"}
@@ -211,7 +211,7 @@ def audit_technic_obb_collisions(
             # and 10.2mm ball joint 32474 snapping cleanly into 32174 ball socket
             if (ki in {"6628", "2736"} and kj in BALL_LINK_KEYS) or (kj in {"6628", "2736"} and ki in BALL_LINK_KEYS):
                 continue
-            if {ki, kj} == {"32174", "32474"}:
+            if {ki, kj} in ({"32174", "32474"}, {"52730", "52731"}):
                 continue
             # Snap-together turntables (99009+99010 and 18938+18939) & gimbal ball 53585 inside turntable center
             if {ki, kj} in ({"99009", "99010"}, {"18938", "18939"}) or (
@@ -236,7 +236,7 @@ def audit_technic_obb_collisions(
                 continue
 
             # Exact stepped sub-OBB geometry checks for 60T turntables (18938/18939), 28T turntables (99009/99010),
-            # Mini Linear Actuator (92693), and Cross Block 1x3 with 4 Pins (48989: solid body Z=[-10,10], pins Z=±[10,30]).
+            # Mini Linear Actuator (92693), Cross Block (48989), Motor (22169), CV Bell (52730), and Axle-Pinhole (22961).
             def _stepped_sub_obbs(pp: PlacedPart, shrink: float = 0.35):
                 r = pp.rot
                 axes = ((r[0], r[3], r[6]), (r[1], r[4], r[7]), (r[2], r[5], r[8]))
@@ -288,9 +288,17 @@ def audit_technic_obb_collisions(
                         _mk(-29.0, 29.0, -39.0, 39.0,  30.0, 130.0),
                         _mk(-30.0, 30.0, -29.0, 29.0, 130.0, 150.0),
                     ]
+                if pp.part_key == "52730":
+                    return [
+                        _mk(-13.5, 13.5, -13.5, 13.5, -20.0, 5.3),
+                    ]
+                if pp.part_key == "22961":
+                    return [
+                        _mk(-9.0, 9.0, -10.0, 10.0, -9.0, 9.0),
+                    ]
                 return None
 
-            _STEPPED_KEYS = {"18938", "18939", "99009", "99010", "92693", "48989", "22169"}
+            _STEPPED_KEYS = {"18938", "18939", "99009", "99010", "92693", "48989", "22169", "52730", "22961"}
             if ki in _STEPPED_KEYS:
                 if not any(
                     obb_overlap(sub, obbs[j]) and not (kj in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pj, sub))

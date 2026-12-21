@@ -54,7 +54,8 @@ SUBMODELS = [
     ("sub_n2m_motori_22169_e_attuatori.ldr", "3x Motori Control+ Large 22169 (Opzione A) coassiali -> 3x 92693c01 + 3 bielle 2739a"),
     ("sub_n2m_cardano_e_anti_rotazione.ldr", "Cardano reale a 2 assi (slitta 32034 Red + anello 64179 Green) e Forbice Anti-Rotazione R-R-S"),
     ("sub_n2m_piatto_fisso_60t.ldr",         "Ralla fissa 60T (18939) in collare 64179 + culla Pitch Blue + 3 attacchi rigidi 48989"),
-    ("sub_n2m_piatto_rotante_e_forbice.ldr", "Ralla rotante 60T (18938) in collare Yellow 64179 + 3 sfere passo Red + Forbice Rotante R-R-S Orange"),
+    ("sub_n2m_piatto_rotante_e_forbice.ldr", "Ralla rotante 60T (18938) in collare Yellow 64179 + 3 torrette passo + Forbice Rotante R-R-S Orange"),
+    ("sub_n2m_yoke_e_pale_v22.ldr",          "Testa Rotore V-22: Giunto Omocinetico 52730/52731 + Yoke 120 deg + 3x Pale 65422 + 3x Pitch Links 32293"),
 ]
 
 
@@ -68,6 +69,8 @@ def classify_part(pp: PlacedPart) -> str:
         return "sub_n2m_piatto_fisso_60t.ldr"
     if sec == "Rotating Swashplate":
         return "sub_n2m_piatto_rotante_e_forbice.ldr"
+    if sec == "Rotor Yoke & Blades":
+        return "sub_n2m_yoke_e_pale_v22.ldr"
     return "sub_n2m_gabbia_prgb_e_mast.ldr"
 
 
@@ -555,9 +558,33 @@ def build_n2m_motorized_swashplate() -> LDrawModel:
                 continue
             m.place_ldu("2780", BLACK, s * 50.0, Y_SW_ROT, z_p, R_PIN_X, custom_shape="sw_rot_pin")
 
-    m.place_ldu("6628", RED,   0.0, Y_SW_ROT, -50.0, R_TOWBALL_MZ, custom_shape="sw_rot_pitch_ball_1")
-    m.place_ldu("6628", RED,  70.0, Y_SW_ROT,  40.0, R_TOWBALL_PX, custom_shape="sw_rot_pitch_ball_2")
-    m.place_ldu("6628", RED, -70.0, Y_SW_ROT,  40.0, R_TOWBALL_MX, custom_shape="sw_rot_pitch_ball_3")
+    # 3x Rigid Elevated Pitch-Link Turrets on Rotating Swashplate (Y_SW_ROT=520 -> Y_PL_BOT=600 -> clean 32013 ball heads!):
+    # Exact 120-deg equilateral layout at R ~ 118 LDU:
+    #   Ball 0: (   0, 600, -120) [R=120.0, az=-90.0 deg]
+    #   Ball 1: (+100, 600,  +60) [R=116.6, az=+31.0 deg]
+    #   Ball 2: (-100, 600,  +60) [R=116.6, az=+149.0 deg]
+    # All 3x 6628 towballs point OUTWARD (matching upper 2736 towballs), so 32293 +Y open sockets face INWARD at BOTH ends!
+    R_32013_UP_HZ = orient_axes((0.0, 0.0, 1.0), (-1.0, 0.0, 0.0), (0.0, -1.0, 0.0))  # Pinhole along Z, axle bore down -Y_up
+    R_32013_UP_HX = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0),  (0.0, -1.0, 0.0))  # Pinhole along X, axle bore down -Y_up
+    # - Turret 0 (Front -Z): symmetric twin 5L rails @ X=±20 + cross-bridge @ Z=-100 -> ball EXACT at (0.0, 600.0, -120.0)
+    for sx in (-20.0, 20.0):
+        m.place_ldu("32316", YELLOW, sx,  540.0,  -80.0, R_BEAM_Z_HY, custom_shape="sw_rot_turret_0")
+        m.place_ldu("2780",  BLACK,  sx,  530.0,  -40.0, R_PIN_Y,     custom_shape="sw_rot_pin")
+        m.place_ldu("2780",  BLACK,  sx,  550.0, -100.0, R_PIN_Y,     custom_shape="sw_rot_pin")
+    m.place_ldu("32523", YELLOW, 0.0, 560.0, -100.0, R_BEAM_X_HY,   custom_shape="sw_rot_turret_0")
+    m.place_ldu("43093", BLACK,  0.0, 570.0, -100.0, R_PIN_Y,       custom_shape="sw_rot_pin")
+    m.place_ldu("32013", LBG,    0.0, 600.0, -100.0, R_32013_UP_HZ, custom_shape="sw_rot_turret_0")
+    m.place_ldu("6628",  RED,    0.0, 600.0, -110.0, R_TOWBALL_MZ,  custom_shape="sw_rot_pitch_ball_0")
+    # - Turret 1 (+X, +Z) & Turret 2 (-X, +Z): twin 3L Z-rails @ X=±40,±60 + X-bridge @ Z=+60 -> balls EXACT at (±100, 600, +60)
+    for s, k_idx, r_tb in ((1, 1, R_TOWBALL_PX), (-1, 2, R_TOWBALL_MX)):
+        for rx in (40.0, 60.0):
+            m.place_ldu("32523", YELLOW, s * rx, 540.0, 60.0, R_BEAM_Z_HY, custom_shape=f"sw_rot_turret_{k_idx}")
+            m.place_ldu("2780",  BLACK,  s * rx, 530.0, 40.0, R_PIN_Y,     custom_shape="sw_rot_pin")
+            m.place_ldu("2780",  BLACK,  s * rx, 550.0, 60.0, R_PIN_Y,     custom_shape="sw_rot_pin")
+        m.place_ldu("32523", YELLOW, s * 60.0, 560.0, 60.0, R_BEAM_X_HY,   custom_shape=f"sw_rot_turret_{k_idx}")
+        m.place_ldu("43093", BLACK,  s * 80.0, 570.0, 60.0, R_PIN_Y,       custom_shape="sw_rot_pin")
+        m.place_ldu("32013", LBG,    s * 80.0, 600.0, 60.0, R_32013_UP_HX, custom_shape=f"sw_rot_turret_{k_idx}")
+        m.place_ldu("6628",  RED,    s * 90.0, 600.0, 60.0, r_tb,          custom_shape=f"sw_rot_pitch_ball_{k_idx}")
 
     m.place_ldu("3705",   BLACK, -65.0, Y_SW_ROT, -20.0, R_PIN_X,         custom_shape="sw_rot_scissor_axle")
     m.place_ldu("32123b", LBG,   -25.0, Y_SW_ROT, -20.0, R_GEAR_X,        custom_shape="sw_rot_scissor_bush")
@@ -565,7 +592,6 @@ def build_n2m_motorized_swashplate() -> LDrawModel:
 
     m.place_ldu("6536",   BLACK, 0.0, Y_SCISSOR,        0.0, R_6536_MAST_MX, custom_shape="scissor_mast_hub")
     m.place_ldu("32123b", LBG,   0.0, Y_SCISSOR - 15.0, 0.0, R_GEAR_Y,       custom_shape="scissor_mast_bush")
-    m.place_ldu("32123b", LBG,   0.0, Y_SCISSOR + 15.0, 0.0, R_GEAR_Y,       custom_shape="scissor_mast_bush")
     p_sc_top  = (-20.0,  Y_SCISSOR)
     p_sc_ball = (-100.0, Y_SW_ROT)
     p_sc_knee = solve_2bar_knee(p_sc_top, p_sc_ball, 120.0, 80.0, side=-1.0)
@@ -591,30 +617,174 @@ def build_n2m_motorized_swashplate() -> LDrawModel:
     )
     m.place_ldu("32174", ORANGE, sx, sy, sz, r_sock, custom_shape="scissor_arm_lo_socket")
 
-    return m
+    # ========================================================================
+    # 6. V-22 Rotor Head: Heavy-Duty CV Joint (52730/52731) + 120-deg Yoke (44374) +
+    #    6x 22961 Feathering Bearings + 3x Red Pitch Horns + 3x V-22 Blades (65422) + 3x Red Pitch Links (32293)
+    # ========================================================================
+    m.next_step("Testa Rotore V-22: Giunto Omocinetico 52730/52731 + Yoke 120 deg + 3x Pale 65422 + 3x Pitch Links 32293", "Rotor Yoke & Blades")
+
+    Y_HUB       = 720.0   # Exact spherical center of Heavy-Duty CV Gimbal Joint (52731 + 52730)!
+    Y_YOKE_STAR = 745.0   # 44374 3-blade 120-deg rotor star on 52730 integrated axle (Y=[740..750])
+    Y_YOKE_ARM  = 760.0   # 3x 32523 radial Yoke arms (Y=[750..770], holes at r=20, 40, 60)
+    Y_BLADE     = 780.0   # Feathering pitch axis of all 3 blades (6x 22961 bearings Y=[770..790])!
+    L_PL        = 160.0   # Exact center-to-center length of 32293 (9L Steering Link)
+    R_HORN_BALL = 100.0   # Radial position of outward-facing 6628 ball center on solid 32140 Pitch Horn (r=90 + 10 = 100.0 LDU!)
+    L_HORN      = 60.0    # Perpendicular lever arm of Red Pitch Horn (tang = +60.0 LDU -> R_horn = 116.62 LDU exact match to sw_pl_balls!)
+    PHI_BASE_DEG = 180.0 - math.degrees(math.atan2(L_HORN, R_HORN_BALL))  # 149.04 deg -> aligns all 3 Pitch Horns dead vertical above the 3 swashplate balls!
+
+    # Upper Mast Extension into CV Male Ball (52731):
+    # 6538b at Y=650 (Y=[630..670], flush above 6536 @ 630 and flush below 52731 @ 670!) + 4519 3L at Y=685 (Y=[655..715]!)
+    m.place_ldu("6538b", BLACK, 0.0, 650.0, 0.0, R_GEAR_Y, custom_shape="mast_cv_joiner")
+    m.place_ldu("4519",  BLACK, 0.0, 685.0, 0.0, R_PIN_Y,  custom_shape="mast_cv_stub")
+    # 52731 Male Ball (LBG): local +Z points DOWN (-Y_up = LDraw +Y), ball center at Y_HUB=720.0, axle bore Y=[670..710]!
+    R_CV_MALE_UP   = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))
+    m.place_ldu("52731", LBG,   0.0, Y_HUB, 0.0, R_CV_MALE_UP, custom_shape="mast_cv_male_52731")
+
+    # 52730 Female Bell + 3L Integrated Axle (DBG): local -Z points UP (+Y_up = LDraw -Y), bell center at Y_HUB=720.0, axle Y=[740..789.5]!
+    cb0, sb0 = math.cos(math.radians(PHI_BASE_DEG)), math.sin(math.radians(PHI_BASE_DEG))
+    R_CV_BELL_UP   = orient_axes((cb0, 0.0, -sb0), (sb0, 0.0, cb0), (0.0, 1.0, 0.0))
+    m.place_ldu("52730", DBG,   0.0, Y_HUB, 0.0, R_CV_BELL_UP, custom_shape="yoke_cv_female_52730")
+
+    # 44374 3-Blade 120-deg Yoke Star (LBG) at Y_YOKE_STAR=745.0 + LBG retaining cap bush at Y=780.0 (clears 32523 arms @ Y=760!):
+    R_YOKE_STAR = orient_axes((cb0, 0.0, -sb0), (0.0, 1.0, 0.0), (sb0, 0.0, cb0))
+    m.place_ldu("44374", LBG,   0.0, Y_YOKE_STAR, 0.0, R_YOKE_STAR, custom_shape="yoke_star_44374")
+    m.place_ldu("3713",  LBG,   0.0, 780.0,       0.0, R_GEAR_Y,    custom_shape="yoke_hub_cap")
+
+    # Swashplate lower pitch-link ball positions (coll=0 static CAD pose):
+    sw_pl_balls = [
+        (   0.0, 600.0, -120.0),
+        ( 100.0, 600.0,   60.0),
+        (-100.0, 600.0,   60.0),
+    ]
+    blade_theta0_deg = []
+
+    def _p3(r_pos: float, v_pos: float, w_off: float, u_vec, v_vec, w_vec):
+        return (
+            r_pos * u_vec[0] + v_pos * v_vec[0] + w_off * w_vec[0],
+            Y_BLADE + r_pos * u_vec[1] + v_pos * v_vec[1] + w_off * w_vec[1],
+            r_pos * u_vec[2] + v_pos * v_vec[2] + w_off * w_vec[2],
+        )
+
+    for k in range(3):
+        if k == 0:
+            lx_a, lz_a = 0.0, 1.0
+        elif k == 1:
+            lx_a, lz_a = -math.sqrt(3.0) * 0.5, -0.5
+        else:
+            lx_a, lz_a =  math.sqrt(3.0) * 0.5, -0.5
+        ux = cb0 * lx_a + sb0 * lz_a
+        uz = -sb0 * lx_a + cb0 * lz_a
+        vx, vz = uz, -ux
+        u_ld = (ux, 0.0, uz)
+        v_ld = (vx, 0.0, vz)
+        w_ld = (0.0, -1.0, 0.0)
+
+        # --- YOKE ARM k (rigid with Gimbal, does NOT feather!) ---
+        R_YARM = orient_axes(v_ld, (0.0, 1.0, 0.0), u_ld)
+        m.place_ldu("32523", DBG,   40.0 * ux, Y_YOKE_ARM, 40.0 * uz, R_YARM,  custom_shape=f"yoke_arm_{k}")
+        m.place_ldu("2780",  BLACK, 20.0 * ux, 750.0,      20.0 * uz, R_PIN_Y, custom_shape=f"yoke_pin_{k}")
+
+        # 2x 22961 Feathering Bearings at r=40 & r=60, Y_BLADE=780:
+        R_BEAR = orient_axes((0.0, 1.0, 0.0), u_ld, v_ld)
+        m.place_ldu("22961", LBG, 40.0 * ux, Y_BLADE, 40.0 * uz, R_BEAR, custom_shape=f"yoke_bearing_{k}_in")
+        m.place_ldu("22961", LBG, 60.0 * ux, Y_BLADE, 60.0 * uz, R_BEAR, custom_shape=f"yoke_bearing_{k}_out")
+
+        # --- ANALYTICAL FEATHERING PITCH ANGLE theta_k FOR EXACT 160.000 LDU PITCH-LINK CLOSURE ---
+        p_sw = sw_pl_balls[k]
+        dx_s = p_sw[0] - R_HORN_BALL * ux
+        dy_s = p_sw[1] - Y_BLADE
+        dz_s = p_sw[2] - R_HORN_BALL * uz
+        a_coef = 2.0 * L_HORN * (dx_s * vx + dz_s * vz)
+        b_coef = 2.0 * L_HORN * dy_s
+        rhs    = (dx_s * dx_s + dy_s * dy_s + dz_s * dz_s) + L_HORN * L_HORN - L_PL * L_PL
+        amp = math.hypot(a_coef, b_coef)
+        phi_eq = math.atan2(b_coef, a_coef)
+        ratio = max(-1.0, min(1.0, rhs / amp))
+        d_ang = math.acos(ratio)
+        def _wrap(a):
+            return (a + math.pi) % (2.0 * math.pi) - math.pi
+        c1, c2 = _wrap(phi_eq + d_ang), _wrap(phi_eq - d_ang)
+        theta = c1 if abs(c1 - (-0.35)) < abs(c2 - (-0.35)) else c2
+        blade_theta0_deg.append(round(math.degrees(theta), 4))
+
+        ct, st = math.cos(theta), math.sin(theta)
+        u_up  = (ux, 0.0, uz)
+        vp_up = (ct * vx, st, ct * vz)
+        wp_up = (-st * vx, ct, -st * vz)
+        u_b  = (u_up[0],  -u_up[1],  u_up[2])
+        vp_b = (vp_up[0], -vp_up[1], vp_up[2])
+        wp_b = (wp_up[0], -wp_up[1], wp_up[2])
+
+        # --- FEATHERING SPINDLE + CENTRIFUGAL RETENTION BUSH + PITCH HORN + BLADE GRIP + V-22 BLADE 65422 ---
+        tag_b = f"blade_{k}"
+        R_AX_U       = orient_axes(u_b, wp_b, vp_b)
+        R_BUSH_U     = orient_axes(wp_b, vp_b, u_b)
+        R_BUSH_LEVEL = orient_axes(w_ld, v_ld, u_ld)  # Axisymmetric cylinder aligned to horizon (no rotated box corner!)
+        p_sp = _p3(100.0, 0.0, 0.0, u_up, vp_up, wp_up)
+        m.place_ldu("3707",   BLACK,  p_sp[0],  p_sp[1],  p_sp[2],  R_AX_U,       custom_shape=f"{tag_b}_spindle")
+        p_ret = _p3(25.0, 0.0, 0.0, u_up, vp_up, wp_up)
+        m.place_ldu("32123b", YELLOW, p_ret[0], p_ret[1], p_ret[2], R_BUSH_LEVEL, custom_shape=f"{tag_b}_ret_bush")
+
+        # 2. Single-Piece Solid Red Pitch Horn (32140 2x4 L-Beam Thick @ r=80 [70..90], built-in axle hole at (0,0,0) keyed directly on 3707 spindle!)
+        #    + Flush LBG 6628 Towball Pin at (0,0,60) (r=[70..90], flange @ r=90, ball center EXACT @ r=100.0, tang=60.0 -> ZERO protruding pins!)
+        R_HORN_32140 = orient_axes(wp_b, (-u_b[0], -u_b[1], -u_b[2]), vp_b)  # local +X = +wp_up (stub up), local Y = radial r=[70..90], local +Z = +vp_up (tang 0..60)
+        p_h = _p3(80.0, 0.0, 0.0, u_up, vp_up, wp_up)
+        m.place_ldu("32140", RED, p_h[0], p_h[1], p_h[2], R_HORN_32140, custom_shape=f"{tag_b}_pitch_horn")
+        R_TB_OUT = orient_axes((-u_b[0], -u_b[1], -u_b[2]), wp_b, (-vp_b[0], -vp_b[1], -vp_b[2]))
+        p_tb = _p3(90.0, L_HORN, 0.0, u_up, vp_up, wp_up)
+        m.place_ldu("6628", LBG, p_tb[0], p_tb[1], p_tb[2], R_TB_OUT, custom_shape=f"{tag_b}_horn_ball")
+
+        # 3. Blade Root Grip (3x 6536 Black at r=110, 130, 150 + outer bush 3713 @ r=170 + 3x 2780 pins) + V-22 Blade 65422 (Black, 19L)!
+        #    Mounted on -vp_up side (tang=-20) so 65422 airfoil chord spans tang in [-39..+20] -> true quarter-chord balance on spindle & 40 LDU clear of pitch link @ tang=+60!
+        R_GRIP_6536 = orient_axes(u_b, (-vp_b[0], -vp_b[1], -vp_b[2]), wp_b)
+        R_PIN_WP    = orient_axes(wp_b, vp_b, u_b)
+        for r_g in (110.0, 130.0, 150.0):
+            pg = _p3(r_g, 0.0, 0.0, u_up, vp_up, wp_up)
+            m.place_ldu("6536", BLACK, pg[0], pg[1], pg[2], R_GRIP_6536, custom_shape=f"{tag_b}_grip")
+            pp = _p3(r_g, -20.0, 10.0, u_up, vp_up, wp_up)
+            m.place_ldu("2780", BLACK, pp[0], pp[1], pp[2], R_PIN_WP, custom_shape=f"{tag_b}_grip_pin")
+        p_cap = _p3(170.0, 0.0, 0.0, u_up, vp_up, wp_up)
+        m.place_ldu("3713", LBG, p_cap[0], p_cap[1], p_cap[2], R_BUSH_U, custom_shape=f"{tag_b}_tip_bush")
+
+        R_BLADE_65422 = orient_axes((-vp_b[0], -vp_b[1], -vp_b[2]), (-u_b[0], -u_b[1], -u_b[2]), wp_b)
+        p_bl = _p3(130.0, -20.0, 20.0, u_up, vp_up, wp_up)
+        m.place_ldu("65422", BLACK, p_bl[0], p_bl[1], p_bl[2], R_BLADE_65422, custom_shape=f"{tag_b}_airfoil_65422")
+
+        # 4. Red Pitch Link 32293.dat (9L = 160.000 LDU EXACT!) linking sw_pl_balls[k] -> P_h(theta)!
+        # Open socket side (+Y_local, thickness 5.0 LDU) faces INWARD (-p_sw radial) so BOTH 6628 towballs enter the open sockets cleanly!
+        p_hb = _p3(R_HORN_BALL, L_HORN, 0.0, u_up, vp_up, wp_up)
+        ez_pl = _vec_norm((p_hb[0] - p_sw[0], -(p_hb[1] - p_sw[1]), p_hb[2] - p_sw[2]))
+        inward_ld = _vec_norm((-p_sw[0], 0.0, -p_sw[2]))
+        ex_pl = _vec_norm(_cross(inward_ld, ez_pl))
+        ey_pl = _vec_norm(_cross(ez_pl, ex_pl))
+        R_PL  = orient_axes(ex_pl, ey_pl, ez_pl)
+        m.place_ldu("32293", RED, p_sw[0], p_sw[1], p_sw[2], R_PL, custom_shape=f"pitch_link_{k}")
+
+    return m, blade_theta0_deg
 
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    parser = argparse.ArgumentParser(description="Build V-22 Osprey Nacelle Submodel N2-M (Option A): 3x Control+ L-Motor 22169 in PRGB Column + 60T Swashplate.")
+    parser = argparse.ArgumentParser(description="Build V-22 Osprey Nacelle Submodel N2-M (Option A): 3x Control+ L-Motor 22169 in PRGB Column + 60T Swashplate + V-22 Rotor Head & Blades.")
     parser.add_argument("--out-dir", default=os.path.join(root, "v22_osprey", "n2m_motorized_swashplate"))
     args = parser.parse_args()
 
-    model = build_n2m_motorized_swashplate()
+    model, blade_theta0_deg = build_n2m_motorized_swashplate()
     connected_n, floating = audit_physical_connectivity(model, tol_ldu=2.5)
     print(f"Physical kinematic connectivity : {connected_n}/{len(model.parts)} parts in ONE chain (floating={len(floating)})")
+    print(f"Static coll=0 blade pitch deg   : {blade_theta0_deg}")
     for fl in floating[:15]:
         print("  FLOATING:", fl)
 
     DY = 160.0
     meta = {
         "id": "n2m",
-        "title": "Nacella N2-M (Opzione A): 3x Motori Control+ L (22169) in Colonna PRGB + Swashplate 60T",
-        "subtitle": "Variante Motorizzata Fly-by-Wire: 3x 22169 (88013) verticali coassiali -> 3x 92693c01 in gabbia PRGB a doppia flangia (12 pin/motore, sezione 12.0 x 12.8 cm)",
-        "scale": "Sezione Nacella ~1:9 (Motorizzata Fly-by-Wire)",
+        "title": "Nacella N2-M + N1: 3x Motori 22169 + Swashplate 60T + Yoke CV 120° + 3x Pale V-22 (65422)",
+        "subtitle": "Catena Completa Fly-by-Wire: 3x 22169 -> 3x 92693 -> Ralla 60T + Cardano 2 Assi -> 3x Pitch Links 32293 -> Giunto Omocinetico 52730/52731 + Yoke 120° + 3x Pale 65422",
+        "scale": "Testa Rotore + Swashplate + PRGB ~1:9",
         "exclusions": [
-            "3x Control+ Large Motor 22169 (encoder assoluto) coassiali 1:1 sotto gli attuatori 92693c01 (zero rinvii conici)",
-            "Sezione fusto PRGB 12.0 x 12.8 cm (piu stretta della versione manuale 19.0 cm), Hub 88012/45601 remoto in gondola o fusoliera",
+            "3x Control+ Large Motor 22169 coassiali 1:1 -> 3x 92693 -> 3x Pitch Links 32293 -> 3x Pale 65422 con cuscinetti passo reali 22961",
+            "Giunto Omocinetico Heavy-Duty 52730/52731 (Gimbal ±11°) + Yoke 44374 a 120° esatti",
         ],
         "gimbalY": 280.0 + DY,
         "swBallY": 340.0 + DY,
@@ -637,6 +807,14 @@ def main():
         "scissorBall": [-100.0, 360.0 + DY, -20.0],
         "scissorL1": 120.0,
         "scissorL2": 80.0,
+        "hubY": 720.0,
+        "bladeY": 780.0,
+        "plLen": 160.0,
+        "hornR": 100.0,
+        "hornL": 60.0,
+        "phiBaseDeg": round(180.0 - math.degrees(math.atan2(60.0, 100.0)), 6),
+        "swPlBalls": [[0.0, 600.0, -120.0], [100.0, 600.0, 60.0], [-100.0, 600.0, 60.0]],
+        "bladeTheta0Deg": blade_theta0_deg,
     }
     finalize_study(
         study_id="v22_n2m",
