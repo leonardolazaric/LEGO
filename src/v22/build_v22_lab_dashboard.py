@@ -199,7 +199,8 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
-  n2:  "N2 v2 · Ralla 60T + Cardano 2 Assi + Forbici R-R-S + 3× 92693",
+  n2m: "N2-M · Motorizzato PRGB (3× 22169 + 92693 + Ralla 60T)",
+  n2:  "N2 v2 · Manuale (Ralla 60T + Cardano 2 Assi + 3× 92693)",
   s1c: "1C · Trasmissione Pura 60T + Ruota Libera OEI",
   s5b: "5B · Comandi Rotore Classico LEGO (~1:10)",
   s1b: "1B · Trasmissione Classica LEGO (~1:18)",
@@ -211,7 +212,7 @@ const TAB_LABELS = {{
 }};
 
 // ==================== GLOBAL STATE ====================
-let activeId = "n2";
+let activeId = "n2m";
 let gl = null, prog = null;
 let cam = {{ yaw: 0.72, pitch: 0.42, dist: 950, target: [0, 120, 0] }};
 let centerModel = [0, 120, 0];
@@ -586,6 +587,28 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
+    if (sh.endsWith("_22169")) {{
+      // Authentic Control+ Large Motor 22169 stepped housing (LBG front flange + DBG 3x4 barrel + Red 40940 output collar)
+      const emitSub = (ax0, ax1, ay0, ay1, az0, az1, col) => {{
+        const cs = [];
+        for (const lz of [az0, az1])
+          for (const ly of [ay0, ay1])
+            for (const lx of [ax0, ax1]) cs.push(xf(lx, ly, lz));
+        addBox8(arr, cs, col || rgb);
+      }};
+      const cLBG = [0.64, 0.66, 0.70];
+      const cDBG = [0.36, 0.40, 0.44];
+      const cRED = [0.81, 0.14, 0.14];
+      const cBLK = [0.12, 0.14, 0.17];
+      emitSub(-29.5, 29.5, -28.5, 28.5, -9.5,  10.0, cLBG); // Front head flange (4+4 pins)
+      emitSub(-26.5, 26.5, -26.5, 26.5, 10.0,  30.0, cLBG); // Tapered collar
+      emitSub(-28.5, 28.5, -38.5, 38.5, 30.0, 129.0, cDBG); // 3x4 main motor barrel
+      emitSub(-29.5, 29.5, -28.5, 28.5, 129.0, 149.5, cDBG); // Tail flange (4+2 pins)
+      emitSub(-8.5,   8.5,  -8.5,  8.5, -10.5,   8.0, cRED); // Red 40940 rotary output hub
+      emitSub(-5.0,   5.0,  -5.0,  5.0, 149.5, 158.0, cBLK); // Powered Up cable exit stub
+      return;
+    }}
+
     if (sh.includes("clutch_ring") || sh.includes("clutch_ext")) {{
       const segs = 12, rad = 0.5 * (lx1 - lx0) * 0.92;
       const ctr = xf(0, 0, 0.5*(lz0+lz1)), cA = xf(0, 0, lz0), cB = xf(0, 0, lz1);
@@ -860,18 +883,18 @@ function addPartMesh(arr, pt) {{
 function bucketKeyOf(studyId, gname, pt) {{
   const sh = String(pt[8] || "");
   const cx = 0.5 * (pt[0] + pt[1]);
-  if (studyId === "n2") {{
+  if (studyId === "n2" || studyId === "n2m") {{
     if (sh.startsWith("mast_") || sh === "scissor_mast_hub" || sh === "scissor_mast_bush" || sh === "scissor_pin_top") return gname + "::n2_mast";
     if (sh.startsWith("rotor_crank_")) return gname + "::n2_rotor_crank";
-    if (sh.startsWith("act_A_drive_")) return gname + "::n2_actA_drv";
+    if (sh.startsWith("act_A_drive_") || sh === "motor_A_direct_axle") return gname + "::n2_actA_drv";
     if (sh.startsWith("act_A_crank_") && sh !== "act_A_crank_bearing") return gname + "::n2_actA_crk";
     if (sh === "act_A_piston_ball") return gname + "::n2_actA_piston";
     if (sh === "act_A_pushrod")     return gname + "::n2_actA_link";
-    if (sh.startsWith("act_B_drive_")) return gname + "::n2_actB_drv";
+    if (sh.startsWith("act_B_drive_") || sh === "motor_B_direct_axle") return gname + "::n2_actB_drv";
     if (sh.startsWith("act_B_crank_") && sh !== "act_B_crank_bearing") return gname + "::n2_actB_crk";
     if (sh === "act_B_piston_ball") return gname + "::n2_actB_piston";
     if (sh === "act_B_pushrod")     return gname + "::n2_actB_link";
-    if (sh.startsWith("act_C_drive_")) return gname + "::n2_actC_drv";
+    if (sh.startsWith("act_C_drive_") || sh === "motor_C_direct_axle") return gname + "::n2_actC_drv";
     if (sh.startsWith("act_C_crank_") && sh !== "act_C_crank_bearing") return gname + "::n2_actC_crk";
     if (sh === "act_C_piston_ball") return gname + "::n2_actC_piston";
     if (sh === "act_C_pushrod")     return gname + "::n2_actC_link";
@@ -1069,7 +1092,7 @@ function computeBucketMatrix(study, bkey, t) {{
   if (parts.length < 2) return m4Id();
   const tag = parts[1];
 
-  if (study.meta.id === "n2") {{
+  if (study.meta.id === "n2" || study.meta.id === "n2m") {{
     const ik = solveN2IK(meta);
     const A = ik.acts.A, B = ik.acts.B, C = ik.acts.C;
     if (tag === "n2_mast")          return ik.rotM;
@@ -1349,7 +1372,7 @@ function selectStudy(sid) {{
 function renderTabs() {{
   const nav = document.getElementById("study-tabs");
   nav.innerHTML = "";
-  for (const sid of ["n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
+  for (const sid of ["n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
     const btn = document.createElement("button");
     btn.className = "px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition " +
       (sid === activeId ? "tab-active" : "tab-idle");
@@ -1441,22 +1464,27 @@ function toggleS1cControl(which) {{
 
 function updateN2Telemetry() {{
   const el = document.getElementById("n2-telemetry");
-  if (!el || !STUDIES.n2) return;
-  const ik = solveN2IK(STUDIES.n2.meta);
+  const st = STUDIES[activeId];
+  if (!el || !st || (activeId !== "n2" && activeId !== "n2m")) return;
+  const ik = solveN2IK(st.meta);
   const fmt = (h) => {{
     const warn = (h < -0.5 || h > 60.5) ? " text-rose-400" : "";
-    return `<span class="${{warn}}">${{(h*0.4).toFixed(1)}} mm (${{(h/20).toFixed(2)}} stud)</span>`;
+    const extra = (activeId === "n2m") ? ` · ${{(h*18).toFixed(0)}}° mot.` : "";
+    return `<span class="${{warn}}">${{(h*0.4).toFixed(1)}} mm (${{(h/20).toFixed(2)}} stud${{extra}})</span>`;
   }};
   el.innerHTML =
-    `<div><span class="text-sky-300 font-bold">Att. A (Pitch Blue):</span> ${{fmt(ik.acts.A.h)}}</div>` +
-    `<div><span class="text-emerald-300 font-bold">Att. B (Roll SX Green):</span> ${{fmt(ik.acts.B.h)}}</div>` +
-    `<div><span class="text-amber-300 font-bold">Att. C (Roll DX Orange):</span> ${{fmt(ik.acts.C.h)}}</div>` +
+    `<div><span class="text-sky-300 font-bold">${{activeId === "n2m" ? "Mot. A (22169 Fronte)" : "Att. A (Pitch Blue)"}}:</span> ${{fmt(ik.acts.A.h)}}</div>` +
+    `<div><span class="text-emerald-300 font-bold">${{activeId === "n2m" ? "Mot. B (22169 SX)" : "Att. B (Roll SX Green)"}}:</span> ${{fmt(ik.acts.B.h)}}</div>` +
+    `<div><span class="text-amber-300 font-bold">${{activeId === "n2m" ? "Mot. C (22169 DX)" : "Att. C (Roll DX Orange)"}}:</span> ${{fmt(ik.acts.C.h)}}</div>` +
     `<div class="text-slate-400 pt-0.5 border-t border-slate-700/70">Cardano U: Roll ${{kin.n2Roll.toFixed(1)}}° (Green 64179) · Pitch ${{kin.n2Pitch.toFixed(1)}}° (Blue)</div>`;
 }}
 
 function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
-  if (activeId === "n2") {{
+  if (activeId === "n2" || activeId === "n2m") {{
+    const desc = (activeId === "n2m")
+      ? "Variante Motorizzata Opzione A: 3× Control+ Large Motor 22169 (encoder assoluto) verticali coassiali 1:1 sotto i 3× 92693 in gabbia PRGB a doppia flangia (12 pin/motore, sezione 12.0 × 12.8 cm). Hub 88012/45601 remoto in gondola o fusoliera."
+      : "Cinematica multibody esatta (COMSOL/RecurDyn): Slitta C (Red 32034) + Cardano U 2 assi (Green 64179) + Ralla 60T (18939/18938) + Forbice Anti-Rotazione R-R-S (Green) + 3× P-S-S (92693 + bielle 2739a) + Forbice Rotante R-R-S (Orange).";
     pan.innerHTML =
       makeSlider("n2col", "Collettivo (corsa 92693: 0..60 LDU, neutro=30)", 0, 60, 1, kin.n2Coll, " LDU", "v => {{ kin.n2Coll = v; updateN2Telemetry(); }}") +
       makeSlider("n2pit", "Ciclico Pitch (Cardano asse X · Att. A vs B/C)", -11, 11, 0.5, kin.n2Pitch, "°", "v => {{ kin.n2Pitch = v; updateN2Telemetry(); }}") +
@@ -1467,7 +1495,7 @@ function renderKinematicsPanel() {{
         <input id="n2-spin-chk" type="checkbox" class="accent-emerald-500" ${{kin.n2Spin ? "checked" : ""}} onchange="kin.n2Spin = this.checked" />
         Rotazione continua rotore (osserva ralla 60T, piatto Yellow e forbice R-R-S Orange!)
       </label>
-      <p class="text-[10px] text-slate-400 leading-snug">Cinematica multibody esatta (COMSOL/RecurDyn): Slitta C (Red 32034) + Cardano U 2 assi (Green 64179) + Ralla 60T (18939/18938) + Forbice Anti-Rotazione R-R-S (Green) + 3× P-S-S (92693 + bielle 2739a) + Forbice Rotante R-R-S (Orange).</p>`;
+      <p class="text-[10px] text-slate-400 leading-snug">${{desc}}</p>`;
     updateN2Telemetry();
   }} else if (activeId === "s1c") {{
     const st = getS1cStatusInfo();
@@ -1579,7 +1607,7 @@ function drawBuffer(buf, count, isTrans) {{
 function frame(ts) {{
   const dt = 0.016;
   simTime += dt;
-  if (activeId === "n2" && kin.n2Spin) {{
+  if ((activeId === "n2" || activeId === "n2m") && kin.n2Spin) {{
     kin.n2Azim = (kin.n2Azim + dt * 55) % 360;
     const lbl = document.getElementById("val-n2az");
     if (lbl) lbl.textContent = Math.round(kin.n2Azim) + "°";
@@ -1658,7 +1686,7 @@ function frame(ts) {{
 
 window.addEventListener("DOMContentLoaded", () => {{
   initGL();
-  selectStudy("n2");
+  selectStudy("n2m");
   requestAnimationFrame(frame);
 }});
 </script>
@@ -1669,7 +1697,7 @@ window.addEventListener("DOMContentLoaded", () => {{
 
 def main():
     studies = {}
-    for s_key in ("n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
+    for s_key in ("n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
         p = Path(SCRATCH_DIR) / f"v22_{s_key}_interactive.json"
         with open(p, "r") as f:
             studies[s_key] = compact_study(json.load(f))

@@ -329,6 +329,8 @@ PARTS: Dict[str, PartSpec] = {
                       (-13.5, 13.5, -13.5, 13.5, -69.5, 5.3),  (2, 2, 4), shape="cv_joint", solid_voxels=False),
     "52731": PartSpec("52731.dat", "52731", "52731", "Technic Heavy-Duty CV Joint Male Ball",
                       (-10.0, 10.0, -9.5, 9.5, -9.3, 50.0),    (1, 1, 3), shape="cv_joint", solid_voxels=False),
+    "22169": PartSpec("22169.dat", "22169", "bb0959c01", "Electric Control+ Large Motor (88013)",
+                      (-30.0, 30.0, -39.0, 39.0, -10.0, 150.0), (3, 10, 8), shape="motor_l_22169", solid_voxels=False),
     "3743":  PartSpec("3743.dat",  "3743",  "3743",  "Technic Gear Rack 1 x 4",
                       (-40.0, 40.0, -6.0, 8.0, -10.0, 10.0),    (4, 2, 1), shape="gear_rack", solid_voxels=False),
     "62743": PartSpec("62743.dat", "62743", "62743", "Rotor Blade 2 x 16 with Axle Hole",
