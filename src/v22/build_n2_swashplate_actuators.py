@@ -1,28 +1,21 @@
 """
-V-22 Osprey Nacelle — Sottomodello N2 (v22_n2):
-Piatto Oscillante Tri-Pala + 3 Attuatori Lineari Reali (92693c01) + Forbice di Trascinamento & Guida Anti-Rotazione.
+V-22 Osprey Nacelle — Sottomodello N2 v2 (v22_n2):
+Piatto Oscillante Tri-Pala Cinematically Exact (Modello Multibody COMSOL / RecurDyn) in LEGO Technic Puro:
+  - Ralla Grande 60T (18939 LBG fissa / 18938 Black rotante) con collari 64179 innestati su tutti e 12 i fori reali!
+  - Cardano Reale a 2 Assi a Vista (U: Anello Cardanico 64179 Green su Pitch X + Slitta 32034 Red su Roll Z)
+    scorrevole sul Mast continuo (Giunto Cilindrico C: traslazione z + rotazione psi disaccoppiate)!
+  - Forbice Anti-Rotazione Reale R-R-S (Green: 32524 + forcella simmetrica 2x 6632 + 32174 Ball Socket su sfera 32474)
+    allineata ESATTAMENTE sul piano dell'asse di Roll (Y = Y_GIMBAL = 280.0 LDU -> 0.000 LDU di impuntamento in Collettivo, Pitch e Roll)!
+  - 3x Mini Linear Actuator Reali 92693c01 in catena 3x P-S-S (verticali fissi + 3 bielle sferiche 2739a su 6 sfere 6628,
+    supporti 48989 a doppio pin parallelo -> ZERO giochi parassiti e ZERO impuntamento radiale)!
+  - Forbice di Trascinamento Rotante Reale R-R-S (Orange: 32316 + forcella simmetrica 2x 6632 + 32174 Ball Socket su sfera 32474)
+    che trasmette 1:1 la rotazione psi dal Mast al piatto rotante Yellow senza impuntarsi in Pitch/Roll!
 
-100% catena meccanica aperta LEGO Technic (0 pezzi fluttuanti, 0 collisioni voxel,
-0 compenetrazioni 3D OBB SAT, 0 errori catalogo Rebrickable, fori reali 0.000 LDU via LeoCAD):
-  1. Telaio Aperto PRGB (sezione nacella) + Albero Rotore Continuo + Manovella Rotazione (Yellow 24T):
-     - Doppio telaio aperto 64179 (Y=60 e Y=120) con doppio cuscinetto albero rotore (Y=80 e Y=140)
-     - Albero rotore continuo Black 3708 (senza giunti nella zona collettivo Y=192..432)
-     - Manovella posteriore Yellow 24T -> coppia conica 12T perp 12T (Y=40) per ruotare il rotore a mano
-  2. 3x Mini Linear Actuator Reali (92693c01, corsa 3 stud = 60 LDU) su triangolo R = 100.0 LDU:
-     - Attuatore A (Front / Pitch)  @ (X=  0, Z=-100) -> Manovella manuale anteriore Blue 24T
-     - Attuatore B (Rear-L / Roll)  @ (X=-80, Z= +60) -> Manovella manuale sinistra Green 24T
-     - Attuatore C (Rear-R / Roll)  @ (X=+80, Z= +60) -> Manovella manuale destra Orange 24T
-     - Tutti e 3 gli attuatori hanno morsetti laterali simmetrici sui fori trunnion (Y=80 & Y=100),
-       azionamento coassiale inferiore (6538b su perno arancione 92695 + coppia conica 12T perp 12T)
-       e 3 bielle sferiche 2739a (32005a, 100.0 LDU) su sfere 6628 -> ZERO impuntamento su tutta la corsa
-       Collettivo (0..60 LDU) + Ciclico Pitch/Roll (±14 deg)!
-  3. Piatto Fisso (Blue) + Telaio 64179 + Ralla 28T (99009) + Sfera 53585 + Colonna Anti-Rotazione:
-     - Sfera centrale 53585 scorrevole sull'albero rotore dentro la ralla 28T (99009 fissa / 99010 rotante)
-     - 99009 bloccata dentro 64179 da 2 assi passanti 3707, con bracci rigidi Blue verso le 3 bielle sferiche
-       e colonna verticale anti-rotazione passante nel foro posteriore reale di 64179 (X=0, Z=+60)
-  4. Piatto Rotante (Yellow) + 3 Sfere Passo 120 deg (Red 6628) + Forbice di Trascinamento (Orange):
-     - Collare aperto Yellow su 99010 con 3 sfere Red pronte per le 3 bielle passo verso il Sottomodello N1
-     - Forbice articolata Orange (2x 32523) calettata sul mast (Y=400) che trascina 1:1 il piatto Yellow
+Verifica obbligatoria:
+  - 0 collisioni voxel, 0 compenetrazioni 3D OBB SAT, 0 errori catalogo Rebrickable
+  - 100% catena cinematica connessa (0 pezzi fluttuanti)
+  - Rendering LeoCAD real-mesh + simulatore WebGL1 con CINEMATICA INVERSA 3D ESATTA (pistoni 92696 mobili,
+    cardano 2 assi reale, bielle 2739a inclinate 3D, ginocchi di entrambe le forbici R-R-S risolti analiticamente).
 """
 
 from __future__ import annotations
@@ -56,10 +49,11 @@ from common import (
 from ldraw_engine import LDrawModel, PlacedPart
 
 SUBMODELS = [
-    ("sub_n2_telaio_e_mast.ldr",            "Telaio aperto sezione nacella PRGB (64179 + longheroni), albero rotore continuo e manovella Yellow 24T"),
-    ("sub_n2_attuatori_lineari.ldr",        "3x Mini Linear Actuator 92693c01 (Pitch/Roll-SX/Roll-DX) con rinvii conici 12T, manovelle e 3 bielle 2739a"),
-    ("sub_n2_piatto_fisso_e_guida.ldr",     "Piatto fisso Blue + 64179, ralla 99009, sfera centrale 53585 scorrevole sul mast e colonna anti-rotazione"),
-    ("sub_n2_piatto_rotante_e_forbice.ldr", "Ralla rotante 99010, collare aperto Yellow con 3 sfere passo Red (120 deg) e forbice di trascinamento Orange"),
+    ("sub_n2_telaio_e_mast.ldr",            "Telaio aperto PRGB (64179 + longheroni 15L), albero rotore continuo e manovella Yellow 24T"),
+    ("sub_n2_attuatori_lineari.ldr",        "3x Mini Linear Actuator 92693c01 (3x P-S-S) con rinvii conici 12T, manovelle e 3 bielle 2739a"),
+    ("sub_n2_cardano_e_anti_rotazione.ldr", "Cardano reale a 2 assi (slitta 32034 Red + anello 64179 Green) e Forbice Anti-Rotazione R-R-S"),
+    ("sub_n2_piatto_fisso_60t.ldr",         "Ralla fissa 60T (18939) in collare 64179 + culla Pitch Blue + 3 attacchi rigidi 48989"),
+    ("sub_n2_piatto_rotante_e_forbice.ldr", "Ralla rotante 60T (18938) in collare Yellow 64179 + 3 sfere passo Red + Forbice Rotante R-R-S Orange"),
 ]
 
 
@@ -67,8 +61,10 @@ def classify_part(pp: PlacedPart) -> str:
     sec = pp.section
     if sec == "Actuators":
         return "sub_n2_attuatori_lineari.ldr"
+    if sec == "Gimbal & Anti-Rotation":
+        return "sub_n2_cardano_e_anti_rotazione.ldr"
     if sec == "Fixed Swashplate":
-        return "sub_n2_piatto_fisso_e_guida.ldr"
+        return "sub_n2_piatto_fisso_60t.ldr"
     if sec == "Rotating Swashplate":
         return "sub_n2_piatto_rotante_e_forbice.ldr"
     return "sub_n2_telaio_e_mast.ldr"
@@ -79,12 +75,20 @@ def _vec_norm(v: Tuple[float, float, float]) -> Tuple[float, float, float]:
     return (v[0] / l, v[1] / l, v[2] / l)
 
 
+def _cross(a: Tuple[float, float, float], b: Tuple[float, float, float]) -> Tuple[float, float, float]:
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
 def orient_axes(
     lx_world: Tuple[float, float, float],
     ly_world: Tuple[float, float, float],
     lz_world: Tuple[float, float, float],
 ) -> Tuple[float, ...]:
-    """Build 3x3 LDraw rotation matrix whose columns are LDraw world directions (Y down) of local (+X, +Y, +Z)."""
+    """Build det=+1 LDraw 3x3 rotation matrix whose columns are LDraw world directions (Y down) of local (+X, +Y, +Z)."""
     ex = _vec_norm(lx_world)
     ey = _vec_norm(ly_world)
     ez = _vec_norm(lz_world)
@@ -95,16 +99,71 @@ def orient_axes(
     )
 
 
-def beam_in_xy_hz(p1: Tuple[float, float], p2: Tuple[float, float]) -> Tuple[float, float, Tuple[float, ...]]:
-    """Center (x, y_up) and det=+1 rotation matrix for a 32523 beam in the XY plane with holes along Z."""
+def beam_in_plane(
+    p1: Tuple[float, float, float],
+    p2: Tuple[float, float, float],
+    hole_axis_ldraw: Tuple[float, float, float],
+) -> Tuple[float, float, float, Tuple[float, ...]]:
+    """Center (x, y_up, z) and det=+1 rotation for a beam (local +Z from p1->p2, local +Y = hole_axis_ldraw)."""
     dx = p2[0] - p1[0]
     dy_up = p2[1] - p1[1]
-    # Local +Z runs from p1 to p2 (in LDraw, Y = -Y_up -> dy_ldraw = -dy_up)
-    ez = _vec_norm((dx, -dy_up, 0.0))
-    ey = (0.0, 0.0, 1.0)  # Pinholes along +Z
-    # ex = ey x ez -> det = +1
-    ex = (ey[1] * ez[2] - ey[2] * ez[1], ey[2] * ez[0] - ey[0] * ez[2], ey[0] * ez[1] - ey[1] * ez[0])
-    return 0.5 * (p1[0] + p2[0]), 0.5 * (p1[1] + p2[1]), orient_axes(ex, ey, ez)
+    dz = p2[2] - p1[2]
+    ez = _vec_norm((dx, -dy_up, dz))  # LDraw Y = -Y_up
+    ey = _vec_norm(hole_axis_ldraw)
+    ex = _vec_norm(_cross(ey, ez))
+    return 0.5 * (p1[0] + p2[0]), 0.5 * (p1[1] + p2[1]), 0.5 * (p1[2] + p2[2]), orient_axes(ex, ey, ez)
+
+
+def thin_beam_6632_from_to(
+    p_start: Tuple[float, float, float],
+    p_end: Tuple[float, float, float],
+    hole_axis_ldraw: Tuple[float, float, float],
+) -> Tuple[float, float, float, Tuple[float, ...]]:
+    """Origin (at p_start, local Z=0 -> local Z=40 at p_end!) and det=+1 rotation for 6632.dat."""
+    dx = p_end[0] - p_start[0]
+    dy_up = p_end[1] - p_start[1]
+    dz = p_end[2] - p_start[2]
+    ez = _vec_norm((dx, -dy_up, dz))
+    ey = _vec_norm(hole_axis_ldraw)
+    ex = _vec_norm(_cross(ey, ez))
+    return p_start[0], p_start[1], p_start[2], orient_axes(ex, ey, ez)
+
+
+def socket_32174_from_ball(
+    p_ball: Tuple[float, float, float],
+    p_axle: Tuple[float, float, float],
+    axle_axis_ldraw: Tuple[float, float, float],
+) -> Tuple[float, float, float, Tuple[float, ...]]:
+    """
+    Place 32174.dat (ball socket center at local Z=-20, perp axle hole along local Y at local Z=+20).
+    Center sits at midpoint of p_ball and p_axle (dist = 40.0 LDU), local +Z points from p_ball -> p_axle,
+    local +Y points along axle_axis_ldraw.
+    """
+    dx = p_axle[0] - p_ball[0]
+    dy_up = p_axle[1] - p_ball[1]
+    dz = p_axle[2] - p_ball[2]
+    ez = _vec_norm((dx, -dy_up, dz))
+    ey = _vec_norm(axle_axis_ldraw)
+    ex = _vec_norm(_cross(ey, ez))
+    return 0.5 * (p_ball[0] + p_axle[0]), 0.5 * (p_ball[1] + p_axle[1]), 0.5 * (p_ball[2] + p_axle[2]), orient_axes(ex, ey, ez)
+
+
+def solve_2bar_knee(
+    p_a: Tuple[float, float],
+    p_b: Tuple[float, float],
+    l1: float,
+    l2: float,
+    side: float = 1.0,
+) -> Tuple[float, float]:
+    """Analytical 2D intersection of circles (p_a, l1) and (p_b, l2) in (u, v) plane; side=+1/-1 selects bend direction."""
+    du = p_b[0] - p_a[0]
+    dv = p_b[1] - p_a[1]
+    d = math.hypot(du, dv)
+    a = (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+    h = math.sqrt(max(0.0, l1 * l1 - a * a))
+    ux, uv = du / d, dv / d
+    # Perpendicular: (-uv, ux) * side
+    return (p_a[0] + a * ux - side * h * uv, p_a[1] + a * uv + side * h * ux)
 
 
 def audit_physical_connectivity(model: LDrawModel, tol_ldu: float = 2.5) -> Tuple[int, List[str]]:
@@ -146,295 +205,359 @@ def audit_physical_connectivity(model: LDrawModel, tol_ldu: float = 2.5) -> Tupl
 
 def build_n2_swashplate_actuators() -> LDrawModel:
     m = LDrawModel(
-        title="V-22 Osprey Nacelle N2 - Piatto Oscillante Tri-Pala + 3 Attuatori Lineari 92693c01",
+        title="V-22 Osprey Nacelle N2 v2 - Ralla 60T + Cardano 2 Assi + Forbici R-R-S + 3x Attuatori P-S-S",
         author="Antigravity LEGO CAD",
     )
 
     # Exact 20-LDU real-LEGO pinhole datums (Y_up in LDU; LDraw Y = -Y_up):
     Y_SKID     = 20.0   # Bench runner skids resting flat on table (Y_up=[10,30])
-    Y_DRIVE    = 40.0   # Manual bevel-gear crank plane (24T handwheels R=32.4 -> +7.6 LDU clear above Y=0!)
-    Y_DECK_LO  = 60.0   # Lower PRGB structural deck (bears all 3 vertical actuator shafts + lower 64179!)
-    Y_ACT_0    = 80.0   # Mini Linear Actuator 92693 origin (trunnion holes at Y=80 and Y=100!)
-    Y_DECK_HI  = 120.0  # Upper PRGB structural deck (upper 64179 + upper perimeter!)
-    Y_PISTON   = 200.0  # Contracted 92693c01-f1 piston eye (extends +60 LDU -> Y=260.0 at full collective!)
-    Y_SW_BALL  = 340.0  # Center 53585 Swashplate Ball & 99009/99010 28T Turntable plane!
-    Y_SW_FRAME = 320.0  # 64179 Swashplate Carrier & 99009 real Z-holes!
-    Y_SW_ARMS  = 340.0  # Blue Swashplate Arms (3x 32013 hang 40 LDU down -> X-holes at exact Y=300.0!)
-    Y_SW_ROT   = 360.0  # Yellow Rotating Swashplate Collar & 3x Red 6628 Pitch-Link Towballs!
-    Y_SCISSOR  = 400.0  # Orange Scissor Drive Hub keyed on Mast (drives Yellow Swashplate 1:1!)
+    Y_DRIVE    = 40.0   # Manual 24T handwheels + 4x bevel pairs (12T perp 12T)
+    Y_DECK_LO  = 60.0   # Lower PRGB structural deck (lower 64179 + crossbeams)
+    Y_ACT_0    = 120.0  # 3x Mini Linear Actuator 92693 origin (trunnions at Y=120 & Y=140!)
+    Y_DECK_HI  = 120.0  # Upper PRGB structural deck (upper 64179 + actuator lower clamps)
+    Y_ANTI_0   = 180.0  # Rear PRGB tower hinge R (axis X) for Anti-Rotation Scissor R-R-S @ (0, 180, +140)!
+    Y_PISTON   = 240.0  # Contracted 92693 piston eye (extends +60 LDU -> Y=300.0 at full collective!)
+    Y_GIMBAL   = 280.0  # CENTER OF 2-AXIS REAL GIMBAL U (64179 Green) + SLIDER C (32034 Red) + ANTI-ROT BALL (0, 280, +140)!
+    Y_SW_LO    = 300.0  # Blue Fixed Swashplate side rails (X=±60, Z=-120..+120)
+    Y_SW_FLG   = 320.0  # 18939 Bottom 60T Turntable flange holes & nested 64179 carrier + 3x Blue crossbeams!
+    Y_SW_BALL  = 340.0  # Origin of Large 60T Turntable (18939 LBG / 18938 Black) + 3x Actuator Balls (240+100=340!)
+    Y_SW_ROT   = 360.0  # 18938 Top 60T flange holes & nested Yellow 64179 + 3x Red Pitch Balls + Rot Scissor Ball!
+    Y_SCISSOR  = 460.0  # Orange Rotating Scissor R-R-S mast hub 6536 (at full collective Y_SW_ROT=420 -> +40 LDU clear!)
 
     # Exact det=+1 LDraw orientation matrices:
-    R_ID          = orient_axes((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))   # 64179 horiz: X[-50,+50], Z[-70,+70]
-    R_FRAME_H_X   = orient_axes((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0))  # 64179 horiz: X[-70,+70], Z[-50,+50]
-    R_BEAM_X_HY   = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))  # Beam along X, holes along Y
-    R_BEAM_X_HZ   = orient_axes((0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))  # Beam along X, holes along Z
-    R_BEAM_Y_HX   = orient_axes((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, -1.0, 0.0))  # Vertical beam (Y), holes along X
-    R_LA_UP_X     = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))  # 92693 UP (+Y_up), trunnion holes X
-    R_TOWBALL_PX  = orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0)) # 6628 ball at +10 X, pin -X
-    R_TOWBALL_MX  = orient_axes((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))   # 6628 ball at -10 X, pin +X
-    R_TOWBALL_PZ  = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))  # 6628 ball at +10 Z, pin -Z
-    R_TOWBALL_MZ  = orient_axes((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0))  # 6628 ball at -10 Z, pin +Z
-    R_LINK_UP_X   = orient_axes((0.0, 0.0, -1.0), (1.0, 0.0, 0.0), (0.0, -1.0, 0.0)) # 2739a UP (+100 Y_up), open along X
-    R_32013_DN_HZ = orient_axes((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))   # Hangs 40 LDU from Y+40 -> Z-bore at Y!
-    R_32013_DN_HX = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))  # Hangs 40 LDU from Y+40 -> X-bore at Y!
-    R_6536_MAST_MX = orient_axes((0.0, -1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, -1.0)) # Axle on Mast (Y), Z-pinhole at X=-20!
+    R_ID            = orient_axes((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))   # 64179: X[-50,+50], Z[-70,+70]
+    R_FRAME_H_X     = orient_axes((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0))  # 64179: X[-70,+70], Z[-50,+50]
+    R_BEAM_X_HY     = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))  # Beam along X, holes along Y
+    R_BEAM_X_HZ     = orient_axes((0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))  # Beam along X, holes along Z
+    R_BEAM_Z_HX     = orient_axes((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # Beam along Z, holes along X
+    R_BEAM_Y_HX     = orient_axes((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, -1.0, 0.0))  # Vertical beam (Y), holes along X
+    R_BEAM_Y_HZ     = orient_axes((-1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0)) # Vertical beam (Y), holes along Z
+    R_LA_UP_Z       = orient_axes((0.0, 0.0, 1.0), (-1.0, 0.0, 0.0), (0.0, -1.0, 0.0)) # 92693 UP (+Y_up), trunnions & piston eye along Z
+    R_TOWBALL_PX    = orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0)) # ball +10 X, pin -X
+    R_TOWBALL_MX    = orient_axes((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))   # ball -10 X, pin +X
+    R_TOWBALL_PZ    = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))  # ball +10 Z, pin -Z
+    R_TOWBALL_MZ    = orient_axes((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0))  # ball -10 Z, pin +Z
+    R_LINK_UP_Z     = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))  # 2739a UP (+100 Y_up), open along Z
+    R_32013_DN_HZ   = orient_axes((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))   # Hangs 40 LDU down -> Z-bore
+    R_32013_DN_HX   = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))  # Hangs 40 LDU down -> X-bore
+    R_32034_SLIDER  = orient_axes((0.0, 1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # Central pinhole vertical (Y), Z-axles
+    R_48989_X_PINY  = orient_axes((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))   # Length X (±20), 4 pins Y, 2 holes Z!
+    R_48989_Y_PINZ  = orient_axes((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0)) # Length Y (±20), 4 pins Z, 2 holes X!
+    R_32474_OPEN_MZ = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))  # Blind axle enters from -Z (ball faces +Z)
+    R_32474_OPEN_PX = orient_axes((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))   # Blind axle enters from +X (ball faces -X)
+    R_6536_MAST_MX  = orient_axes((0.0, -1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, -1.0))
 
     # ========================================================================
     # 1. Open PRGB Nacelle Structural Frame + Continuous Rotor Mast + Rear Yellow Crank
     # ========================================================================
-    m.next_step("Telaio aperto sezione nacella PRGB (64179 + longheroni), albero rotore continuo e manovella Yellow 24T", "Frame & Mast")
+    m.next_step("Telaio aperto PRGB (64179 + longheroni 15L), albero rotore continuo e manovella Yellow 24T", "Frame & Mast")
 
-    # Central Open-Center 64179 Frames (Lower Y=60, Upper Y=120; rotated 90 deg -> X[-70,+70], Z[-50,+50]!)
+    # Central Open-Center 64179 Frames (Lower Y=60, Upper Y=120; R_FRAME_H_X -> X[-70,+70], Z[-50,+50]!)
     for y_f in (Y_DECK_LO, Y_DECK_HI):
         m.place_ldu("64179", LBG, 0.0, y_f, 0.0, R_FRAME_H_X, custom_shape="frame_center_64179")
         m.place_ldu("32316", LBG, 0.0, y_f + 20.0, 0.0, R_BEAM_Z_HY, custom_shape="frame_mast_bearing")
         for z_p in (-40.0, 40.0):
             m.place_ldu("2780", BLACK, 0.0, y_f + 10.0, z_p, R_PIN_Y, custom_shape="frame_pin")
 
-    # Lower Deck X-Crossbeams at Y_DECK_LO=60:
-    # - Z=-100 (41239 13L, X=-120..+120): bears Actuator A vertical shaft @ (0, 60, -100)
-    # - Z= +60 (32525 11L, X=-100..+100): bears Actuator B (-80), Actuator C (+80) & Guide (0) — leaves X=±120 open for crank hangers!
-    # - Z=+100 (41239 13L, X=-120..+120): rear structural tie
-    m.place_ldu("41239", DBG, 0.0, Y_DECK_LO, -100.0, R_BEAM_X_HY, custom_shape="frame_crossbeam_lo")
-    m.place_ldu("40490", DBG, 0.0, Y_DECK_LO,   60.0, R_BEAM_X_HY, custom_shape="frame_crossbeam_lo")
-    m.place_ldu("41239", DBG, 0.0, Y_DECK_LO,  100.0, R_BEAM_X_HY, custom_shape="frame_crossbeam_lo")
+    # Lower Deck X-Crossbeams at Y_DECK_LO=60 (holes Y):
+    m.place_ldu("32278", DBG, 0.0, Y_DECK_LO, -120.0, R_BEAM_X_HY, custom_shape="frame_crossbeam_lo")
+    m.place_ldu("32525", DBG, 0.0, Y_DECK_LO,   60.0, R_BEAM_X_HY, custom_shape="frame_crossbeam_lo")
+    m.place_ldu("32278", DBG, 0.0, Y_DECK_LO,  120.0, R_BEAM_X_HY, custom_shape="frame_crossbeam_lo")
 
-    # Perimeter Skids (Y=20), Mid Z-Rails (Y=80), Upper Z-Rails (Y=140), and Vertical Structural Tie-Rods!
+    # Perimeter Skids (Y=20), Mid Z-Rails (Y=80), Upper Z-Rails (Y=160! Clears Y=120/140 clamps cleanly!):
     for s in (-1, 1):
-        # Bench runner skids (32525 11L DBG, Z=-100..+100) at X=±120, Y=20
-        m.place_ldu("32525", DBG, s * 120.0, Y_SKID, 0.0, R_BEAM_Z_HY, custom_shape="frame_skid")
-        # Mid outer Z-rail at Y=80, X=±120 (pinned to Z=±100 crossbeams)
-        m.place_ldu("32525", DBG, s * 120.0, 80.0, 0.0, R_BEAM_Z_HY, custom_shape="frame_rail_mid")
-        # Upper outer Z-rail at Y=140, X=±120
-        m.place_ldu("32525", DBG, s * 120.0, 140.0, 0.0, R_BEAM_Z_HY, custom_shape="frame_rail_hi")
-        # Inner upper LBG Z-rail at X=±60, Y=140 (flush ON TOP of upper 64179 @ Z=±40!)
-        m.place_ldu("32525", LBG, s * 60.0, 140.0, 0.0, R_BEAM_Z_HY, custom_shape="frame_rail_hi")
-        for z_p in (-40.0, 40.0):
-            m.place_ldu("2780", BLACK, s * 60.0, 130.0, z_p, R_PIN_Y, custom_shape="frame_pin")
-        # Inner lower LBG Z-rail at X=±60, Y=80 (40490 9L, Z=-120..+40 -> clears Actuator B/C trunnions @ Z=+60!)
-        m.place_ldu("40490", LBG, s * 60.0, 80.0, -40.0, R_BEAM_Z_HY, custom_shape="frame_rail_inner")
-        for z_p in (-100.0, -40.0, 40.0):
+        m.place_ldu("32278", DBG, s * 140.0, Y_SKID, 0.0, R_BEAM_Z_HY, custom_shape="frame_skid")
+        m.place_ldu("32278", DBG, s * 140.0,  80.0,  0.0, R_BEAM_Z_HY, custom_shape="frame_rail_mid")
+        m.place_ldu("32278", DBG, s * 140.0, 160.0,  0.0, R_BEAM_Z_HY, custom_shape="frame_rail_hi")
+        # Inner lower LBG Z-rail (41239 13L, Z=-120..+120) at X=±60, Y=80 (3706 inner rods already pin Z=±40!)
+        m.place_ldu("41239", LBG, s * 60.0, 80.0, 0.0, R_BEAM_Z_HY, custom_shape="frame_rail_inner")
+        for z_p in (-120.0, 60.0, 120.0):
             m.place_ldu("2780", BLACK, s * 60.0, 70.0, z_p, R_PIN_Y, custom_shape="frame_pin")
-        # Short rear inner LBG tie (32523 3L) at X=±20, Y=80, Z=+80 (pins Z=+60 crossbeam to Z=+100 crossbeam cleanly inside Act B/C!)
-        m.place_ldu("32523", LBG, s * 20.0, 80.0, 80.0, R_BEAM_Z_HY, custom_shape="frame_tie_rear")
-        for z_p in (60.0, 100.0):
-            m.place_ldu("2780", BLACK, s * 20.0, 70.0, z_p, R_PIN_Y, custom_shape="frame_pin")
-        # 4 Corner Vertical Tie-Rods (3707 8L Black, Y=0..160) locking Y=20, 60, 80, 120, 140 @ (X=±120, Z=±100):
-        for z_c in (-100.0, 100.0):
-            m.place_ldu("3707",   BLACK, s * 120.0,  80.0, z_c, R_PIN_Y,  custom_shape="frame_corner_rod")
-            m.place_ldu("3713",   LBG,   s * 120.0,  40.0, z_c, R_GEAR_Y, custom_shape="frame_corner_bush")
-            m.place_ldu("3713",   LBG,   s * 120.0, 100.0, z_c, R_GEAR_Y, custom_shape="frame_corner_bush")
-            m.place_ldu("32123b", LBG,   s * 120.0, 155.0, z_c, R_GEAR_Y, custom_shape="frame_corner_bush")
-        # 2 Inner Vertical Tie-Rods (3706 6L Black, Y=40..160) locking lower 64179 (60) + rail_inner (80) + upper 64179 (120) + rail_hi (140) at (X=±60, Z=0):
-        m.place_ldu("3706", BLACK, s * 60.0, 100.0, 0.0, R_PIN_Y,  custom_shape="frame_inner_rod")
-        m.place_ldu("3713", LBG,   s * 60.0, 100.0, 0.0, R_GEAR_Y, custom_shape="frame_corner_bush")
+        # Inner upper LBG Z-rail (32278 15L, Z=-140..+140 -> supports front clamp & rear tower!) at X=±60, Y=160
+        m.place_ldu("32278", LBG, s * 60.0, 160.0, 0.0, R_BEAM_Z_HY, custom_shape="frame_rail_hi")
+        # 4 Corner Vertical Tie-Rods (3707 8L Black, Y=10..170 -> center 90) locking Y=20, 60, 80, 160 @ (X=±140, Z=±120):
+        for z_c in (-120.0, 120.0):
+            m.place_ldu("3707",   BLACK, s * 140.0,  90.0, z_c, R_PIN_Y,  custom_shape="frame_corner_rod")
+            m.place_ldu("3713",   LBG,   s * 140.0,  40.0, z_c, R_GEAR_Y, custom_shape="frame_corner_bush")
+            m.place_ldu("3713",   LBG,   s * 140.0, 100.0, z_c, R_GEAR_Y, custom_shape="frame_corner_bush")
+            m.place_ldu("3713",   LBG,   s * 140.0, 120.0, z_c, R_GEAR_Y, custom_shape="frame_corner_bush")
+            m.place_ldu("3713",   LBG,   s * 140.0, 140.0, z_c, R_GEAR_Y, custom_shape="frame_corner_bush")
+        # 2 Inner Vertical Tie-Rods (3706 6L Black, Y=50..170 -> center 110) locking lower 64179(60), rail_inner(80), upper 64179(120), rail_hi(160) @ (X=±60, Z=±40):
+        for z_i in (-40.0, 40.0):
+            m.place_ldu("3706", BLACK, s * 60.0, 110.0, z_i, R_PIN_Y,  custom_shape="frame_inner_rod")
+            m.place_ldu("3713", LBG,   s * 60.0, 100.0, z_i, R_GEAR_Y, custom_shape="frame_corner_bush")
+            m.place_ldu("3713", LBG,   s * 60.0, 140.0, z_i, R_GEAR_Y, custom_shape="frame_corner_bush")
 
-    # Upper Deck X-Crossbeams at Y_DECK_HI=120 (Z=-80 and Z=+100) + Anti-Rotation Guide Crossbar at Y=160 (Z=+60):
-    m.place_ldu("41239", DBG, 0.0, Y_DECK_HI, -80.0, R_BEAM_X_HY, custom_shape="frame_crossbeam_hi")
-    m.place_ldu("41239", DBG, 0.0, Y_DECK_HI, 100.0, R_BEAM_X_HY, custom_shape="frame_crossbeam_hi")
+    # Actuator Trunnion Clamp Beams (Z-holes!) at Y=120 & Y=140:
+    # - Z=-80 (rear clamp of Act A): 32278 15L at Y=120 & Y=140
+    # - Z=+100 (rear clamp of Act B & C): 32278 15L at Y=120 & Y=140
+    # - Z=+20 (front clamp of Act B & C): 2x side 32523 3L (X=±100..±140 -> center ±120) at BOTH Y=120 & Y=140 (clears upper 64179 & mast bearing!)
+    for y_c in (120.0, 140.0):
+        m.place_ldu("32278", DBG, 0.0, y_c, -80.0, R_BEAM_X_HZ, custom_shape="frame_clamp_front")
+        m.place_ldu("32278", DBG, 0.0, y_c, 100.0, R_BEAM_X_HZ, custom_shape="frame_clamp_rear")
     for s in (-1, 1):
-        m.place_ldu("2780", BLACK, s * 60.0,  130.0, -80.0, R_PIN_Y, custom_shape="frame_pin")
-        m.place_ldu("2780", BLACK, s * 120.0, 130.0, -80.0, R_PIN_Y, custom_shape="frame_pin")
-        m.place_ldu("2780", BLACK, s * 60.0,  130.0, 100.0, R_PIN_Y, custom_shape="frame_pin")
-    # Guide Crossbar (32524 7L LBG, X=-60..+60) at Y=160, Z=+60 (pinned DOWN into rail_hi @ ±60; holds anti-rotation guide & Act B/C inner hangers!):
-    m.place_ldu("32524", LBG, 0.0, 160.0, 60.0, R_BEAM_X_HY, custom_shape="frame_guide_crossbar")
-    for s in (-1, 1):
-        m.place_ldu("2780", BLACK, s * 60.0, 150.0, 60.0, R_PIN_Y, custom_shape="frame_pin")
+        for y_c in (120.0, 140.0):
+            m.place_ldu("32523", DBG, s * 120.0, y_c, 20.0, R_BEAM_X_HZ, custom_shape="frame_clamp_mid")
+        # Hang Z=-80, Z=+20, Z=+100 clamps rigidly from Y=160 rails via 32013 (all dz=-20 -> 100% clear of corner rods @ Z=+120 & rear tower!):
+        for z_cl, dz in ((-80.0, -20.0), (20.0, -20.0), (100.0, -20.0)):
+            m.place_ldu("43093", BLACK, s * 140.0, 150.0, z_cl + dz, R_PIN_Y,       custom_shape="frame_pin")
+            m.place_ldu("32013", LBG,   s * 140.0, 120.0, z_cl + dz, R_32013_DN_HZ, custom_shape="frame_clamp_hanger")
+            m.place_ldu("2780",  BLACK, s * 140.0, 120.0, z_cl + 0.5 * dz, R_PIN_Z, custom_shape="frame_pin")
+            m.place_ldu("32523", DBG,   s * 120.0, 120.0, z_cl + dz, R_BEAM_Y_HZ,   custom_shape="frame_clamp_tie")
+            m.place_ldu("2780",  BLACK, s * 120.0, 120.0, z_cl + 0.5 * dz, R_PIN_Z, custom_shape="frame_pin")
+            m.place_ldu("2780",  BLACK, s * 120.0, 140.0, z_cl + 0.5 * dz, R_PIN_Z, custom_shape="frame_pin")
+            if z_cl in (-80.0, 100.0):
+                m.place_ldu("43093", BLACK, s * 60.0, 150.0, z_cl + dz, R_PIN_Y,       custom_shape="frame_pin")
+                m.place_ldu("32013", LBG,   s * 60.0, 120.0, z_cl + dz, R_32013_DN_HZ, custom_shape="frame_clamp_hanger")
+                m.place_ldu("2780",  BLACK, s * 60.0, 120.0, z_cl + 0.5 * dz, R_PIN_Z, custom_shape="frame_pin")
 
-    # Continuous Spinning Rotor Mast (X=0, Z=0):
-    # Lower 8L 3707 (Y=30..190) -> 6538b joiner @ Y=191 -> Upper 12L 3708 (Y=192..432) — unbroken through ENTIRE collective travel (340..400)!
-    m.place_ldu("3707",  BLACK, 0.0, 110.0, 0.0, R_PIN_Y,  custom_shape="mast_axle_lo")
-    m.place_ldu("6538b", BLACK, 0.0, 191.0, 0.0, R_GEAR_Y, custom_shape="mast_joiner")
-    m.place_ldu("3708",  BLACK, 0.0, 312.0, 0.0, R_PIN_Y,  custom_shape="mast_axle_hi")
+    # Continuous Spinning Rotor Mast (X=0, Z=0): unbroken 12L 3708 from Y=234..474 through ENTIRE Gimbal + Swashplate + Scissor zone!
+    m.place_ldu("3707",  BLACK, 0.0, 110.0, 0.0, R_PIN_Y,  custom_shape="mast_axle_lo")    # Y=[30..190]
+    m.place_ldu("6538b", BLACK, 0.0, 191.0, 0.0, R_GEAR_Y, custom_shape="mast_joiner")     # Y=[171..211]
+    m.place_ldu("32062", BLACK, 0.0, 212.0, 0.0, R_PIN_Y,  custom_shape="mast_axle_mid")   # Y=[192..232]
+    m.place_ldu("6538b", BLACK, 0.0, 233.0, 0.0, R_GEAR_Y, custom_shape="mast_joiner")     # Y=[213..253]
+    m.place_ldu("3708",  BLACK, 0.0, 354.0, 0.0, R_PIN_Y,  custom_shape="mast_axle_hi")    # Y=[234..474] UNBROKEN!
     m.place_ldu("3713",  LBG,   0.0, 100.0, 0.0, R_GEAR_Y, custom_shape="mast_bush")
 
-    # Rear Manual Rotor Spin Drive (Y_DRIVE=40, Z=+20..+170 -> Yellow 24T Handwheel!):
+    # Rear Manual Rotor Spin Drive (Y_DRIVE=40, Z=+20..+204 -> Yellow 24T Handwheel!):
     m.place_ldu("32270", YELLOW, 0.0, Y_DRIVE,   0.0, R_GEAR_Y, custom_shape="mast_bevel_12t")
     m.place_ldu("32270", YELLOW, 0.0, Y_DRIVE,  20.0, R_GEAR_Z, custom_shape="rotor_crank_12t")
     m.place_ldu("3707",  BLACK,  0.0, Y_DRIVE,  90.0, R_PIN_Z,  custom_shape="rotor_crank_axle")
-    m.place_ldu("3648b", YELLOW, 0.0, Y_DRIVE, 155.0, R_GEAR_Z, custom_shape="rotor_crank_24t")
-    m.place_ldu("43093", BLACK,  0.0, Y_DRIVE + 20.0, 163.0, R_PIN_Z, custom_shape="rotor_crank_pin")
-    m.place_ldu("3713",  RED,    0.0, Y_DRIVE + 20.0, 177.0, R_GEAR_Z, custom_shape="rotor_crank_knob")
-    # Crank bearing hanging 40 LDU down from (0, 80, +80) -> Z-bore at (0, 40, +80)!
-    m.place_ldu("32523", LBG,   0.0, 80.0,  80.0, R_BEAM_Z_HY,   custom_shape="frame_crank_mount")
-    m.place_ldu("2780",  BLACK, 0.0, 70.0,  60.0, R_PIN_Y,       custom_shape="frame_pin")
-    m.place_ldu("43093", BLACK, 0.0, 70.0,  80.0, R_PIN_Y,       custom_shape="frame_hanger_pin")
-    m.place_ldu("32013", LBG,   0.0, Y_DRIVE, 80.0, R_32013_DN_HZ, custom_shape="frame_crank_bearing")
+    m.place_ldu("6538b", BLACK,  0.0, Y_DRIVE, 171.0, R_GEAR_Z, custom_shape="rotor_crank_join")
+    m.place_ldu("4519",  BLACK,  0.0, Y_DRIVE, 202.0, R_PIN_Z,  custom_shape="rotor_crank_axle")
+    m.place_ldu("3648b", YELLOW, 0.0, Y_DRIVE, 204.0, R_GEAR_Z, custom_shape="rotor_crank_24t")
+    m.place_ldu("43093", BLACK,  0.0, Y_DRIVE + 20.0, 212.0, R_PIN_Z, custom_shape="rotor_crank_pin")
+    m.place_ldu("3713",  RED,    0.0, Y_DRIVE + 20.0, 226.0, R_GEAR_Z, custom_shape="rotor_crank_knob")
+    m.place_ldu("32523", LBG,   0.0, 80.0, 100.0, R_BEAM_Z_HY,   custom_shape="frame_crank_mount")
+    m.place_ldu("2780",  BLACK, 0.0, 70.0, 120.0, R_PIN_Y,       custom_shape="frame_pin")
+    m.place_ldu("43093", BLACK, 0.0, 70.0, 100.0, R_PIN_Y,       custom_shape="frame_hanger_pin")
+    m.place_ldu("32013", LBG,   0.0, Y_DRIVE, 100.0, R_32013_DN_HZ, custom_shape="frame_crank_bearing")
 
     # ========================================================================
-    # 2. 3x Mini Linear Actuators (92693c01) on Exact R=100.0 LDU Tripod + Manual Bevel Drives + 3x 2739a Pushrods
+    # 2. 3x Mini Linear Actuators (92693c01) in Exact 3x P-S-S Chain + Manual Bevel Drives + 3x 2739a Pushrods
     # ========================================================================
-    m.next_step("3x Mini Linear Actuator 92693c01 a 120 deg (R=100 LDU), rinvii conici 12T e 3 bielle sferiche 2739a", "Actuators")
+    m.next_step("3x Mini Linear Actuator 92693c01 (3x P-S-S), rinvii conici 12T e 3 bielle sferiche 2739a", "Actuators")
 
-    # --- ACTUATOR A: FRONT / PITCH @ (X = 0, Z = -100) ---
-    m.place_ldu("92693", LBG, 0.0, Y_ACT_0, -100.0, R_LA_UP_X, custom_shape="act_A_body")
+    # --- ACTUATOR A: FRONT / PITCH @ (0, Y_ACT_0=120, -120), R_LA_UP_Z ---
+    m.place_ldu("92693", LBG, 0.0, Y_ACT_0, -120.0, R_LA_UP_Z, custom_shape="act_A_body")
+    m.place_ldu("2780", BLACK, 0.0, 120.0,  -90.0, R_PIN_Z, custom_shape="act_A_pin")
+    m.place_ldu("2780", BLACK, 0.0, 140.0,  -90.0, R_PIN_Z, custom_shape="act_A_pin")
+    # Front clamp bar @ Z=-160 (Y=120 & Y=140) + continuous 3L 6558 pins skewering trunnion (-140) + clamp (-160) + crank bearing (-180)!
+    m.place_ldu("32524", DBG, 0.0, 120.0, -160.0, R_BEAM_X_HZ, custom_shape="act_A_front_clamp")
+    m.place_ldu("32524", DBG, 0.0, 140.0, -160.0, R_BEAM_X_HZ, custom_shape="act_A_front_clamp")
+    m.place_ldu("6558",  BLUE, 0.0, 120.0, -160.0, R_PIN_Z, custom_shape="act_A_pin")
+    m.place_ldu("6558",  BLUE, 0.0, 140.0, -160.0, R_PIN_Z, custom_shape="act_A_pin")
     for s in (-1, 1):
-        m.place_ldu("32523", DBG,   s * 40.0, 100.0, -100.0, R_BEAM_Y_HX,   custom_shape="act_A_bracket")
-        m.place_ldu("2780",  BLACK, s * 30.0,  80.0, -100.0, R_PIN_X,       custom_shape="act_A_pin")
-        m.place_ldu("6558",  BLUE,  s * 40.0, 100.0, -100.0, R_PIN_X,       custom_shape="act_A_pin")
-        m.place_ldu("43093", BLACK, s * 60.0, 130.0, -100.0, R_PIN_Y,       custom_shape="act_A_pin")
-        m.place_ldu("32013", DBG,   s * 60.0, 100.0, -100.0, R_32013_DN_HX, custom_shape="act_A_hanger")
-    # Axial Drive A -> Front Blue 24T Handwheel:
-    m.place_ldu("6538b", BLACK,  0.0,  90.0, -100.0, R_GEAR_Y, custom_shape="act_A_drive_join")
-    m.place_ldu("4519",  BLACK,  0.0,  60.0, -100.0, R_PIN_Y,  custom_shape="act_A_drive_axle")
-    m.place_ldu("32270", YELLOW, 0.0, Y_DRIVE, -100.0, R_GEAR_Y, custom_shape="act_A_drive_12t")
-    m.place_ldu("32270", YELLOW, 0.0, Y_DRIVE, -120.0, R_GEAR_Z, custom_shape="act_A_crank_12t")
-    m.place_ldu("3705",  BLACK,  0.0, Y_DRIVE, -148.0, R_PIN_Z,  custom_shape="act_A_crank_axle")
-    m.place_ldu("3648b", BLUE,   0.0, Y_DRIVE, -168.0, R_GEAR_Z, custom_shape="act_A_crank_24t")
-    m.place_ldu("43093", BLACK,  0.0, Y_DRIVE + 20.0, -176.0, R_PIN_Z, custom_shape="act_A_crank_pin")
-    m.place_ldu("3713",  RED,    0.0, Y_DRIVE + 20.0, -190.0, R_GEAR_Z, custom_shape="act_A_crank_knob")
-    # Front crank bearing @ (0, 40, -140):
-    for s in (-1, 1):
-        m.place_ldu("32523", LBG,   s * 60.0, 60.0, -140.0, R_BEAM_Z_HY, custom_shape="act_A_crank_arm")
-        m.place_ldu("2780",  BLACK, s * 60.0, 70.0, -120.0, R_PIN_Y,     custom_shape="act_A_pin")
-        m.place_ldu("2780",  BLACK, s * 60.0, 70.0, -140.0, R_PIN_Y,     custom_shape="act_A_pin")
-    m.place_ldu("32524", LBG,   0.0, 80.0, -140.0, R_BEAM_X_HY,   custom_shape="act_A_crank_bar")
-    m.place_ldu("43093", BLACK, 0.0, 70.0, -140.0, R_PIN_Y,       custom_shape="act_A_pin")
-    m.place_ldu("32013", LBG,   0.0, Y_DRIVE, -140.0, R_32013_DN_HZ, custom_shape="act_A_crank_bearing")
-    # Piston Towball A & 2739a Spherical Pushrod A (Y=200 -> Y=300!):
-    m.place_ldu("6628",   LBG,   10.0, Y_PISTON, -100.0, R_TOWBALL_PX, custom_shape="act_A_piston_ball")
-    m.place_ldu("32005a", BLACK, 20.0, Y_PISTON, -100.0, R_LINK_UP_X,  custom_shape="act_A_pushrod")
+        m.place_ldu("32316", LBG,   s * 60.0, 180.0, -140.0, R_BEAM_Z_HY,   custom_shape="act_A_side_arm")
+        m.place_ldu("2780",  BLACK, s * 60.0, 170.0, -120.0, R_PIN_Y,       custom_shape="act_A_pin")
+        m.place_ldu("2780",  BLACK, s * 60.0, 170.0, -140.0, R_PIN_Y,       custom_shape="act_A_pin")
+        m.place_ldu("43093", BLACK, s * 60.0, 170.0, -180.0, R_PIN_Y,       custom_shape="act_A_pin")
+        m.place_ldu("32013", LBG,   s * 60.0, 140.0, -180.0, R_32013_DN_HZ, custom_shape="act_A_hanger")
+        m.place_ldu("2780",  BLACK, s * 60.0, 140.0, -170.0, R_PIN_Z,       custom_shape="act_A_pin")
+        m.place_ldu("32523", DBG,   s * 40.0, 120.0, -180.0, R_BEAM_Y_HZ,   custom_shape="act_A_tie")
+        m.place_ldu("2780",  BLACK, s * 40.0, 120.0, -170.0, R_PIN_Z,       custom_shape="act_A_pin")
+        m.place_ldu("2780",  BLACK, s * 40.0, 140.0, -170.0, R_PIN_Z,       custom_shape="act_A_pin")
+    # Axial Drive A -> Front Blue 24T Handwheel (Y_DRIVE=40, vertical 32524 bearing directly from front clamp Z=-160!):
+    m.place_ldu("6538b", BLACK,  0.0, 130.0, -120.0, R_GEAR_Y, custom_shape="act_A_drive_join")
+    m.place_ldu("32073", BLACK,  0.0,  80.0, -120.0, R_PIN_Y,  custom_shape="act_A_drive_axle")  # 5L: Y=[30..130]
+    m.place_ldu("32270", YELLOW, 0.0, Y_DRIVE, -120.0, R_GEAR_Y, custom_shape="act_A_drive_12t")
+    m.place_ldu("32270", YELLOW, 0.0, Y_DRIVE, -140.0, R_GEAR_Z, custom_shape="act_A_crank_12t")
+    m.place_ldu("32073", BLACK,  0.0, Y_DRIVE, -180.0, R_PIN_Z,  custom_shape="act_A_crank_axle")  # 5L: Z=[-230..-130]
+    m.place_ldu("3648b", BLUE,   0.0, Y_DRIVE, -206.0, R_GEAR_Z, custom_shape="act_A_crank_24t")
+    m.place_ldu("43093", BLACK,  0.0, Y_DRIVE + 20.0, -214.0, R_PIN_Z, custom_shape="act_A_crank_pin")
+    m.place_ldu("3713",  RED,    0.0, Y_DRIVE + 20.0, -228.0, R_GEAR_Z, custom_shape="act_A_crank_knob")
+    # Vertical bearing post (32524 7L LBG, holes Z, Y=40..160 -> center Y=100) at (0, 100, -180), pinned by 6558 @ Y=120 & Y=140!
+    m.place_ldu("32524", LBG,   0.0, 100.0, -180.0, R_BEAM_Y_HZ, custom_shape="act_A_crank_bearing")
+    # Piston Towball A (ball at (0, 240, -140)!) & 2739a Pushrod A (Y=240 -> Y=340!):
+    m.place_ldu("6628",   LBG,   0.0, Y_PISTON, -130.0, R_TOWBALL_MZ, custom_shape="act_A_piston_ball")
+    m.place_ldu("32005a", BLACK, 0.0, Y_PISTON, -140.0, R_LINK_UP_Z,  custom_shape="act_A_pushrod")
 
-    # --- ACTUATORS B (LEFT / ROLL-L @ X=-80, Z=+60) & C (RIGHT / ROLL-R @ X=+80, Z=+60) ---
+    # --- ACTUATORS B (-100, 120, +60) & C (+100, 120, +60), R_LA_UP_Z ---
     for s, tag, crank_col in ((-1, "B", GREEN), (1, "C", ORANGE)):
-        x_a = s * 80.0
-        m.place_ldu("92693", LBG, x_a, Y_ACT_0, 60.0, R_LA_UP_X, custom_shape=f"act_{tag}_body")
-        # Inboard rigid clamp (X=s*40 vertical 32523 locked to Actuator @ Y=80/100 & hung via 32013 from Guide Crossbar @ Y=160!):
-        m.place_ldu("32523", DBG,   s * 40.0, 100.0, 60.0, R_BEAM_Y_HX,   custom_shape=f"act_{tag}_bracket")
-        m.place_ldu("2780",  BLACK, s * 50.0,  80.0, 60.0, R_PIN_X,       custom_shape=f"act_{tag}_pin")
-        m.place_ldu("2780",  BLACK, s * 50.0, 100.0, 60.0, R_PIN_X,       custom_shape=f"act_{tag}_pin")
-        m.place_ldu("43093", BLACK, s * 20.0, 150.0, 60.0, R_PIN_Y,       custom_shape=f"act_{tag}_pin")
-        m.place_ldu("32013", DBG,   s * 20.0, 120.0, 60.0, R_32013_DN_HX, custom_shape=f"act_{tag}_hanger")
-        m.place_ldu("2780",  BLACK, s * 30.0, 120.0, 60.0, R_PIN_X,       custom_shape=f"act_{tag}_pin")
-        # Outboard 32013 hanger from rail_hi (s*120, 140, +60) -> X-hole at (s*120, 100, +60) -> pin into actuator (s*100, 100, +60):
-        m.place_ldu("43093", BLACK, s * 120.0, 130.0, 60.0, R_PIN_Y,       custom_shape=f"act_{tag}_pin")
-        m.place_ldu("32013", DBG,   s * 120.0, 100.0, 60.0, R_32013_DN_HX, custom_shape=f"act_{tag}_hanger")
-        m.place_ldu("2780",  BLACK, s * 110.0, 100.0, 60.0, R_PIN_X,       custom_shape=f"act_{tag}_pin")
-        # Axial Drive B/C -> Left Green / Right Orange 24T Handwheel:
-        m.place_ldu("6538b", BLACK,  x_a,           90.0, 60.0, R_GEAR_Y, custom_shape=f"act_{tag}_drive_join")
-        m.place_ldu("4519",  BLACK,  x_a,           60.0, 60.0, R_PIN_Y,  custom_shape=f"act_{tag}_drive_axle")
-        m.place_ldu("32270", YELLOW, x_a,        Y_DRIVE, 60.0, R_GEAR_Y, custom_shape=f"act_{tag}_drive_12t")
-        m.place_ldu("32270", YELLOW, s * 100.0,  Y_DRIVE, 60.0, R_GEAR_X, custom_shape=f"act_{tag}_crank_12t")
-        m.place_ldu("3705",  BLACK,  s * 128.0,  Y_DRIVE, 60.0, R_PIN_X,  custom_shape=f"act_{tag}_crank_axle")
-        m.place_ldu("3648b", crank_col, s * 148.0, Y_DRIVE, 60.0, R_GEAR_X, custom_shape=f"act_{tag}_crank_24t")
-        m.place_ldu("43093", BLACK,  s * 156.0,  Y_DRIVE + 20.0, 60.0, R_PIN_X, custom_shape=f"act_{tag}_crank_pin")
-        m.place_ldu("3713",  RED,    s * 170.0,  Y_DRIVE + 20.0, 60.0, R_GEAR_X, custom_shape=f"act_{tag}_crank_knob")
-        # Outboard crank bearing hanger from rail_mid (s*120, 80, +60) -> X-bore at (s*120, 40, +60) (zero collision since Z=+60 crossbeam is 11L!):
-        m.place_ldu("43093", BLACK, s * 120.0, 70.0, 60.0, R_PIN_Y,       custom_shape=f"act_{tag}_pin")
-        m.place_ldu("32013", LBG,   s * 120.0, Y_DRIVE, 60.0, R_32013_DN_HX, custom_shape=f"act_{tag}_crank_bearing")
-        # Piston Towball B/C (ball outward at X=±100) & 2739a Spherical Pushrod (Y=200 -> Y=300!):
-        r_tb = R_TOWBALL_MX if s < 0 else R_TOWBALL_PX
-        m.place_ldu("6628",   LBG,   x_a + s * 10.0, Y_PISTON, 60.0, r_tb,        custom_shape=f"act_{tag}_piston_ball")
-        m.place_ldu("32005a", BLACK, x_a + s * 20.0, Y_PISTON, 60.0, R_LINK_UP_X, custom_shape=f"act_{tag}_pushrod")
+        x_a = s * 100.0
+        m.place_ldu("92693", LBG, x_a, Y_ACT_0, 60.0, R_LA_UP_Z, custom_shape=f"act_{tag}_body")
+        for y_tp in (120.0, 140.0):
+            m.place_ldu("2780", BLACK, x_a, y_tp, 30.0, R_PIN_Z, custom_shape=f"act_{tag}_pin")
+            m.place_ldu("2780", BLACK, x_a, y_tp, 90.0, R_PIN_Z, custom_shape=f"act_{tag}_pin")
+        m.place_ldu("6538b", BLACK,  x_a,           130.0, 60.0, R_GEAR_Y, custom_shape=f"act_{tag}_drive_join")
+        m.place_ldu("32073", BLACK,  x_a,            80.0, 60.0, R_PIN_Y,  custom_shape=f"act_{tag}_drive_axle")
+        m.place_ldu("32270", YELLOW, x_a,         Y_DRIVE, 60.0, R_GEAR_Y, custom_shape=f"act_{tag}_drive_12t")
+        m.place_ldu("32270", YELLOW, s * 120.0,   Y_DRIVE, 60.0, R_GEAR_X, custom_shape=f"act_{tag}_crank_12t")
+        m.place_ldu("3705",  BLACK,  s * 148.0,   Y_DRIVE, 60.0, R_PIN_X,  custom_shape=f"act_{tag}_crank_axle")
+        m.place_ldu("3648b", crank_col, s * 168.0, Y_DRIVE, 60.0, R_GEAR_X, custom_shape=f"act_{tag}_crank_24t")
+        m.place_ldu("43093", BLACK,  s * 176.0,   Y_DRIVE + 20.0, 60.0, R_PIN_X, custom_shape=f"act_{tag}_crank_pin")
+        m.place_ldu("3713",  RED,    s * 190.0,   Y_DRIVE + 20.0, 60.0, R_GEAR_X, custom_shape=f"act_{tag}_crank_knob")
+        m.place_ldu("43093", BLACK, s * 140.0, 70.0, 60.0, R_PIN_Y,       custom_shape=f"act_{tag}_pin")
+        m.place_ldu("32013", LBG,   s * 140.0, Y_DRIVE, 60.0, R_32013_DN_HX, custom_shape=f"act_{tag}_crank_bearing")
+        # Piston Towball B/C (ball at (s*100, 240, +80)!) & 2739a Pushrod (Y=240 -> Y=340!):
+        m.place_ldu("6628",   LBG,   x_a, Y_PISTON, 70.0, R_TOWBALL_PZ, custom_shape=f"act_{tag}_piston_ball")
+        m.place_ldu("32005a", BLACK, x_a, Y_PISTON, 80.0, R_LINK_UP_Z,  custom_shape=f"act_{tag}_pushrod")
 
     # ========================================================================
-    # 3. Blue Non-Rotating Swashplate Yoke + 64179 Carrier + 99009 + 53585 Ball + Anti-Rotation Column
+    # 3. REAL 2-Axis Gimbal U (64179 Green) + Cylindrical Slider C (32034 Red) + REAL R-R-S Anti-Rotation Scissor!
     # ========================================================================
-    m.next_step("Piatto fisso Blue + 64179, ralla 99009, sfera centrale 53585 scorrevole e colonna anti-rotazione", "Fixed Swashplate")
+    m.next_step("Cardano reale a 2 assi (slitta 32034 Red + anello 64179 Green) e Forbice Anti-Rotazione R-R-S", "Gimbal & Anti-Rotation")
 
-    # Center 53585 Swashplate Ball (slides freely on Mast Y=340..400!) & 99009 Bottom Bearing (Z-holes at (±20, 320, 0)!):
-    m.place_ldu("53585", LBG, 0.0, Y_SW_BALL, 0.0, R_ID, custom_shape="sw_center_ball")
-    m.place_ldu("99009", LBG, 0.0, Y_SW_BALL, 0.0, R_ID, custom_shape="sw_fix_99009")
-
-    # Open-Center 64179 Swashplate Carrier (LBG, Y=320, X[-50,+50], Z[-70,+70]):
-    # Two parallel horizontal 3707 (8L) axles at (X=±20, Y=320, Z=0) skewer 64179 Front (-60) -> 99009 (0) -> 64179 Rear (+60)!
-    m.place_ldu("64179", LBG, 0.0, Y_SW_FRAME, 0.0, R_ID, custom_shape="sw_fix_frame")
+    # Cylindrical Slider C (Red 32034) on Mast at (0, Y_GIMBAL=280, 0):
+    m.place_ldu("32034", RED, 0.0, Y_GIMBAL, 0.0, R_32034_SLIDER, custom_shape="gimbal_slider")
+    # 2-Axis Gimbal Ring U (Green 64179) at (0, Y_GIMBAL=280, 0):
+    m.place_ldu("64179", GREEN, 0.0, Y_GIMBAL, 0.0, R_ID, custom_shape="gimbal_ring")
     for s in (-1, 1):
-        m.place_ldu("3707",   BLACK, s * 20.0, Y_SW_FRAME,   0.0, R_PIN_Z,  custom_shape="sw_fix_tie_axle")
-        m.place_ldu("3713",   LBG,   s * 20.0, Y_SW_FRAME, -30.0, R_GEAR_Z, custom_shape="sw_fix_bush")
-        m.place_ldu("3713",   LBG,   s * 20.0, Y_SW_FRAME,  30.0, R_GEAR_Z, custom_shape="sw_fix_bush")
-        m.place_ldu("32123b", LBG,   s * 20.0, Y_SW_FRAME, -75.0, R_GEAR_Z, custom_shape="sw_fix_bush")
-        m.place_ldu("32123b", LBG,   s * 20.0, Y_SW_FRAME,  75.0, R_GEAR_Z, custom_shape="sw_fix_bush")
+        # Roll Axis (Z): 3705 4L Black (Z=±[10..90]) keyed in 32034 & pivoting in 64179 Z-holes (0, 280, ±60)
+        m.place_ldu("3705", BLACK, 0.0, Y_GIMBAL, s * 50.0, R_PIN_Z,  custom_shape="gimbal_roll_axle")
+        m.place_ldu("3713", LBG,   0.0, Y_GIMBAL, s * 40.0, R_GEAR_Z, custom_shape="gimbal_roll_bush")
+        m.place_ldu("3713", LBG,   0.0, Y_GIMBAL, s * 80.0, R_GEAR_Z, custom_shape="gimbal_roll_bush")
+        # Pitch Axis (X): 4519 3L Black (X=±[25..85]) pivoting in 64179 X-holes (±40, 280, 0) & Blue Pitch bearings (±60, 280, 0)
+        m.place_ldu("4519",   BLACK, s * 55.0, Y_GIMBAL, 0.0, R_PIN_X,  custom_shape="gimbal_pitch_axle")
+        m.place_ldu("32123b", LBG,   s * 25.0, Y_GIMBAL, 0.0, R_GEAR_X, custom_shape="gimbal_pitch_bush")
+        m.place_ldu("3713",   LBG,   s * 80.0, Y_GIMBAL, 0.0, R_GEAR_X, custom_shape="gimbal_pitch_bush")
 
-    # Rear Blue Actuator-B/C Arm (40490 9L Blue, Y-holes, X=-80..+80) at (0, Y_SW_ARMS=340, +60):
-    # Pinned DOWN into 64179 at (±40, 330, +60), leaving (0, 320..340, +60) OPEN for the vertical anti-rotation column!
-    # Two Blue 32013 hangers hang 40 LDU down from (±80, 340, +60) -> X-holes at exact (±80, 300, +60) -> 6628 balls at (±100, 300, +60)!
-    m.place_ldu("40490", BLUE, 0.0, Y_SW_ARMS, 60.0, R_BEAM_X_HY, custom_shape="sw_fix_arm_rear")
+    # Rear PRGB Anti-Rotation Tower supporting Base Hinge R (axis X) at (0, Y_ANTI_0=180, Z=+160):
+    R_48989_Z_PINY = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))  # Length Z (±20), 4 pins Y, 2 end holes X!
+    for z_t in (120.0, 140.0):
+        m.place_ldu("32524", DBG, 0.0, 140.0, z_t, R_BEAM_X_HY, custom_shape="anti_tower_bar")
+        for s in (-1, 1):
+            m.place_ldu("2780", BLACK, s * 60.0, 150.0, z_t, R_PIN_Y, custom_shape="anti_tower_pin")
+    for s in (-1, 1):
+        m.place_ldu("32523", DBG,   s * 20.0, 160.0, 140.0, R_BEAM_Z_HY,    custom_shape="anti_tower_leg")
+        m.place_ldu("2780",  BLACK, s * 20.0, 150.0, 120.0, R_PIN_Y,        custom_shape="anti_tower_pin")
+        m.place_ldu("2780",  BLACK, s * 20.0, 150.0, 140.0, R_PIN_Y,        custom_shape="anti_tower_pin")
+        m.place_ldu("48989", LBG,   s * 20.0, 180.0, 140.0, R_48989_Z_PINY, custom_shape="anti_tower_mount")
+    m.place_ldu("4519",   BLACK, 0.0, Y_ANTI_0, 120.0, R_PIN_X,  custom_shape="anti_tower_tie_axle")
+    m.place_ldu("4519",   BLACK, 0.0, Y_ANTI_0, 160.0, R_PIN_X,  custom_shape="anti_base_axle")
+    for s in (-1, 1):
+        m.place_ldu("32123b", LBG, s * 35.0, Y_ANTI_0, 160.0, R_GEAR_X, custom_shape="anti_base_bush")
+
+    # Anti-Rotation Scissor R-R-S Kinematics (X=0 plane; Base=(160, 180), Ball=(140, 280), L1=120 [32524], L2=80 [2x 6632 + 32174]):
+    p_anti_base = (160.0, Y_ANTI_0)  # (Z, Y_up)
+    p_anti_ball = (140.0, Y_GIMBAL)  # (Z, Y_up) — EXACTLY on Roll axis Y=280.0!
+    p_anti_knee = solve_2bar_knee(p_anti_base, p_anti_ball, 120.0, 80.0, side=-1.0)
+    az_mid = 0.5 * (p_anti_knee[0] + p_anti_ball[0])
+    ay_mid = 0.5 * (p_anti_knee[1] + p_anti_ball[1])
+    cx, cy, cz, r_lo = beam_in_plane((0.0, p_anti_base[1], p_anti_base[0]), (0.0, p_anti_knee[1], p_anti_knee[0]), (1.0, 0.0, 0.0))
+    m.place_ldu("32524", GREEN, cx, cy, cz, r_lo, custom_shape="anti_arm_lo")
+    m.place_ldu("32062", BLACK, 0.0, p_anti_knee[1], p_anti_knee[0], R_PIN_X, custom_shape="anti_knee_axle")
+    for s in (-1, 1):
+        ox, oy, oz, r_fork = thin_beam_6632_from_to(
+            (s * 15.0, p_anti_knee[1], p_anti_knee[0]),
+            (s * 15.0, ay_mid, az_mid),
+            (1.0, 0.0, 0.0),
+        )
+        m.place_ldu("6632", GREEN, ox, oy, oz, r_fork, custom_shape="anti_arm_hi_fork")
+    m.place_ldu("32062", BLACK, 0.0, ay_mid, az_mid, R_PIN_X, custom_shape="anti_mid_axle")
+    sx, sy, sz, r_sock = socket_32174_from_ball(
+        (0.0, p_anti_ball[1], p_anti_ball[0]),
+        (0.0, ay_mid, az_mid),
+        (1.0, 0.0, 0.0),
+    )
+    m.place_ldu("32174", GREEN, sx, sy, sz, r_sock, custom_shape="anti_arm_hi_socket")
+
+    # ========================================================================
+    # 4. Fixed Non-Rotating Swashplate: 18939 (60T Base) + Nested 64179 + Blue Pitch Yoke + 3x 48989 Rigid Ball Mounts
+    # ========================================================================
+    m.next_step("Ralla fissa 60T (18939) in collare 64179 + culla Pitch Blue + 3 attacchi rigidi 48989", "Fixed Swashplate")
+
+    m.place_ldu("18939", LBG, 0.0, Y_SW_BALL, 0.0, R_ID, custom_shape="sw_fix_18939")
+    m.place_ldu("64179", LBG, 0.0, Y_SW_FLG,  0.0, R_FRAME_H_X, custom_shape="sw_fix_frame")
+    # Center pin (Z=0) locks 18939 to 64179; front/rear pins (Z=±20) use continuous 3L 6558 pins skewering 18939(±40)+64179(±60)+Pitch struts(±80)!
+    for s in (-1, 1):
+        m.place_ldu("2780", BLACK, s * 50.0, Y_SW_FLG, 0.0, R_PIN_X, custom_shape="sw_fix_pin")
+        m.place_ldu("32523", BLUE, s * 60.0, Y_GIMBAL, 0.0, R_BEAM_Z_HX, custom_shape="sw_fix_pitch_bearing")
+        for z_m in (-20.0, 20.0):
+            m.place_ldu("32523", BLUE,  s * 80.0, Y_SW_LO,  z_m, R_BEAM_Y_HX, custom_shape="sw_fix_pitch_strut")
+            m.place_ldu("6558",  BLUE,  s * 60.0, Y_SW_FLG, z_m, R_PIN_X,     custom_shape="sw_fix_pin")
+            m.place_ldu("2780",  BLACK, s * 70.0, Y_GIMBAL, z_m, R_PIN_X,     custom_shape="sw_fix_pin")
+
+    # Blue Side Rails at X=±60, Y_SW_LO=300 (41239 13L, holes Y, Z=-120..+120, pinned UP into 64179 @ Z=±40):
+    for s in (-1, 1):
+        m.place_ldu("41239", BLUE, s * 60.0, Y_SW_LO, 0.0, R_BEAM_Z_HY, custom_shape="sw_fix_side_rail")
+        for z_p in (-40.0, 40.0):
+            m.place_ldu("2780", BLACK, s * 60.0, Y_SW_LO + 10.0, z_p, R_PIN_Y, custom_shape="sw_fix_pin")
+
+    # 3 Blue Horizontal Crossbeams at Y_SW_FLG=320 (holes Y, pinned DOWN into Blue Side Rails @ X=±60):
+    # Rear Crossbeam uses 32278 (15L Blue, X=-140..+140) so 48989 B/C mounts sit at X=±120 (+14.3 LDU clear of 60T gear R=76.7)!
+    m.place_ldu("32524", BLUE, 0.0, Y_SW_FLG, -120.0, R_BEAM_X_HY, custom_shape="sw_fix_bar_front")
+    m.place_ldu("32278", BLUE, 0.0, Y_SW_FLG,   60.0, R_BEAM_X_HY, custom_shape="sw_fix_bar_rear")
+    m.place_ldu("32524", BLUE, 0.0, Y_SW_FLG,  120.0, R_BEAM_X_HY, custom_shape="sw_fix_bar_anti")
+    for s in (-1, 1):
+        for z_b in (-120.0, 60.0, 120.0):
+            m.place_ldu("2780", BLACK, s * 60.0, Y_SW_LO + 10.0, z_b, R_PIN_Y, custom_shape="sw_fix_pin")
+
+    # 3x Rigid Double-Pin 48989 Ball Mounts at Y_SW_BALL=340.0 (ZERO rotation! +14 LDU clear outside 60T gear!):
+    # - Actuator A: 48989 at (+20, 340, -120) -> Z-hole at (0, 340, -120) -> 6628 ball at EXACT (0, 340, -140)!
+    m.place_ldu("48989", LBG,  20.0, Y_SW_BALL, -120.0, R_48989_X_PINY, custom_shape="sw_fix_mount_A")
+    m.place_ldu("6628",  LBG,   0.0, Y_SW_BALL, -130.0, R_TOWBALL_MZ,   custom_shape="sw_fix_ball_A")
+    # - Actuators B & C: 48989 at (±120, 340, +60) (pins at ±100 & ±140!) -> Z-holes at (±100, 340, +60) -> 6628 balls at EXACT (±100, 340, +80)!
     for s, tag in ((-1, "B"), (1, "C")):
-        m.place_ldu("2780",  BLACK, s * 40.0, Y_SW_FRAME + 10.0, 60.0, R_PIN_Y,       custom_shape="sw_fix_pin")
-        m.place_ldu("43093", BLACK, s * 80.0, Y_SW_ARMS - 10.0,  60.0, R_PIN_Y,       custom_shape="sw_fix_pin")
-        m.place_ldu("32013", BLUE,  s * 80.0, 300.0,             60.0, R_32013_DN_HX, custom_shape=f"sw_fix_clevis_{tag}")
-        r_tb = R_TOWBALL_MX if s < 0 else R_TOWBALL_PX
-        m.place_ldu("6628",  LBG,   s * 90.0, 300.0,             60.0, r_tb,          custom_shape=f"sw_fix_ball_{tag}")
+        m.place_ldu("48989", LBG, s * 120.0, Y_SW_BALL, 60.0, R_48989_X_PINY, custom_shape=f"sw_fix_mount_{tag}")
+        m.place_ldu("6628",  LBG, s * 100.0, Y_SW_BALL, 70.0, R_TOWBALL_PZ,   custom_shape=f"sw_fix_ball_{tag}")
 
-    # Front Blue Actuator-A Arm (100% 4-pin rigid, zero cantilever twist!):
-    # - 2x Blue 32316 (5L, Y-holes, Z=-100..-20) at (±40, 300, -60) pinned UP into 64179 at Z=-60 & Z=-20 (40 LDU below 99010!)
-    # - 2x Blue 32523 spacers? Even cleaner: 2x vertical 3705? Just 2x LBG 3713 bushes + 2x 6558 (3L pins) @ (±40, 320, -100) linking Y=300 to Y=340!
-    # - 1x Blue 32316 (5L, Y-holes, X=-40..+40) at (0, 340, -100) -> Blue 32013 hangs 40 LDU down to exact (0, 300, -100) -> 6628 ball at (+20, 300, -100)!
+    # Anti-Rotation Ball Mount on Blue Swashplate at EXACT (0, Y_GIMBAL=280.0, Z=+140.0) (EXACT Roll-axis plane!):
+    m.place_ldu("32316", BLUE,  0.0, Y_SW_LO,  120.0, R_BEAM_X_HY,     custom_shape="sw_fix_anti_drop")
     for s in (-1, 1):
-        m.place_ldu("32316", BLUE,  s * 40.0, 300.0, -60.0, R_BEAM_Z_HY, custom_shape="sw_fix_arm_front")
-        m.place_ldu("2780",  BLACK, s * 40.0, 310.0, -60.0, R_PIN_Y,     custom_shape="sw_fix_pin")
-        m.place_ldu("2780",  BLACK, s * 40.0, 310.0, -20.0, R_PIN_Y,     custom_shape="sw_fix_pin")
-        m.place_ldu("6558",  BLUE,  s * 40.0, 320.0, -100.0, R_PIN_Y,    custom_shape="sw_fix_pin")
-        m.place_ldu("3713",  LBG,   s * 40.0, 320.0, -100.0, R_GEAR_Y,   custom_shape="sw_fix_bush")
-    m.place_ldu("32316", BLUE,  0.0, Y_SW_ARMS, -100.0, R_BEAM_X_HY,   custom_shape="sw_fix_bar_front")
-    m.place_ldu("43093", BLACK, 0.0, Y_SW_ARMS - 10.0, -100.0, R_PIN_Y, custom_shape="sw_fix_pin")
-    m.place_ldu("32013", BLUE,  0.0, 300.0, -100.0, R_32013_DN_HX,     custom_shape="sw_fix_clevis_A")
-    m.place_ldu("6628",  LBG,  10.0, 300.0, -100.0, R_TOWBALL_PX,      custom_shape="sw_fix_ball_A")
-
-    # Vertical Anti-Rotation Guide Column at (X=0, Z=+100, R=100 LDU -> +33 LDU full 360-deg spin clearance for Orange scissor!):
-    # Anchored in Lower Crossbeam (0, 60, +100) & Upper Crossbeam (0, 120, +100); engages Blue rear guide tab (0, 300, +100)!
-    m.place_ldu("32523",  BLUE,  0.0, 300.0,  80.0, R_BEAM_Z_HY, custom_shape="sw_fix_guide_tab")
-    m.place_ldu("6558",   BLUE,  0.0, 320.0,  60.0, R_PIN_Y,     custom_shape="sw_fix_pin")
-    m.place_ldu("3707",   BLACK, 0.0, 130.0, 100.0, R_PIN_Y,     custom_shape="guide_col_lo")
-    m.place_ldu("6538b",  BLACK, 0.0, 211.0, 100.0, R_GEAR_Y,    custom_shape="guide_col_join")
-    m.place_ldu("3708",   BLACK, 0.0, 332.0, 100.0, R_PIN_Y,     custom_shape="guide_col_hi")  # Y=[212..452]
-    m.place_ldu("32123b", LBG,   0.0, 457.0, 100.0, R_GEAR_Y,    custom_shape="guide_col_cap")
+        m.place_ldu("2780", BLACK, s * 40.0, Y_SW_LO + 10.0, 120.0, R_PIN_Y, custom_shape="sw_fix_pin")
+    m.place_ldu("48989", LBG,  20.0, Y_GIMBAL, 120.0, R_48989_X_PINY,  custom_shape="sw_fix_anti_mount")
+    m.place_ldu("43093", BLACK, 0.0, Y_GIMBAL, 130.0, R_PIN_Z,         custom_shape="sw_fix_anti_pin")
+    m.place_ldu("32474", RED,   0.0, Y_GIMBAL, 140.0, R_32474_OPEN_MZ, custom_shape="sw_fix_anti_ball")
 
     # ========================================================================
-    # 4. Yellow Rotating Swashplate Collar + 99010 Top + 3x Red 6628 Pitch Balls + Orange Scissor Link
+    # 5. Rotating Swashplate: 18938 (60T Top) + Nested Yellow 64179 + 3x Red Pitch Balls + REAL R-R-S Orange Scissor!
     # ========================================================================
-    m.next_step("Ralla rotante 99010, collare aperto Yellow con 3 sfere passo Red (120 deg) e forbice Orange", "Rotating Swashplate")
+    m.next_step("Ralla rotante 60T (18938) in collare Yellow 64179 + 3 sfere passo Red + Forbice Rotante R-R-S Orange", "Rotating Swashplate")
 
-    # 28T Swashplate Turntable Top (99010 Black, rotating) snapped onto 99009 at (0, 340, 0) -> real Z-holes at (±20, 360, 0)!
-    m.place_ldu("99010", BLACK, 0.0, Y_SW_BALL, 0.0, R_ID, custom_shape="sw_rot_99010")
-
-    # Yellow Open-Center Rotating Swashplate Collar (2x Yellow 32316 5L, Z-holes, X=-40..+40) at Z=-20 & Z=+20, Y=360:
-    # Single continuous 3L 6558 pins at (±20, 360, 0) skewer Front Collar (-20) + 99010 (0) + Rear Collar (+20)!
-    for z_y in (-20.0, 20.0):
-        m.place_ldu("32316", YELLOW, 0.0, Y_SW_ROT, z_y, R_BEAM_X_HZ, custom_shape="sw_rot_collar")
+    m.place_ldu("18938", BLACK,  0.0, Y_SW_BALL, 0.0, R_ID, custom_shape="sw_rot_18938")
+    m.place_ldu("64179", YELLOW, 0.0, Y_SW_ROT,  0.0, R_FRAME_H_X, custom_shape="sw_rot_collar")
     for s in (-1, 1):
-        m.place_ldu("6558", BLUE, s * 20.0, Y_SW_ROT, 0.0, R_PIN_Z, custom_shape="sw_rot_pin")
-    # 3x Red Pitch-Link Towballs (6628, ready for N1's 3x Red 32293 blade pitch links!):
-    #   Blade 1 (0 deg, Front):      ball @ (  0, 360, -40)
-    #   Blade 2 (+116.6 deg, Rear-R): ball @ (+40, 360, +40)
-    #   Blade 3 (-116.6 deg, Rear-L): ball @ (-40, 360, +40)
-    m.place_ldu("6628", RED,   0.0, Y_SW_ROT, -30.0, R_TOWBALL_MZ, custom_shape="sw_rot_pitch_ball_1")
-    m.place_ldu("6628", RED,  40.0, Y_SW_ROT,  30.0, R_TOWBALL_PZ, custom_shape="sw_rot_pitch_ball_2")
-    m.place_ldu("6628", RED, -40.0, Y_SW_ROT,  30.0, R_TOWBALL_PZ, custom_shape="sw_rot_pitch_ball_3")
+        for z_p in (-20.0, 0.0, 20.0):
+            if s == -1 and z_p == -20.0:
+                continue  # Replaced by continuous 4L 3705 axle carrying Rotating Scissor Ball at (-100, 360, -20)!
+            m.place_ldu("2780", BLACK, s * 50.0, Y_SW_ROT, z_p, R_PIN_X, custom_shape="sw_rot_pin")
 
-    # Orange Scissor Drive Link (Forbice di Trascinamento — keys Rotating Swashplate 1:1 to Spinning Mast!):
-    # - Black 6536 keyed on Mast at (0, Y_SCISSOR=400, 0) -> Z-pinhole at (-20, 400, 0), retained by 2x LBG 32123b half-bushes!
-    # - Upper Orange 32523 (L=40 LDU) from (-20, 400) to Knee (-59.66, 394.83) at Z=-20 (flush with Yellow collar Z=-20 -> wait: put Upper at Z=-20, Lower at Z=-40 so they don't collide at the knee!)
-    # Check Z-layers of scissor arms:
-    #   - 6536 pinhole is at (-20, 400, 0) [Z ∈ [-10, +10]] -> Upper Orange 32523 sits flush at Z = -20 (pin 2780 at (-20, 400, -10))!
-    #   - Lower Orange 32523 sits flush at Z = -40 (pin 2780 at Knee (-59.66, 394.83, -30) AND pin 2780 at Yellow Collar (-40, 360, -30))!!
-    #   - ZERO OVERLAP AT KNEE, ZERO OVERLAP WITH YELLOW COLLAR, EXACT 40.000 LDU TRIANGLE!
+    # 3x Red Pitch-Link Towballs (6628, ~120 deg apart, ready for N1's 3x Red 32293 blade pitch links!):
+    m.place_ldu("6628", RED,   0.0, Y_SW_ROT, -50.0, R_TOWBALL_MZ, custom_shape="sw_rot_pitch_ball_1")
+    m.place_ldu("6628", RED,  70.0, Y_SW_ROT,  40.0, R_TOWBALL_PX, custom_shape="sw_rot_pitch_ball_2")
+    m.place_ldu("6628", RED, -70.0, Y_SW_ROT,  40.0, R_TOWBALL_MX, custom_shape="sw_rot_pitch_ball_3")
+
+    # Rotating Scissor Ball Joint (32474 Red) at EXACT (-100, Y_SW_ROT=360, -20) (+10.5 LDU clear of 60T gear & Yellow 64179!):
+    m.place_ldu("3705",   BLACK, -65.0, Y_SW_ROT, -20.0, R_PIN_X,         custom_shape="sw_rot_scissor_axle")
+    m.place_ldu("32123b", LBG,   -25.0, Y_SW_ROT, -20.0, R_GEAR_X,        custom_shape="sw_rot_scissor_bush")
+    m.place_ldu("32474",  RED,  -100.0, Y_SW_ROT, -20.0, R_32474_OPEN_PX, custom_shape="sw_rot_scissor_ball")
+
+    # REAL R-R-S Rotating Drive Scissor (Orange, Z=-20 plane; Top=(-20, 460), Ball=(-100, 360), L1=120 [32524], L2=80 [2x 6632 + 32174]):
     m.place_ldu("6536",   BLACK, 0.0, Y_SCISSOR,        0.0, R_6536_MAST_MX, custom_shape="scissor_mast_hub")
     m.place_ldu("32123b", LBG,   0.0, Y_SCISSOR - 15.0, 0.0, R_GEAR_Y,       custom_shape="scissor_mast_bush")
     m.place_ldu("32123b", LBG,   0.0, Y_SCISSOR + 15.0, 0.0, R_GEAR_Y,       custom_shape="scissor_mast_bush")
-    p_top = (-20.0, Y_SCISSOR)
-    p_bot = (-40.0, Y_SW_ROT)
-    d_ab = math.hypot(p_bot[0] - p_top[0], p_bot[1] - p_top[1])
-    h_sc = math.sqrt(40.0 * 40.0 - (0.5 * d_ab) ** 2)
-    ux = (p_bot[0] - p_top[0]) / d_ab
-    uy = (p_bot[1] - p_top[1]) / d_ab
-    # Outboard (-X) perpendicular to (ux, uy): (uy, -ux) -> since uy < 0, (uy, -ux) points (-X, +Y_up)!
-    p_knee = (0.5 * (p_top[0] + p_bot[0]) + h_sc * uy, 0.5 * (p_top[1] + p_bot[1]) - h_sc * ux)
-    cx1, cy1, r1 = beam_in_xy_hz(p_top, p_knee)
-    cx2, cy2, r2 = beam_in_xy_hz(p_knee, p_bot)
-    m.place_ldu("2780",  BLACK,  p_top[0],  p_top[1],  -10.0, R_PIN_Z, custom_shape="scissor_pin_top")
-    m.place_ldu("32523", ORANGE, cx1,       cy1,       -20.0, r1,      custom_shape="scissor_arm_hi")
-    m.place_ldu("2780",  BLACK,  p_knee[0], p_knee[1], -30.0, R_PIN_Z, custom_shape="scissor_pin_knee")
-    m.place_ldu("32523", ORANGE, cx2,       cy2,       -40.0, r2,      custom_shape="scissor_arm_lo")
-    m.place_ldu("2780",  BLACK,  p_bot[0],  p_bot[1],  -30.0, R_PIN_Z, custom_shape="scissor_pin_bot")
+    p_sc_top  = (-20.0,  Y_SCISSOR)  # (X, Y_up)
+    p_sc_ball = (-100.0, Y_SW_ROT)   # (X, Y_up)
+    p_sc_knee = solve_2bar_knee(p_sc_top, p_sc_ball, 120.0, 80.0, side=-1.0)
+    sx_mid = 0.5 * (p_sc_knee[0] + p_sc_ball[0])
+    sy_mid = 0.5 * (p_sc_knee[1] + p_sc_ball[1])
+    Z_SC = -20.0
+    m.place_ldu("3673", LBG, p_sc_top[0], p_sc_top[1], -10.0, R_PIN_Z, custom_shape="scissor_pin_top")
+    cx, cy, cz, r_sc_hi = beam_in_plane((p_sc_top[0], p_sc_top[1], Z_SC), (p_sc_knee[0], p_sc_knee[1], Z_SC), (0.0, 0.0, 1.0))
+    m.place_ldu("32524", ORANGE, cx, cy, cz, r_sc_hi, custom_shape="scissor_arm_hi")
+    m.place_ldu("32062", BLACK, p_sc_knee[0], p_sc_knee[1], Z_SC, R_PIN_Z, custom_shape="scissor_knee_axle")
+    for s in (-1, 1):
+        ox, oy, oz, r_fork = thin_beam_6632_from_to(
+            (p_sc_knee[0], p_sc_knee[1], Z_SC + s * 15.0),
+            (sx_mid, sy_mid, Z_SC + s * 15.0),
+            (0.0, 0.0, 1.0),
+        )
+        m.place_ldu("6632", ORANGE, ox, oy, oz, r_fork, custom_shape="scissor_arm_lo_fork")
+    m.place_ldu("32062", BLACK, sx_mid, sy_mid, Z_SC, R_PIN_Z, custom_shape="scissor_mid_axle")
+    sx, sy, sz, r_sock = socket_32174_from_ball(
+        (p_sc_ball[0], p_sc_ball[1], Z_SC),
+        (sx_mid, sy_mid, Z_SC),
+        (0.0, 0.0, 1.0),
+    )
+    m.place_ldu("32174", ORANGE, sx, sy, sz, r_sock, custom_shape="scissor_arm_lo_socket")
 
     return m
 
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    parser = argparse.ArgumentParser(description="Build V-22 Osprey Nacelle Submodel N2: Swashplate + 3x Mini Linear Actuators (92693c01).")
+    parser = argparse.ArgumentParser(description="Build V-22 Osprey Nacelle Submodel N2 v2: 60T Gimbal Swashplate + R-R-S Scissors + 3x P-S-S Linear Actuators.")
     parser.add_argument("--out-dir", default=os.path.join(root, "v22_osprey", "n2_swashplate_actuators"))
     args = parser.parse_args()
 
@@ -446,21 +569,34 @@ def main():
 
     meta = {
         "id": "n2",
-        "title": "Nacella N2: Piatto Oscillante Tri-Pala + 3 Attuatori Lineari (92693c01)",
-        "subtitle": "Sottomodello N2: 3x Mini Linear Actuator 92693c01 a 120 deg (R=100 LDU) + 3 bielle sferiche 2739a + Sfera 53585 + Ralla 28T + Forbice Orange",
-        "scale": "Sezione Nacella ~1:10",
+        "title": "Nacella N2 v2: Ralla 60T + Cardano Reale 2 Assi + Forbici R-R-S + 3 Attuatori P-S-S",
+        "subtitle": "Cinematica Multibody Esatta (COMSOL/RecurDyn): Ralla 60T (18939/18938) + Cardano 64179/32034 + Forbice Anti-Rotazione R-R-S + 3x 92693 P-S-S + Forbice Rotante R-R-S",
+        "scale": "Sezione Nacella ~1:9",
         "exclusions": [
-            "100% catena meccanica aperta (0 pezzi fluttuanti, fori reali 0.000 LDU via LeoCAD)",
-            "Solo piatto oscillante + 3 attuatori lineari (pronto per innestare N1 sopra e N3 sotto)",
+            "100% catena cinematica esatta senza iperstaticita (Grubler-Kutzbach: 3 GdL comando + 1 spin mast)",
+            "Cinematica Inversa 3D reale nel simulatore: pistoni 92696 mobili, cardano 2 assi, 3 bielle 2739a 3D e 2 forbici R-R-S",
         ],
+        "gimbalY": 280.0,
         "swBallY": 340.0,
+        "swRotY": 360.0,
         "swStroke": 60.0,
-        "actA": [0.0, -100.0],
-        "actB": [-80.0, 60.0],
-        "actC": [80.0, 60.0],
+        "actA": [0.0, -140.0],
+        "actB": [-100.0, 80.0],
+        "actC": [100.0, 80.0],
+        "actBaseA": [0.0, -120.0],
+        "actBaseB": [-100.0, 60.0],
+        "actBaseC": [100.0, 60.0],
         "driveY": 40.0,
-        "pistonY": 200.0,
-        "scissorY": 400.0,
+        "pistonY": 240.0,
+        "plateBallY": 340.0,
+        "antiBase": [0.0, 180.0, 160.0],
+        "antiBall": [0.0, 280.0, 140.0],
+        "antiL1": 120.0,
+        "antiL2": 80.0,
+        "scissorTop": [-20.0, 460.0, -20.0],
+        "scissorBall": [-100.0, 360.0, -20.0],
+        "scissorL1": 120.0,
+        "scissorL2": 80.0,
     }
     finalize_study(
         study_id="v22_n2",
