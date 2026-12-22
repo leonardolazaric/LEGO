@@ -201,7 +201,7 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
-  w1:  "W1 · V-22 Integrale (Ala + Tilt XL Fusoliera + 2× Nacelle OEI + Spinner)",
+  w1:  "W1 v2 · V-22 Scala Reale 1:17,7 (Ala Slim 4-Stud + Tilt Interno + Rotori 65 cm)",
   n3:  "N3 · Nacella Completa (XL 22172 + OEI + PRGB 5:1 + Spinner V-22 + Copertura)",
   n2m: "N2-M + N1 · 3× 22169 + Swashplate 60T + Yoke CV + Pale V-22",
   n2:  "N2 v2 · Manuale (Ralla 60T + Cardano 2 Assi + 3× 92693)",
@@ -732,12 +732,13 @@ function addPartMesh(arr, pt) {{
       return;
     }}
 
-    if (sh.includes("spinner_dish6") || sh.includes("spinner_cyl4") || sh.includes("spinner_cone4") || sh.includes("spinner_cone2") || sh.includes("spinner_plate")) {{
-      // V-22 Blunt Ovoid Spinner base stack (4032a Plate + 44375b Dish 6x6 + 6222 Round 4x4 Cylinder)
+    if (sh.includes("spinner_dish8") || sh.includes("spinner_dish6") || sh.includes("spinner_cyl4") || sh.includes("spinner_cone4") || sh.includes("spinner_cone2") || sh.includes("spinner_plate")) {{
+      // V-22 Blunt Ovoid Spinner base stack (3961 Dish 8x8 + 44375b Dish 6x6 + 6222 Round 4x4 Cylinder)
       const segs = 16;
       const rMax = 0.5 * (lx1 - lx0);
       let rTop = rMax, rBot = rMax;
-      if (sh.includes("spinner_dish6"))      {{ rBot = rMax; rTop = rMax * 0.68; }}
+      if (sh.includes("spinner_dish8"))      {{ rBot = rMax; rTop = rMax * 0.72; }}
+      else if (sh.includes("spinner_dish6")) {{ rBot = rMax; rTop = rMax * 0.68; }}
       else if (sh.includes("spinner_cone4")) {{ rBot = rMax; rTop = rMax * 0.50; }}
       else if (sh.includes("spinner_cone2")) {{ rBot = rMax; rTop = rMax * 0.42; }}
       const ctr = xf(0, 0.5*(ly0+ly1), 0), cT = xf(0, ly0, 0), cB = xf(0, ly1, 0);
@@ -1091,6 +1092,8 @@ function bucketKeyOf(studyId, gname, pt) {{
   if (studyId === "w1") {{
     if (sh.startsWith("tilt_mot_"))  return gname + "::w1_tilt_mot";
     if (sh.startsWith("tilt_sync_")) return gname + "::w1_tilt_sync";
+    if ((sh.startsWith("tilt_worm_12t_") || sh.startsWith("tilt_worm_drive8t_") || sh.startsWith("tilt_worm_idler_axle_")) && sh.endsWith("_L")) return gname + "::w1_tilt_idler_L";
+    if ((sh.startsWith("tilt_worm_12t_") || sh.startsWith("tilt_worm_drive8t_") || sh.startsWith("tilt_worm_idler_axle_")) && sh.endsWith("_R")) return gname + "::w1_tilt_idler_R";
     if (sh.startsWith("tilt_worm_") && sh.endsWith("_L")) return gname + "::w1_tilt_worm_L";
     if (sh.startsWith("tilt_worm_") && sh.endsWith("_R")) return gname + "::w1_tilt_worm_R";
     if (sh.startsWith("icds_"))      return gname + "::w1_icds";
@@ -1398,25 +1401,28 @@ function computeBucketMatrix(study, bkey, t) {{
   const tag = parts[1];
 
   if (study.meta.id === "w1") {{
-    const pY = meta.pivotY || 180, pZ = meta.pivotZ || 0;
-    const wY = meta.wormY || 92,   sZ = meta.syncZ || 120;
-    const ttX = meta.ttX || 500,   nX = meta.nacX || 640;
+    const pY = meta.pivotY || 200, pZ = meta.pivotZ || 0;
+    const sY = meta.syncY || 200,  sZ = meta.syncZ || 110;
+    const wZ = meta.wormZ || 90;
+    const ttX = meta.ttX || 860,   nX = meta.nacX || 1000;
     const rZ = meta.rotorZ || -40, eZ = meta.engZ || 60;
     const iDX = meta.idlerDX || 26.458, iZ = meta.idlerZ || 30;
     const owcOut = meta.owcOutDeg || 16.6;
-    const bY = meta.brakeY || 220, bZ = meta.brakeZ || 40;
+    const bY = meta.brakeY || 240, bZ = meta.brakeZ || 40;
     const wormDeg = kin.w1Tilt * 60.0;
     const rotorDeg = kin.w1Phase;
     const icdsDeg = rotorDeg * 3.0;
     const tiltM = m4PivotX(pY, pZ, kin.w1Tilt);
 
-    if (tag === "w1_tilt_mot")    return m4PivotXYZ(0, wY, 0, 0, 0, wormDeg);
-    if (tag === "w1_tilt_sync")   return m4PivotXYZ(0, wY, sZ, wormDeg, 0, 0);
-    if (tag === "w1_tilt_worm_L") return m4PivotXYZ(-ttX, wY, 0, 0, 0, wormDeg);
-    if (tag === "w1_tilt_worm_R") return m4PivotXYZ( ttX, wY, 0, 0, 0, -wormDeg);
-    if (tag === "w1_icds")        return m4PivotXYZ(0, pY, pZ, -icdsDeg, 0, 0);
-    if (tag === "w1_mwgb_pto")    return m4PivotXYZ(0, pY, 0, 0, 0, -icdsDeg);
-    if (tag === "w1_mwgb_brake")  return m4PivotXYZ(0, bY, bZ, kin.w1Brake ? -18 : 0, 0, 0);
+    if (tag === "w1_tilt_mot")     return m4PivotXYZ(0, sY, 0, 0, 0, wormDeg);
+    if (tag === "w1_tilt_sync")    return m4PivotXYZ(0, sY, sZ, wormDeg, 0, 0);
+    if (tag === "w1_tilt_idler_L") return m4PivotXYZ(-ttX, 0, sZ, 0,  wormDeg, 0);
+    if (tag === "w1_tilt_idler_R") return m4PivotXYZ( ttX, 0, sZ, 0, -wormDeg, 0);
+    if (tag === "w1_tilt_worm_L")  return m4PivotXYZ(-ttX, 0, wZ, 0, -wormDeg, 0);
+    if (tag === "w1_tilt_worm_R")  return m4PivotXYZ( ttX, 0, wZ, 0,  wormDeg, 0);
+    if (tag === "w1_icds")         return m4PivotXYZ(0, pY, pZ, -icdsDeg, 0, 0);
+    if (tag === "w1_mwgb_pto")     return m4PivotXYZ(0, pY, 0, 0, 0, -icdsDeg);
+    if (tag === "w1_mwgb_brake")   return m4PivotXYZ(0, bY, bZ, kin.w1Brake ? -18 : 0, 0, 0);
 
     if (tag.startsWith("nac_L_") || tag.startsWith("nac_R_")) {{
       const isL = tag.startsWith("nac_L_");
