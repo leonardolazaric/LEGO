@@ -201,7 +201,7 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
-  w1:  "W1 v4 · V-22 Scala 1:17,0 (A-Slim 178→78 LDU + Ala Coperta +4,8°/-6,3°)",
+  w1:  "W1 v5 · V-22 Scala 1:17,0 (A-Slim 178→78 LDU + Ala Coperta +4,8°/-6,3°)",
   n3:  "N3 · Nacella Completa (XL 22172 + OEI + PRGB 5:1 + Spinner V-22 + Copertura)",
   n2m: "N2-M + N1 · 3× 22169 + Swashplate 60T + Yoke CV + Pale V-22",
   n2:  "N2 v2 · Manuale (Ralla 60T + Cardano 2 Assi + 3× 92693)",

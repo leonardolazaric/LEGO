@@ -1,35 +1,37 @@
 LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLink_Color,Quantity
-2780.dat,2780,2780,Technic Pin with Friction,Black,0,11,248
+2780.dat,2780,2780,Technic Pin with Friction,Black,0,11,280
+6558.dat,6558,6558,Technic Pin Long 3L with Friction,Blue,1,7,58
 3713.dat,3713,3713,Technic Bush,Light Bluish Gray,71,86,48
-6558.dat,6558,6558,Technic Pin Long 3L with Friction,Blue,1,7,38
+32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Light Bluish Gray,71,86,36
 3708.dat,3708,3708,Technic Axle 12,Black,0,11,28
-32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Light Bluish Gray,71,86,25
-71709.dat,71709,71709,Technic Panel Plate 3 x 7,Dark Bluish Gray,72,85,23
-32278.dat,32278,32278,Technic Beam 1 x 15 Thick,Dark Bluish Gray,72,85,22
-32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Dark Bluish Gray,72,85,22
+32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Dark Bluish Gray,72,85,26
+71709.dat,71709,71709,Technic Panel Plate 3 x 7,Dark Bluish Gray,72,85,25
 6538b.dat,6538b,6538b,Technic Axle Connector 2L Ribbed,Black,0,11,22
-32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Light Bluish Gray,71,86,18
-32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Dark Bluish Gray,72,85,18
+32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Light Bluish Gray,71,86,21
+32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Dark Bluish Gray,72,85,20
+32278.dat,32278,32278,Technic Beam 1 x 15 Thick,Dark Bluish Gray,72,85,18
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Dark Bluish Gray,72,85,18
 64782.dat,64782,64782,Technic Panel Plate 5 x 11,Light Bluish Gray,71,86,17
 3706.dat,3706,3706,Technic Axle 6,Black,0,11,16
-32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Dark Bluish Gray,72,85,14
+24119.dat,24119,24119,Technic Panel Curved 7 x 2 x 3,Dark Bluish Gray,72,85,12
 32270.dat,32270,32270,Technic Gear 12 Tooth Double Bevel,Yellow,14,3,12
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Black,0,11,12
 3705.dat,3705,3705,Technic Axle 4,Black,0,11,11
-24119.dat,24119,24119,Technic Panel Curved 7 x 2 x 3,Dark Bluish Gray,72,85,10
-32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Light Bluish Gray,71,86,10
-32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Black,0,11,8
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Light Bluish Gray,71,86,8
 32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Blue,1,7,8
 41239.dat,41239,41239,Technic Beam 1 x 13 Thick,Dark Bluish Gray,72,85,8
 61903.dat,61903,61903,Technic Universal Joint 3L,Light Bluish Gray,71,86,8
 62531.dat,62531,62531,Technic Panel Curved 11 x 2 x 3,Light Bluish Gray,71,86,8
 10928.dat,10928,10928,Technic Gear 8 Tooth Reinforced,Dark Bluish Gray,72,85,6
+32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Light Bluish Gray,71,86,6
 32278.dat,32278,32278,Technic Beam 1 x 15 Thick,Black,0,11,6
-64782.dat,64782,64782,Technic Panel Plate 5 x 11,Dark Bluish Gray,72,85,6
 65422.dat,65422,65422,Technic Rotor Blade 19L with Beam 3L,Black,0,11,6
 18944.dat,18944,18944,Technic Panel 3 x 13 Curved,Dark Bluish Gray,72,85,4
 24119.dat,24119,24119,Technic Panel Curved 7 x 2 x 3,Light Bluish Gray,71,86,4
-32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Black,0,11,4
+32278.dat,32278,32278,Technic Beam 1 x 15 Thick,Light Bluish Gray,71,86,4
 32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Blue,1,7,4
+32525.dat,32525,32525,Technic Beam 1 x 11 Thick,Dark Bluish Gray,72,85,4
+64782.dat,64782,64782,Technic Panel Plate 5 x 11,Dark Bluish Gray,72,85,4
 64179.dat,64179,64179,Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick,Light Bluish Gray,71,86,3
 94925.dat,94925,94925,Technic Gear 16 Tooth Reinforced,Light Bluish Gray,71,86,3
 18938.dat,18938,18938,"Technic Turntable Large Type 3 Top, 60 Tooth",Black,0,11,2
@@ -47,6 +49,8 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 4716.dat,4716,4716,Technic Worm Gear 2L,Black,0,11,2
 6222.dat,6222,6222,Brick Round 4 x 4 with Holes,Dark Bluish Gray,72,85,2
 64179.dat,64179,64179,Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick,Black,0,11,2
+64393.dat,64393,64393,Technic Panel Fairing #6 Long Smooth (Right),Light Bluish Gray,71,86,2
+64681.dat,64681,64681,Technic Panel Fairing #5 Long Smooth (Left),Light Bluish Gray,71,86,2
 6542b.dat,6542b,6542b,Technic Gear 16 Tooth with Clutch Smooth,Dark Bluish Gray,72,85,2
 86500.dat,86500,86500,Dome 4 x 4 Smooth Hemisphere,Black,0,11,2
 94925.dat,94925,94925,Technic Gear 16 Tooth Reinforced,Black,0,11,2
