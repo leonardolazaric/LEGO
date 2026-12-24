@@ -79,7 +79,7 @@ def build_html(studies: dict) -> str:
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bell-Boeing V-22 Osprey — Laboratorio Meccanico LEGO Technic (13 Studi · Velivolo Completo V1 + W1 v5)</title>
+<title>Bell-Boeing V-22 Osprey — Laboratorio Meccanico LEGO Technic (13 Studi · Velivolo Completo V1 v2 + W1 v6)</title>
 <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
 <style>
   html, body {{ margin: 0; padding: 0; height: 100%; background: #0b111c; color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; overflow: hidden; }}
@@ -100,7 +100,7 @@ def build_html(studies: dict) -> str:
     <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center font-black text-white text-xs shadow">V22</div>
     <div>
       <h1 class="text-sm font-bold text-white tracking-tight">Bell-Boeing V-22 Osprey · Laboratorio Meccanico LEGO Technic</h1>
-      <p id="hdr-sub" class="text-[11px] text-slate-400">Velivolo Completo V1 (1:17,03 · 1384 pz) + Integrale Ala/Nacelle W1 v5 (Tilt XL + OEI + 3D EAPS) · Verificato 0/0/0 Rebrickable</p>
+      <p id="hdr-sub" class="text-[11px] text-slate-400">Velivolo Completo V1 v2 (1:17,03 · 2398 pz · 0 Flottanti) + Ala/Nacelle W1 v6 (971 pz · 100% Giunti Reali) · Verificato 0/0/0 Rebrickable</p>
     </div>
   </div>
   <nav id="study-tabs" class="flex flex-wrap gap-1.5"></nav>
@@ -202,8 +202,8 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
-  v1:  "V1 · Osprey Completo 1:17,03 (Copertura Integrale su W1 v5 · 1384 pz)",
-  w1:  "W1 v5 · Ala + Nacelle A-Slim (Struttura Portante + 3D EAPS · 821 pz)",
+  v1:  "V1 v2 · Osprey Completo 1:17,03 (Guscio Chiuso · 2398 pz · 0 Flottanti)",
+  w1:  "W1 v6 · Ala + Nacelle A-Slim (100% Giunti Reali · 971 pz)",
   n3:  "N3 · Nacella Completa (XL 22172 + OEI + PRGB 5:1 + Spinner V-22 + Copertura)",
   n2m: "N2-M + N1 · 3× 22169 + Swashplate 60T + Yoke CV + Pale V-22",
   n2:  "N2 v2 · Manuale (Ralla 60T + Cardano 2 Assi + 3× 92693)",
@@ -1935,8 +1935,8 @@ function renderKinematicsPanel() {{
       ? "bg-red-600/40 border-red-400/70 text-red-100 hover:bg-red-600/55"
       : "bg-slate-800/90 border-slate-600 text-slate-200 hover:bg-slate-700";
     const descW1 = (activeId === "v1")
-      ? "Velivolo Completo Bell-Boeing V-22 Osprey V1 (Scala 1:17,03 · 103,0 × 151,2 × 43,0 cm · 1384 pz · 0/0/0): fusoliera cava, sponson carenati, portellone chiuso (+24,5°), cabina 38° + radome/FLIR, impennaggio a H, flaperon e carrello su tutta la meccanica portante W1 v5."
-      : "Scala Reale 1:17,03 (Ala 83,2 cm · Rotori 67,2 cm · 821 pz · 332/332 statici): struttura portante rinforzata, nacelle Opzione A-Slim (178→78 LDU), presa d'aria 3D EAPS, 1× XL 22172 Tilt in fusoliera (60:1) + 2× Large 22169 con OEI e ICDS passante.";
+      ? "Velivolo Completo Bell-Boeing V-22 Osprey V1 v2 (Scala 1:17,03 · 104,4 × 151,2 × 44,2 cm · 2398 pz · 0/0/0 · 100% Giunti Reali): fusoliera e dorso chiusi senza buchi, sponson chiusi su 4 lati, rampa chiusa (23,5° Pitagora 460-200-500), cabina con vetri 3823 su stud reali, coda a H doppia pelle allineata Osprey1.png, flaperon e carrello su W1 v6."
+      : "Scala Reale 1:17,03 (Ala 83,2 cm · Rotori 67,2 cm · 971 pz · 100% giunti reali LDraw): struttura portante rinforzata, nacelle Opzione A-Slim (178→78 LDU), presa d'aria 3D EAPS, 1× XL 22172 Tilt in fusoliera (60:1) + 2× Large 22169 con OEI e ICDS passante.";
     pan.innerHTML =
       makeSlider("w1t", "Motore Elettrico Tilt Fusoliera XL 22172 (60:1 · 0° Eli → 90° Aereo)", 0, 90, 1, kin.w1Tilt, "°", "v => kin.w1Tilt = v") +
       `<div class="grid grid-cols-2 gap-1.5 pt-1">

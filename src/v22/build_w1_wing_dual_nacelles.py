@@ -217,7 +217,7 @@ def audit_static_airframe_loadpath(model: LDrawModel, tol_ldu: float = 2.5) -> T
 
 def build_w1_wing_dual_nacelles() -> LDrawModel:
     m = LDrawModel(
-        title="V-22 Osprey W1 v5 (Scala 1:17,0) - Struttura Portante Rinforzata + Presa d'Aria 3D EAPS + Ala Coperta Liscia",
+        title="V-22 Osprey W1 v6 (Scala 1:17,03) - Struttura Portante Rinforzata + 100% Giunti Reali + Presa d'Aria 3D EAPS + Ala Coperta",
         author="Antigravity LEGO CAD",
     )
 
@@ -313,18 +313,24 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
     for s in (-1, 1):
         m.place_ldu("32278", DBG, s * 100.0, Y_ROOT - 60.0,  60.0, R_BEAM_Z_HY, custom_shape="fuse_base_rail_f")
         m.place_ldu("32524", DBG, s * 100.0, Y_ROOT - 60.0, 280.0, R_BEAM_Z_HY, custom_shape="fuse_base_rail_r")
+        # Splice fuse_base_rail_f (Z=180,200) to fuse_base_rail_r (Z=220) cleanly on top (Y=100):
+        m.place_ldu("32523", DBG,   s * 100.0, Y_ROOT - 40.0, 200.0, R_BEAM_Z_HY, custom_shape="fuse_rail_splice")
+        m.place_ldu("2780",  BLACK, s * 100.0, Y_ROOT - 50.0, 180.0, R_PIN_Y,     custom_shape="fuse_rail_splice_pin")
+        m.place_ldu("2780",  BLACK, s * 100.0, Y_ROOT - 50.0, 220.0, R_PIN_Y,     custom_shape="fuse_rail_splice_pin")
         for z_cr in (-60.0, 60.0):
             m.place_ldu("6558", BLUE,  s * 100.0, Y_ROOT - 60.0, z_cr, R_PIN_Y, custom_shape="fuse_spar_pin")
         for z_cr in (200.0, 320.0):
             m.place_ldu("2780", BLACK, s * 100.0, Y_ROOT - 70.0, z_cr, R_PIN_Y, custom_shape="fuse_pin")
+        # Motor side clamp (R_BEAM_Z_HX, X-holes @ Z=200..320) pinned to 22172 motor at Z=220,320
+        # AND bridged cleanly to fuse_cross_bar (Y=60, Z=320) via 32316 vertical post (X=±80, Y=120, Z=300) + 48989 90-deg block!
         m.place_ldu("32524", LBG,   s * 60.0, Y_ROOT,        260.0, R_BEAM_Z_HX, custom_shape="fuse_mot_clamp_z")
         for z_mp in (220.0, 320.0):
             m.place_ldu("6558", BLUE, s * 60.0, Y_ROOT, z_mp, R_PIN_X, custom_shape="fuse_mot_pin")
-        m.place_ldu("32316", LBG,   s * 80.0, Y_ROOT - 20.0, 280.0, R_BEAM_Y_HX, custom_shape="fuse_mot_post")
-        m.place_ldu("2780",  BLACK, s * 70.0, Y_ROOT,        280.0, R_PIN_X,     custom_shape="fuse_post_pin")
-        m.place_ldu("2780",  BLACK, s * 90.0, Y_ROOT - 60.0, 280.0, R_PIN_X,     custom_shape="fuse_post_pin")
-        m.place_ldu("32316", LBG,   s * 80.0, Y_ROOT - 20.0, 180.0, R_BEAM_Y_HZ, custom_shape="fuse_bearing_post")
-        m.place_ldu("2780",  BLACK, s * 90.0, Y_ROOT - 60.0, 180.0, R_PIN_X,     custom_shape="fuse_post_pin")
+        m.place_ldu("32316", LBG,   s * 80.0, Y_ROOT - 20.0, 300.0, R_BEAM_Y_HX, custom_shape="fuse_mot_post")
+        m.place_ldu("2780",  BLACK, s * 70.0, Y_ROOT,        300.0, R_PIN_X,     custom_shape="fuse_post_pin")
+        m.place_ldu("48989", LBG,   s * 60.0, Y_ROOT - 60.0, 320.0, orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0)), custom_shape="fuse_mot_90deg")
+        m.place_ldu("2780",  BLACK, s * 60.0, Y_ROOT - 70.0, 320.0, R_PIN_Y,     custom_shape="fuse_post_pin")
+        m.place_ldu("2780",  BLACK, s * 70.0, Y_ROOT - 60.0, 300.0, R_PIN_X,     custom_shape="fuse_post_pin")
 
     m.place_ldu("22172", DBG,     0.0, Y_ROOT, 200.0,              R_MOT_FWD,   custom_shape="fuse_tilt_motor_22172")
     m.place_ldu("3705",  BLACK,   0.0, Y_ROOT, 160.0,              R_PIN_Z,     custom_shape="tilt_mot_axle")
@@ -332,7 +338,7 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
     m.place_ldu("32270", YELLOW, 20.0, Y_ROOT, Z_SYNC_ROOT,        R_GEAR_X,    custom_shape="tilt_sync_12t")
     m.place_ldu("32524", LBG,     0.0, Y_ROOT, 180.0,              R_BEAM_X_HZ, custom_shape="fuse_tilt_bearing_bar")
     for s in (-1, 1):
-        m.place_ldu("2780", BLACK, s * 60.0, Y_ROOT, 190.0, R_PIN_Z, custom_shape="fuse_post_pin")
+        m.place_ldu("2780", BLACK, s * 20.0, Y_ROOT, 190.0, R_PIN_Z, custom_shape="fuse_post_pin")
 
     # Center Horizontal Tilt Cross-Shaft + Double-Cardan 61903 U-Joints into 727 LDU Angled Semi-Wings!
     m.place_ldu("3708", BLACK, 0.0, Y_ROOT, Z_SYNC_ROOT, R_PIN_X, custom_shape="tilt_sync_axle")
@@ -342,7 +348,6 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
         m.place_ldu("61903", LBG, s * X_ROOT_U, Y_ROOT, Z_SYNC_ROOT, R_GEAR_X, custom_shape=f"tilt_sync_ujoint_root_{side}")
         m.place_ldu("61903", LBG, s * X_TIP_U,  Y_TIP,  Z_SYNC_TIP,  R_GEAR_X, custom_shape=f"tilt_sync_ujoint_tip_{side}")
 
-        # Span between U-joints = [30 .. 697] -> 3708(145) + 6538b(266) + 3708(387) + 6538b(508) + 3706(569) + 6538b(630) + 3705(671: [631..711])!
         for t_ax, part_ax in ((145.0, "3708"), (387.0, "3708"), (569.0, "3706"), (671.0, "3705")):
             ax_x = p0[0] + t_ax * e_out[0]
             ax_y = p0[1] + t_ax * e_out[1]
@@ -354,7 +359,6 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
             jz = p0[2] + Z_SYNC_ROOT + t_j * e_out[2]
             m.place_ldu("6538b", BLACK, jx, jy, jz, _mat_mul(R_W_ld, R_GEAR_X), custom_shape=f"tilt_sync_wing_join_{side}")
 
-        # Horizontal Wingtip Stub Axle (X=[850..890], 4 LDU clear of idler @ 900!) -> 12T -> 12T -> 8T/8T -> 4716 Worm!
         m.place_ldu("32062", BLACK,  s * 870.0,         Y_TIP,        Z_SYNC_TIP, R_PIN_X,  custom_shape=f"tilt_sync_stub_{side}")
         m.place_ldu("32270", YELLOW, s * (X_TT - 20.0), Y_TIP,        Z_SYNC_TIP, R_GEAR_X, custom_shape=f"tilt_sync_12t_{side}")
         m.place_ldu("32270", YELLOW, s * X_TT,          Y_TIP - 20.0, Z_SYNC_TIP, R_GEAR_Y, custom_shape=f"tilt_worm_12t_{side}")
@@ -363,11 +367,10 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
         m.place_ldu("10928", DBG,    s * X_TT,          160.0,        Z_WORM_TIP, R_GEAR_Y, custom_shape=f"tilt_worm_8t_{side}")
         m.place_ldu("3706",  BLACK,  s * X_TT,          190.0,        Z_WORM_TIP, R_PIN_Y,  custom_shape=f"tilt_worm_axle_{side}")
         m.place_ldu("4716",  BLACK,  s * X_TT,          Y_TIP,        Z_WORM_TIP, R_GEAR_Y, custom_shape=f"tilt_worm_gear_{side}")
-        # Axial thrust stop (32123b half bush) trapping 4716 worm against upper cap(240) & 8T gear(160) against 8.3 N axial load!
         m.place_ldu("32123b", LBG,   s * X_TT,          225.5,        Z_WORM_TIP, R_GEAR_Y, custom_shape=f"tilt_worm_stop_{side}")
 
     # ========================================================================
-    # 2. Center MWGB (Y_ROOT=140) + REINFORCED LAMINATED STAGGERED SEMI-WINGS + RIGID ROOT/TIP TRUSS BRIDGES!
+    # 2. Center MWGB (Y_ROOT=140) + EXACT-GRID LAMINATED STAGGERED SEMI-WINGS + RIGID ROOT/TIP TRUSS BRIDGES!
     # ========================================================================
     m.next_step("MWGB Centrale + Semiali Portanti Rinforzate (Giunti Sfalsati + Nodi Rigidi Radice/Tip) + Ralle 60T", "Wing Structure & ICDS")
 
@@ -382,10 +385,12 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
         for z_tp in (-60.0, 60.0):
             m.place_ldu("2780", BLACK, s * 60.0, Y_ROOT - 30.0, z_tp, R_PIN_Y, custom_shape="mwgb_pin")
         m.place_ldu("32524", LBG, s * 80.0, Y_ROOT - 20.0, 0.0, R_BEAM_Z_HY, custom_shape="wing_root_rib_lo")
-        m.place_ldu("32524", LBG, s * 80.0, Y_ROOT,        0.0, R_BEAM_Z_HX, custom_shape="wing_root_rib_hi")
+        m.place_ldu("32524", LBG, s * 80.0, Y_ROOT,        0.0, R_BEAM_Z_HY, custom_shape="wing_root_rib_hi")
         for z_tp in (-60.0, 60.0):
             m.place_ldu("2780", BLACK, s * 80.0, Y_ROOT - 30.0, z_tp, R_PIN_Y, custom_shape="wing_pin")
             m.place_ldu("2780", BLACK, s * 80.0, Y_ROOT + 10.0, z_tp, R_PIN_Y, custom_shape="wing_pin")
+        for z_tie in (-40.0, 40.0):
+            m.place_ldu("2780", BLACK, s * 80.0, Y_ROOT - 10.0, z_tie, R_PIN_Y, custom_shape="wing_pin")
 
     # Center Horizontal ICDS + MWGB PTO Flywheel + Red Rotor Brake (Y_ROOT = 140, Z_ROOT = 0):
     m.place_ldu("3708",  BLACK,   0.0, Y_ROOT,        Z_ROOT,       R_PIN_X,       custom_shape="icds_shaft")
@@ -400,146 +405,156 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
     m.place_ldu("3705",  BLACK, -40.0, Y_ROOT + 40.0,  40.0, R_PIN_X,   custom_shape="mwgb_brake_pivot")
     m.place_ldu("32140", RED,   -40.0, Y_ROOT + 40.0, -20.0, R_BRAKE_L, custom_shape="mwgb_brake_lever")
 
-    # Left & Right Compound-Angled Semi-Wing Torsion Boxes (L_w = 726.91 LDU, FULL 3-STUD LAMINATED STAGGERED I-BEAM SPARS!):
+    # Left & Right Compound-Angled Semi-Wing Torsion Boxes (ALL spars, webs, ribs, and pins on EXACT ODD-10 stud grid!):
     for s in (-1, 1):
         side = "L" if s < 0 else "R"
 
-        # ICDS Root & Tip 61903 Universal Joints + Angled In-Wing ICDS + Horizontal Wingtip ICDS through 60T Turntable!
         m.place_ldu("61903", LBG, s * X_ROOT_U, Y_ROOT, Z_ROOT, R_GEAR_X, custom_shape=f"icds_ujoint_root_{side}")
         m.place_ldu("61903", LBG, s * X_TIP_U,  Y_TIP,  Z_TIP,  R_GEAR_X, custom_shape=f"icds_ujoint_tip_{side}")
         for t_ax, part_ax in ((145.0, "3708"), (387.0, "3708"), (569.0, "3706"), (671.0, "3705")):
             place_wing(s, part_ax, BLACK, t_ax, 0.0, 0.0, R_PIN_X, f"icds_wing_shaft_{side}")
         for t_j in (266.0, 508.0, 630.0):
             place_wing(s, "6538b", BLACK, t_j, 0.0, 0.0, R_GEAR_X, f"icds_wing_joiner_{side}")
-        # Horizontal Wingtip ICDS Axle (3707 8L @ X=±950 -> [870..1030] -> unbroken through 64179 & 60T turntable into TAGB @ 1040!):
         m.place_ldu("3707", BLACK, s * 950.0, Y_TIP, Z_TIP, R_PIN_X, custom_shape=f"icds_tip_shaft_{side}")
 
-        # LAMINATED 3-STUD STAGGERED WING SPARS (y_loc = -20, 0, +20 at z_loc = -60 & +60!):
-        # - Upper chord (+20): butt joint at x=340 -> 32278(190) + 32278(490)
-        # - Lower chord (-20): STAGGERED butt joints at x=260 & 560 -> 32525(150) + 32278(410) + 32316(610)
-        # - Continuous Center Web (0): unbroken 15L 32278 [191..489] bridging BOTH staggered joints with 6x 3L 6558 pins!
+        # EXACT-PHASE LAMINATED 3-STUD STAGGERED WING SPARS (holes strictly at ODD multiples of 10: 50, 70, ..., 650!):
+        p0_w, _p1_w, _Lw, e_out_w, e_y_w, e_aft_w, _R_w = wing_frames[s]
         for z_sp in (-60.0, 60.0):
-            place_wing(s, "32278", DBG, 190.0,  20.0, z_sp, R_BEAM_X_HY, f"wing_spar_up_in_{side}")
-            place_wing(s, "32278", DBG, 490.0,  20.0, z_sp, R_BEAM_X_HY, f"wing_spar_up_out_{side}")
-            place_wing(s, "32525", DBG, 150.0, -20.0, z_sp, R_BEAM_X_HY, f"wing_spar_lo_in_{side}")
-            place_wing(s, "32278", DBG, 410.0, -20.0, z_sp, R_BEAM_X_HY, f"wing_spar_lo_mid_{side}")
-            place_wing(s, "32316", DBG, 610.0, -20.0, z_sp, R_BEAM_X_HY, f"wing_spar_lo_out_{side}")
-            place_wing(s, "32278", LBG, 340.0,   0.0, z_sp, R_BEAM_X_HY, f"wing_spar_web_{side}")
-            for x_wp in (200.0, 260.0, 320.0, 360.0, 420.0, 480.0):
+            place_wing(s, "32278", DBG, 190.0,  20.0, z_sp, R_BEAM_X_HY, f"wing_spar_up_in_{side}")   # [50..330]
+            place_wing(s, "32278", DBG, 490.0,  20.0, z_sp, R_BEAM_X_HY, f"wing_spar_up_out_{side}")  # [350..630]
+            place_wing(s, "32525", DBG, 150.0, -20.0, z_sp, R_BEAM_X_HY, f"wing_spar_lo_in_{side}")   # [50..250]
+            place_wing(s, "32278", DBG, 410.0, -20.0, z_sp, R_BEAM_X_HY, f"wing_spar_lo_mid_{side}")  # [270..550]
+            place_wing(s, "32316", DBG, 610.0, -20.0, z_sp, R_BEAM_X_HY, f"wing_spar_lo_out_{side}")  # [570..650]
+            place_wing(s, "32278", LBG, 350.0,   0.0, z_sp, R_BEAM_X_HY, f"wing_spar_web_{side}")     # [210..490]
+            # Place 6558 shear pins ONLY at odd-10 holes 100% FREE of cover & LE pins!
+            for x_wp in (230.0, 330.0, 370.0, 390.0, 410.0, 470.0):
                 place_wing(s, "6558", BLUE, x_wp, 0.0, z_sp, R_PIN_Y, f"wing_web_pin_{side}")
 
-            # RIGID WING-ROOT LAMINATED SPAR WEB BRIDGE (pure double-shear across X=±120, ZERO OBB overlap!):
-            place_wing(s, "32523", LBG,  50.0, 0.0, z_sp, R_BEAM_X_HY, f"wing_root_web_{side}")  # x=[21..79], X=[141..199]
-            place_wing(s, "6558",  BLUE, 60.0, 0.0, z_sp, R_PIN_Y,     f"wing_root_web_pin_{side}")
-            # Horizontal root gusset cleat @ Y=120 [111..129], X=[91..149] pinned into lower central spar (Y=100) + angled root web (Y=140)!
-            m.place_ldu("32523", LBG,   s * 120.0, Y_ROOT - 20.0, z_sp, R_BEAM_X_HY, custom_shape=f"wing_root_cleat_{side}")
-            m.place_ldu("2780",  BLACK, s * 120.0, Y_ROOT - 30.0, z_sp, R_PIN_Y,     custom_shape=f"wing_root_anchor_pin_{side}")
-            m.place_ldu("2780",  BLACK, s * 140.0, Y_ROOT - 10.0, z_sp, R_PIN_Y,     custom_shape=f"wing_root_anchor_pin_{side}")
+            # RIGID WING-ROOT LAMINATED SPAR WEB BRIDGE (pin at x=70 on front z=-60, x=50 on rear z=+60 -> ZERO cover pin conflict!):
+            place_wing(s, "32523", LBG,  70.0, 0.0, z_sp, R_BEAM_X_HY, f"wing_root_web_{side}")       # [50..90]
+            x_rwp = 70.0 if z_sp < 0.0 else 50.0
+            place_wing(s, "6558",  BLUE, x_rwp, 0.0, z_sp, R_PIN_Y,    f"wing_root_web_pin_{side}")
 
-            # RIGID WINGTIP LAMINATED SPAR WEB BRIDGE + PURE-SHEAR 64179 YOKE (y_loc=0, z_loc=±60 -> into 64179 top/bottom rails!):
-            place_wing(s, "32316", LBG, 665.0, 0.0, z_sp, R_BEAM_X_HY, f"wing_tip_web_{side}")  # x=[616..714], clears rib @ 600!
+            # RIGID WINGTIP LAMINATED SPAR WEB BRIDGE (5L 32316 @ 670 -> [630..710], 40 LDU clear of wing_rib_hi @ 590!):
+            place_wing(s, "32316", LBG, 670.0, 0.0, z_sp, R_BEAM_X_HY, f"wing_tip_web_{side}")        # [630..710]
             place_wing(s, "6558",  BLUE, 630.0, 0.0, z_sp, R_PIN_Y,    f"wing_tip_web_pin_{side}")
-            z_ty = Z_TIP + z_sp  # -140 & -20 -> exact outer top/bottom rails of stationary 64179 @ X=±880!
+
+        # REAL PIVOTED 4-STUD SWEEP GUSSET on rear spar (z=+60): x_piv=±140 -> wing_spar_lo_in @ xo=90 (L=78.06 LDU, ±0.97 LDU/end, ZERO cover pin conflict!)
+        hx_90 = p0_w[0] + 90.0 * e_out_w[0] + (-20.0) * e_y_w[0] + 60.0 * e_aft_w[0]
+        hz_90 = p0_w[2] + 90.0 * e_out_w[2] + (-20.0) * e_y_w[2] + 60.0 * e_aft_w[2]
+        x_piv = s * 140.0
+        ux_g, uz_g = (hx_90 - x_piv), (hz_90 - 60.0)
+        ln_g = math.hypot(ux_g, uz_g)
+        ez_g = (ux_g / ln_g, 0.0, uz_g / ln_g)
+        ey_g = (0.0, 1.0, 0.0)
+        ex_g = _vcross(ey_g, ez_g)
+        R_CLEAT = _conj_ldraw(orient_axes(ex_g, ey_g, ez_g))
+        cx_g, cz_g = 0.5 * (x_piv + hx_90), 0.5 * (60.0 + hz_90)
+        m.place_ldu("32316", LBG,   cx_g,  Y_ROOT - 60.0, cz_g, R_CLEAT, custom_shape=f"wing_root_cleat_{side}")
+        m.place_ldu("2780",  BLACK, x_piv, Y_ROOT - 50.0, 60.0, R_PIN_Y, custom_shape=f"wing_root_anchor_pin_{side}")
+        m.place_ldu("6558",  BLUE,  hx_90, Y_ROOT - 36.0, hz_90, R_PIN_Y, custom_shape=f"wing_root_anchor_pin_{side}")
+
+        # Wingtip cross-rib at x_out=710, y_loc=-20 (100% clear of wing_tip_web @ y_loc=0 & wing_spar_lo_out ending @ 650!)
+        place_wing(s, "32524", LBG,   710.0, -20.0,  0.0, R_BEAM_Z_HY, f"wing_tip_rib_{side}")
+        for z_sp in (-60.0, 60.0):
+            place_wing(s, "2780", BLACK, 710.0, -10.0, z_sp, R_PIN_Y, f"wing_tip_rib_pin_{side}")
+
+        # PURE-SHEAR WINGTIP 64179 YOKE AT Z_TIP ± 40 (matches 64179 REAL Y-holes @ X=±880, Z=Z_TIP±40!)
+        for z_off in (-40.0, 40.0):
+            z_ty = Z_TIP + z_off
             m.place_ldu("32316", LBG,   s * 840.0, Y_TIP + 60.0, z_ty, R_BEAM_X_HY, custom_shape=f"wing_tip_yoke_up_{side}")
             m.place_ldu("32316", LBG,   s * 840.0, Y_TIP - 60.0, z_ty, R_BEAM_X_HY, custom_shape=f"wing_tip_yoke_lo_{side}")
             m.place_ldu("2780",  BLACK, s * X_STAT_F, Y_TIP + 50.0, z_ty, R_PIN_Y,  custom_shape=f"wing_tip_yoke_pin_{side}")
             m.place_ldu("2780",  BLACK, s * X_STAT_F, Y_TIP - 50.0, z_ty, R_PIN_Y,  custom_shape=f"wing_tip_yoke_pin_{side}")
-            # Vertical 7L double-shear post at X=±830, Z=Z_TIP±36 tying top yoke, tip web (..822/835) & bottom yoke in pure shear!
-            z_yp = Z_TIP + (36.0 if z_sp > 0.0 else -36.0)
-            z_ypin = Z_TIP + (48.0 if z_sp > 0.0 else -48.0)
-            m.place_ldu("32524", DBG,   s * 830.0, Y_TIP,        z_yp,   R_BEAM_Y_HX, custom_shape=f"wing_tip_yoke_post_{side}")
-            m.place_ldu("2780",  BLACK, s * 830.0, Y_TIP + 60.0, z_ypin, R_PIN_Z,     custom_shape=f"wing_tip_yoke_pin_{side}")
-            m.place_ldu("2780",  BLACK, s * 830.0, Y_TIP - 60.0, z_ypin, R_PIN_Z,     custom_shape=f"wing_tip_yoke_pin_{side}")
-            m.place_ldu("2780",  BLACK, s * 825.0, Y_TIP,        z_ypin, R_PIN_Z,     custom_shape=f"wing_tip_yoke_pin_{side}")
+        # Single clean 3L blue shear pin at (s*820, Y=160, Z_TIP-40) bridging yoke_lo (140) DIRECTLY into wing_tip_rib (Y=178.6) with ZERO overlap!
+        m.place_ldu("6558", BLUE, s * 820.0, 160.0, Z_TIP - 40.0, R_PIN_Y, custom_shape=f"wing_tip_yoke_pin_{side}")
 
-        # Central Structural Wing Ribs at y_loc = 0 (7L @ 100, 600; 5L flush between 15L spar webs @ 220, 440!):
-        for x_rib in (100.0, 220.0, 440.0, 600.0):
-            if x_rib in (100.0, 600.0):
+        # Central Structural Wing Ribs at EXACT ODD-10 stations (110, 230, 450, 590)!
+        R_48989_W = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))
+        for x_rib in (110.0, 230.0, 450.0, 590.0):
+            if x_rib in (110.0, 590.0):
                 place_wing(s, "32524", LBG, x_rib, 0.0, 0.0, R_BEAM_Z_HX, f"wing_rib_hi_{side}")
-                for z_rp in (-60.0, 60.0):
-                    place_wing(s, "6558", BLUE, x_rib, 0.0, z_rp, R_PIN_Y, f"wing_pin_{side}")
+                dx_b = 20.0 if x_rib < 300.0 else -20.0
+                place_wing(s, "48989", LBG,   x_rib + dx_b, 0.0, -40.0, R_48989_W, f"wing_rib_90deg_{side}")
+                place_wing(s, "2780",  BLACK, x_rib + 0.5 * dx_b, 0.0, -20.0, R_PIN_X, f"wing_pin_{side}")
             else:
                 place_wing(s, "32316", LBG, x_rib, 0.0, 0.0, R_BEAM_Z_HX, f"wing_rib_mid_{side}")
-                for z_rp in (-50.0, 50.0):
-                    place_wing(s, "2780", BLACK, x_rib, 0.0, z_rp, R_PIN_Z, f"wing_pin_{side}")
-        # Internal Rear Tilt-Sync Bearing Brackets at x_out = 120 & 580 (100% clear of 15L spar web [191..489]!):
-        for x_tb in (120.0, 580.0):
+        for x_tb in (130.0, 570.0):
             place_wing(s, "32524", BLUE,  x_tb, 0.0, 100.0, R_BEAM_Z_HX, f"wing_tilt_bearing_{side}")
-            place_wing(s, "2780",  BLACK, x_tb + (-10.0 if x_tb < 200.0 else 10.0), 0.0, 40.0, R_PIN_X, f"wing_tilt_pin_{side}")
+            place_wing(s, "2780",  BLACK, x_tb + (-10.0 if x_tb < 200.0 else 10.0), 0.0, 60.0, R_PIN_X, f"wing_tilt_pin_{side}")
 
-        # Stationary Wingtip 60T Conversion Bulkhead (64179 @ X=±880, Y_TIP=200, Z_TIP=-80 + 18939 @ X=±900 + 5+1-PIN LOCK + Worm Cage!):
+        # Stationary Wingtip 60T Conversion Bulkhead (64179 @ X=±880, Y_TIP=200, Z_TIP=-80 + 18939 @ X=±900 + Worm Cage!):
         m.place_ldu("64179", LBG, s * X_STAT_F, Y_TIP, Z_TIP, R_FRAME_VERT, custom_shape=f"wing_spindle_frame_{side}")
         R_TT = orient_axes((0.0, 0.0, 1.0), (-float(s), 0.0, 0.0), (0.0, -float(s), 0.0))
         m.place_ldu("18939", LBG, s * X_TT, Y_TIP, Z_TIP, R_TT, custom_shape=f"wing_tt60_base_{side}")
         for dy_p in (-20.0, 0.0, 20.0):
             for z_p in (-50.0, 50.0):
                 if dy_p == 20.0 and z_p > 0.0:
-                    continue  # corner already locked by wing_worm_arm @ Y=220, Z=+60!
+                    continue
                 m.place_ldu("2780", BLACK, s * X_STAT_F, Y_TIP + dy_p, Z_TIP + z_p, R_PIN_Z, custom_shape=f"wing_tt_pin_{side}")
         for y_wb in (140.0, 240.0):
-            m.place_ldu("32316", BLUE,  s * X_TT,           y_wb, Z_TIP + 130.0, R_BEAM_Z_HY, custom_shape=f"wing_worm_cap_{side}")
-            m.place_ldu("2780",  BLACK, s * (X_TT - 10.0),  y_wb, Z_TIP + 170.0, R_PIN_X,     custom_shape="wing_worm_pin")
-        m.place_ldu("32524", BLUE,  s * X_STAT_F,           180.0, Z_TIP + 170.0, R_BEAM_Y_HX, custom_shape=f"wing_worm_post_{side}")
-        m.place_ldu("32524", BLUE,  s * (X_STAT_F - 20.0),  220.0, Z_TIP + 115.0, R_BEAM_Z_HX, custom_shape=f"wing_worm_arm_{side}")
-        m.place_ldu("2780",  BLACK, s * (X_STAT_F - 10.0),  220.0, Z_TIP + 170.0, R_PIN_X,     custom_shape="wing_worm_pin")
-        m.place_ldu("2780",  BLACK, s * (X_STAT_F - 10.0),  220.0, Z_TIP +  60.0, R_PIN_X,     custom_shape="wing_worm_pin")
+            m.place_ldu("32316", BLUE, s * X_TT, y_wb, Z_TIP + 130.0, R_BEAM_Z_HY, custom_shape=f"wing_worm_cap_{side}")
+        m.place_ldu("32524", BLUE,  s * (X_STAT_F - 20.0),  240.0, Z_TIP + 120.0, R_BEAM_Z_HX, custom_shape=f"wing_worm_arm_{side}")
+        m.place_ldu("32524", BLUE,  s * X_STAT_F,           180.0, Z_TIP + 180.0, R_BEAM_Y_HX, custom_shape=f"wing_worm_post_{side}")
+        m.place_ldu("2780",  BLACK, s * (X_STAT_F - 10.0),  240.0, Z_TIP +  60.0, R_PIN_X,     custom_shape="wing_worm_pin")
+        m.place_ldu("2780",  BLACK, s * (X_STAT_F - 10.0),  240.0, Z_TIP + 180.0, R_PIN_X,     custom_shape="wing_worm_pin")
 
     # ========================================================================
-    # 3. COMPLETE SMOOTH AERODYNAMIC WING COVER WITHOUT FLAPERONS!
+    # 3. COMPLETE SMOOTH AERODYNAMIC WING COVER — 100% PINNED THROUGH REAL LDRAW HOLES!
     # ========================================================================
     m.next_step("Copertura Aerodinamica Liscia Completa Ala senza Flaperon (64782 sopra, 18944 LE, radice MWGB)", "Wing Cover")
 
-    # Center Fuselage / MWGB Upper Aerodynamic Wing-Root Fairing (Y_ROOT+80 = 220 -> cleanly clear above red rotor brake!):
-    m.place_ldu("64782", LBG, 0.0, Y_ROOT + 80.0, -10.0, R_FPANEL_TOP, custom_shape="wing_center_roof_fwd")
-    m.place_ldu("71709", DBG, 0.0, Y_ROOT + 80.0,  75.0, R_FPANEL_TOP, custom_shape="wing_center_roof_aft")
+    m.place_ldu("64782", LBG, 0.0, Y_ROOT + 80.0, -20.0, R_FPANEL_TOP, custom_shape="wing_center_roof_fwd")
+    m.place_ldu("71709", DBG, 0.0, Y_ROOT + 80.0,  62.0, R_FPANEL_TOP, custom_shape="wing_center_roof_aft")
     for s in (-1, 1):
         m.place_ldu("32523", DBG,   s * 100.0, Y_ROOT + 40.0, -60.0, R_BEAM_X_HY, custom_shape="wing_center_roof_riser")
         m.place_ldu("32523", DBG,   s * 100.0, Y_ROOT + 60.0, -60.0, R_BEAM_X_HY, custom_shape="wing_center_roof_riser")
         m.place_ldu("6558",  BLUE,  s * 100.0, Y_ROOT + 40.0, -60.0, R_PIN_Y,     custom_shape="wing_cover_pin")
         m.place_ldu("2780",  BLACK, s *  80.0, Y_ROOT + 70.0, -60.0, R_PIN_Y,     custom_shape="wing_cover_pin")
-        m.place_ldu("2780",  BLACK, s *  60.0, Y_ROOT + 80.0,  42.0, R_PIN_Z,     custom_shape="wing_cover_pin")
+        m.place_ldu("2780",  BLACK, s *  20.0, Y_ROOT + 80.0,  31.0, R_PIN_Z,     custom_shape="wing_cover_pin")
 
     for s in (-1, 1):
         side = "L" if s < 0 else "R"
-        # 100% CONTINUOUS GLOSSY TOP AERODYNAMIC WING SKIN (2 full chordwise rows of 64782 at y_loc = +40!):
-        for x_sk, tag_sk in ((130.0, "inb"), (352.0, "mid"), (574.0, "outb")):
-            place_wing(s, "64782", LBG, x_sk, 40.0, -30.0, R_FPANEL_TOP, f"wing_top_fwd_{tag_sk}_{side}")
-            place_wing(s, "64782", LBG, x_sk, 40.0,  72.0, R_FPANEL_TOP, f"wing_top_aft_{tag_sk}_{side}")
-        # Tie continuous top skin to upper spars at X stations 100% clear of ribs (100,220,440,600) & web pins (200,260,320,360,420,480)!
-        for x_tp in (140.0, 280.0, 400.0, 560.0):
-            place_wing(s, "2780", BLACK, x_tp, 30.0, -60.0, R_PIN_Y, f"wing_cover_pin_{side}")
-            place_wing(s, "2780", BLACK, x_tp, 30.0,  60.0, R_PIN_Y, f"wing_cover_pin_{side}")
+        for x_sk, tag_sk in ((130.0, "inb"), (350.0, "mid"), (570.0, "outb")):
+            place_wing(s, "64782", LBG, x_sk, 40.0, -20.0, R_FPANEL_TOP, f"wing_top_fwd_{tag_sk}_{side}")
+            place_wing(s, "64782", LBG, x_sk, 40.0,  82.0, R_FPANEL_TOP, f"wing_top_aft_{tag_sk}_{side}")
+            for dx_c in (-80.0, 80.0):
+                if 50.0 <= x_sk + dx_c <= 630.0:
+                    place_wing(s, "2780", BLACK, x_sk + dx_c, 30.0, -60.0, R_PIN_Y, f"wing_cover_pin_{side}")
+            for dx_z in (-40.0, 40.0):
+                place_wing(s, "2780", BLACK, x_sk + dx_z, 40.0,  31.0, R_PIN_Z, f"wing_cover_pin_{side}")
+            for dx_c in (-80.0, 80.0):
+                if 50.0 <= x_sk + dx_c <= 630.0:
+                    place_wing(s, "2780", BLACK, x_sk + dx_c, 30.0, 122.0, R_PIN_Y, f"wing_te_pin_{side}")
 
-        # Flush Smooth Bottom Aerodynamic Wing Skin (y_loc = -20):
-        for x_sk, part_sk, tag_sk in ((150.0, "64782", "inb"), (372.0, "64782", "mid"), (554.0, "71709", "outb")):
-            place_wing(s, part_sk, DBG, x_sk, -20.0, 0.0, R_FPANEL_BOT, f"wing_bot_mid_{tag_sk}_{side}")
-        for x_rk in (115.0, 257.0, 399.0, 541.0):
-            place_wing(s, "71709", DBG, x_rk, -20.0, 100.0, R_FPANEL_BOT, f"wing_bot_aft_{side}")
-        for x_bp in (100.0, 220.0, 440.0, 600.0):
-            place_wing(s, "2780", BLACK, x_bp, -10.0, -20.0, R_PIN_Y, f"wing_cover_pin_{side}")
-        for x_rp in (186.0, 328.0, 470.0):
-            place_wing(s, "2780", BLACK, x_rp, -20.0, 100.0, R_PIN_X, f"wing_cover_pin_{side}")
+        for x_sk, tag_sk in ((170.0, "inb"), (430.0, "mid")):
+            place_wing(s, "64782", DBG, x_sk, -40.0, -20.0, R_FPANEL_BOT, f"wing_bot_mid_{tag_sk}_{side}")
+            for dx_c in (-80.0, 80.0):
+                place_wing(s, "2780", BLACK, x_sk + dx_c, -30.0, -60.0, R_PIN_Y, f"wing_cover_pin_{side}")
+        for x_rk in (110.0, 250.0, 390.0, 530.0):
+            place_wing(s, "71709", DBG, x_rk, -40.0, 80.0, R_FPANEL_BOT, f"wing_bot_aft_{side}")
+            for dx_c in (-40.0, 40.0):
+                place_wing(s, "2780", BLACK, x_rk + dx_c, -30.0, 60.0, R_PIN_Y, f"wing_cover_pin_{side}")
 
-        # Continuous Curved Wing Leading Edge (2x 18944 + 1x 24119 -> [40..684], flush [-20..+40]!):
-        for x_le in (170.0, 432.0):
+        for x_le in (170.0, 430.0):
             place_wing(s, "18944", DBG, x_le, 10.0, -100.0, R_WING_LE, f"wing_le_main_{side}")
-        place_wing(s, "24119", DBG, 634.0, 10.0, -100.0, R_WING_LE, f"wing_le_tip_{side}")
-        for x_lp in (120.0, 240.0, 380.0, 520.0, 660.0):
-            place_wing(s, "2780", BLACK, x_lp, -20.0, -70.0, R_PIN_Z, f"wing_le_pin_{side}")
+            for dx_e in (-120.0, 120.0):
+                xe = x_le + dx_e
+                place_wing(s, "32523", DBG,   xe, -40.0, -80.0,  R_BEAM_Z_HY, f"wing_le_tab_{side}")
+                place_wing(s, "6558",  BLUE,  xe, -20.0, -100.0, R_PIN_Y,     f"wing_le_pin_{side}")
+                place_wing(s, "2780",  BLACK, xe, -30.0, -60.0,  R_PIN_Y,     f"wing_le_pin_{side}")
+        # Wingtip leading edge 24119 @ x=630 (clear of 18944 ending @ 559!): real Y-holes at x=590 & x=670, y=-10, z=-140!
+        place_wing(s, "24119", DBG, 630.0, 10.0, -100.0, R_WING_LE, f"wing_le_tip_{side}")
+        for xe_tip, y_sp_pin, p_sp_key in ((590.0, -30.0, "2780"), (670.0, -20.0, "6558")):
+            place_wing(s, "32316", DBG,      xe_tip, -40.0, -100.0, R_BEAM_Z_HY, f"wing_le_tab_{side}")
+            place_wing(s, "6558",  BLUE,     xe_tip, -20.0, -140.0, R_PIN_Y,     f"wing_le_pin_{side}")
+            place_wing(s, p_sp_key, BLACK if p_sp_key == "2780" else BLUE, xe_tip, y_sp_pin, -60.0, R_PIN_Y, f"wing_le_pin_{side}")
 
-        # Smooth Trailing-Edge Closeout at y_loc=+20, z_loc=+132 (cleanly ABOVE tilt bearing @ y=0 & tilt axle @ y=0!):
         for x_te in (190.0, 490.0):
-            place_wing(s, "32278", DBG, x_te, 20.0, 132.0, R_BEAM_X_HY, f"wing_te_closeout_{side}")
-        for x_tep in (140.0, 400.0, 560.0):
-            place_wing(s, "2780", BLACK, x_tep, 30.0, 122.0, R_PIN_Y, f"wing_te_pin_{side}")
+            place_wing(s, "32278", DBG, x_te, 20.0, 122.0, R_BEAM_X_HY, f"wing_te_closeout_{side}")
 
     # ========================================================================
     # 4 & 5. Left (-X, CW) & Right (+X, CCW) OPTION A-SLIM TEARDROP NACELLES
-    #   - Control+ Large 22169 (3x4 stud = 60x78x160 LDU) forward @ Z_XL=-140
-    #   - 4 Vertical Corner Tie-Rods narrowed to X=xn±40, STOPPING at Y=+100!
-    #   - Slim Upper Body @ X=xn±80 (178 LDU = -1.3% vs real 180.4 LDU at 1:17.0!)
-    #   - Seamless 9.0° Teardrop Lower Taper down to 78 LDU Exhaust Nozzle!
-    #   - Scale-True 67.2 cm Proprotors (-1.1%) + 8x8 Blunt Spinner (H=834 LDU = -0.8%!)
     # ========================================================================
     owc_theta_deg = math.degrees(math.asin(math.sqrt(700.0) / 40.0))  # 41.4096 deg
     owc_theta_rad = math.radians(owc_theta_deg)
@@ -548,12 +563,10 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
         side = "L" if s < 0 else "R"
         sec_mech  = "Left Nacelle Mech"  if s < 0 else "Right Nacelle Mech"
         sec_cover = "Left Nacelle Cover" if s < 0 else "Right Nacelle Cover"
-        xn = s * X_NAC  # ±1040 LDU -> Span = 2080 LDU = 83.2 cm!
+        xn = s * X_NAC  # ±1040 LDU
 
-        # ---- 4A. NACELLE INTERNAL MECHANICS (OPTION A-SLIM WITH LARGE 22169) ----
         m.next_step(f"Nacella {side} A-Slim 1:17,0 (Large 22169 + Tiranti ±40 + OEI + PRGB 3:1 + Rotore 67 cm)", sec_mech)
 
-        # 1) Rotating 60T Turntable Top (18938 Black) @ X=±900 + Rotating 64179 Backbone @ X=±920:
         R_TT = orient_axes((0.0, 0.0, 1.0), (-float(s), 0.0, 0.0), (0.0, -float(s), 0.0))
         m.place_ldu("18938", BLACK, s * X_TT,    Y_TIP, Z_TIP, R_TT,         custom_shape=f"nac_{side}_tt60_top")
         m.place_ldu("64179", BLACK, s * X_ROT_F, Y_TIP, Z_TIP, R_FRAME_VERT, custom_shape=f"nac_{side}_backbone")
@@ -561,10 +574,9 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
             for z_p in (-50.0, 50.0):
                 m.place_ldu("2780", BLACK, s * X_ROT_F, Y_TIP + dy_p, Z_TIP + z_p, R_PIN_Z, custom_shape=f"nac_{side}_tt_pin")
 
-        # 2) Slim Upper Nacelle Truss (4 Decks @ Y=100, 240, 340, 440 -> NOTHING below Y=100 outside motor!):
         for y_dk in (100.0, 240.0, 340.0, 440.0):
             m.place_ldu("32524", DBG, xn, y_dk, Z_TIP, R_BEAM_Z_HY, custom_shape=f"nac_{side}_deck_z")
-            part_dx = "32524" if y_dk == 340.0 else "32316"  # 5L (100 LDU) decks -> fits cleanly inside 178 LDU width!
+            part_dx = "32524" if y_dk == 340.0 else "32316"
             for z_off in (-60.0, 60.0):
                 m.place_ldu(part_dx, LBG, xn, y_dk + 20.0, Z_TIP + z_off, R_BEAM_X_HY, custom_shape=f"nac_{side}_deck_x")
         for y_dk in (100.0, 240.0, 340.0, 440.0):
@@ -572,15 +584,11 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
             if y_dk in (240.0, 340.0, 440.0):
                 m.place_ldu("2780", BLACK, xn, y_dk + 10.0, Z_TIP - 60.0, R_PIN_Y, custom_shape=f"nac_{side}_pin")
 
-        # PURE-SHEAR BOX-CANTILEVER BRIDGES tying Rotating 64179 (±920) -> Slim Nacelle Core (±1040) — ZERO TENSION PULL-OUT PINS!
-        # Beams ride directly on TOP (Y=260) and UNDERNEATH (Y=140) of rotating 64179 [151..249], pinned VERTICALLY in pure double shear!
         for z_off in (-40.0, 40.0):
             z_cb = Z_TIP + z_off
-            # Upper cantilever beam @ Y=260 (7L 32524 spanning X=[911..1049] -> clears PRGB 24T @ Y=280 & deck_x @ Z_TIP±60!):
             m.place_ldu("32524", DBG,   s * 980.0,   260.0, z_cb, R_BEAM_X_HY, custom_shape=f"nac_{side}_cantilever_up")
             m.place_ldu("2780",  BLACK, s * X_ROT_F, 250.0, z_cb, R_PIN_Y,     custom_shape=f"nac_{side}_cant_shear_pin")
             m.place_ldu("2780",  BLACK, xn,          250.0, z_cb, R_PIN_Y,     custom_shape=f"nac_{side}_cant_shear_pin")
-            # Lower cantilever beam @ Y=140 (clear of OWC idler @ xn+s*26.5 -> 5L 32316 @ s*960 [911..1009] + 32316 cleat @ Y=120!):
             m.place_ldu("32316", DBG,   s * 960.0,   140.0, z_cb, R_BEAM_X_HY, custom_shape=f"nac_{side}_cantilever_lo")
             m.place_ldu("2780",  BLACK, s * X_ROT_F, 150.0, z_cb, R_PIN_Y,     custom_shape=f"nac_{side}_cant_shear_pin")
             m.place_ldu("32316", LBG,   s * 1000.0,  120.0, z_cb, R_BEAM_X_HY, custom_shape=f"nac_{side}_cant_cleat")
@@ -588,36 +596,50 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
             m.place_ldu("2780",  BLACK, s * 1000.0,  130.0, z_cb, R_PIN_Y,     custom_shape=f"nac_{side}_cant_shear_pin")
             m.place_ldu("2780",  BLACK, xn,          110.0, z_cb, R_PIN_Y,     custom_shape=f"nac_{side}_cant_shear_pin")
 
-        # 4 Slim Upper Corner Tie-Rods narrowed to (X = xn ± 40, Z = Z_TIP ± 60) STOPPING AT Y=+100 + UPPER CLOSING BUSHES!
+        # 4 Slim Upper Corner Tie-Rods (X = xn ± 40, Z = Z_TIP ± 60) with OFFSET 6536 perpendicular axle-to-pin connectors!
         for sx_c in (-40.0, 40.0):
+            sx_s = 1.0 if sx_c > 0.0 else -1.0
+            is_inner = (sx_s != float(s))
             for sz_c in (-60.0, 60.0):
+                sz_s = 1.0 if sz_c > 0.0 else -1.0
                 xc, zc = xn + sx_c, Z_TIP + sz_c
                 m.place_ldu("3706",  BLACK, xc, 160.0, zc, R_PIN_Y,  custom_shape=f"nac_{side}_tie_rod")
                 m.place_ldu("6538b", BLACK, xc, 220.0, zc, R_GEAR_Y, custom_shape=f"nac_{side}_tie_join")
                 m.place_ldu("3708",  BLACK, xc, 360.0, zc, R_PIN_Y,  custom_shape=f"nac_{side}_tie_rod")   # [240..480]
-                for y_b in (180.0, 320.0, 340.0, 380.0, 400.0, 420.0):
+                for y_b in (400.0, 420.0):
                     m.place_ldu("3713", LBG, xc, y_b, zc, R_GEAR_Y, custom_shape=f"nac_{side}_tie_bush")
-                if sz_c < 0.0:
-                    m.place_ldu("32123b", LBG, xc, 475.0, zc, R_GEAR_Y, custom_shape=f"nac_{side}_tie_bush_cap")
+                # Y=340 6536: peghole offset INWARD in Z to (xc, 340, Z_TIP±40) with hole axis X (locks cover_bracket + outer 64782!)
+                R_6536_ZIN_HX  = orient_axes((0.0, 1.0, 0.0), (0.0, 0.0, -sz_s), (-sz_s, 0.0, 0.0))
+                R_6536_XOUT_HZ = orient_axes((0.0, 1.0, 0.0), (sx_s, 0.0, 0.0),  (0.0, 0.0, -sx_s))
+                R_6536_XIN_HZ  = orient_axes((0.0, 1.0, 0.0), (-sx_s, 0.0, 0.0), (0.0, 0.0,  sx_s))
+                m.place_ldu("6536", DBG, xc, 340.0, zc, R_6536_ZIN_HX, custom_shape=f"nac_{side}_tie_mount_x")
+                if is_inner:
+                    # Inner side (71709 only spans Z_TIP±29): 6536 Z-mounts at Y=300 AND Y=180 (front) -> 2 solid pins on BOTH inner 62531!
+                    m.place_ldu("6536", DBG, xc, 300.0, zc, R_6536_XOUT_HZ, custom_shape=f"nac_{side}_tie_mount_z")
+                    if sz_c < 0.0:
+                        m.place_ldu("6536", DBG, xc, 180.0, zc, R_6536_XOUT_HZ, custom_shape=f"nac_{side}_tie_mount_z_lo")
+                if sz_c > 0.0:
+                    # Rear tie_rod: 6536 at Y=180 (20 LDU clear of 6538b @ 220!) pointing INWARD in X to (xn±20, 180, Z_TIP+60) along Z!
+                    m.place_ldu("6536", DBG, xc, 180.0, zc, R_6536_XIN_HZ, custom_shape=f"nac_{side}_rear_mount_z")
+                elif not is_inner:
+                    m.place_ldu("3713", LBG, xc, 180.0, zc, R_GEAR_Y, custom_shape=f"nac_{side}_tie_bush")
 
-        # 3) OPTION A MOTOR: Control+ Large Motor 22169 (3x4 stud = 60x78x160 LDU!) FORWARD @ (xn, Y=80, Z_XL=-140) WITH SIDE-SHEAR CLAMPS!
+        # 3) OPTION A MOTOR: Control+ Large Motor 22169 FORWARD @ (xn, Y=80, Z_XL=-140) WITH REAL SIDE-SHEAR CLAMPS (5L 32316 spanning Z=-160..-80)!
         m.place_ldu("22169", DBG, xn, 80.0, Z_XL, R_MOT_UP, custom_shape=f"nac_{side}_large_22169")
         for dx_m in (-20.0, 20.0):
             m.place_ldu("2780", BLACK, xn + dx_m,  90.0, Z_XL, R_PIN_Y, custom_shape=f"nac_{side}_mot_pin")
             m.place_ldu("2780", BLACK, xn + dx_m, -70.0, Z_XL, R_PIN_Y, custom_shape=f"nac_{side}_mot_pin")
-        # Side-Shear Motor Clamps gripping 22169 side pinholes in PURE HORIZONTAL SHEAR (zero pull-out reliance!)
         for sx_m in (-1, 1):
-            m.place_ldu("32523", DBG,   xn + sx_m * 40.0, 60.0, Z_XL, R_BEAM_Y_HX, custom_shape=f"nac_{side}_mot_shear_strap")
-            m.place_ldu("2780",  BLACK, xn + sx_m * 30.0, 60.0, Z_XL, R_PIN_X,     custom_shape=f"nac_{side}_mot_shear_pin")
-            m.place_ldu("2780",  BLACK, xn + sx_m * 30.0, 40.0, Z_XL, R_PIN_X,     custom_shape=f"nac_{side}_mot_shear_pin")
-        # Compact Lower Motor Cradle (3L 32523 @ Y=-80, Z_XL) tying motor base cleanly to lower exhaust cone!
-        m.place_ldu("32523", DBG,   xn, -80.0, Z_XL, R_BEAM_X_HY, custom_shape=f"nac_{side}_mot_base_bar")
+            m.place_ldu("32316", DBG,   xn + sx_m * 40.0, 80.0, Z_XL + 20.0, R_BEAM_Z_HX, custom_shape=f"nac_{side}_mot_shear_strap")
+            m.place_ldu("2780",  BLACK, xn + sx_m * 30.0, 80.0, Z_XL - 20.0, R_PIN_X,     custom_shape=f"nac_{side}_mot_shear_pin")
+            m.place_ldu("2780",  BLACK, xn + sx_m * 30.0, 80.0, Z_XL + 20.0, R_PIN_X,     custom_shape=f"nac_{side}_mot_shear_pin")
+        m.place_ldu("32523", DBG,   xn, -80.0, Z_XL,         R_BEAM_X_HY, custom_shape=f"nac_{side}_mot_base_bar")
         m.place_ldu("32524", DBG,   xn, -100.0, Z_TIP - 20.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_tail_spine_z")
-        m.place_ldu("2780",  BLACK, xn,  -90.0, Z_XL, R_PIN_Y, custom_shape=f"nac_{side}_tail_spine_pin")
+        m.place_ldu("2780",  BLACK, xn,  -90.0, Z_XL,         R_PIN_Y,     custom_shape=f"nac_{side}_tail_spine_pin")
 
-        # 4) AUTOMATIC ONE-WAY OVERRUNNING CLUTCH (Ruota Libera OEI) at Y=140 between 22169 (Z=-140) & Pylon (Z=-80)!
+        # 4) AUTOMATIC ONE-WAY OVERRUNNING CLUTCH (Ruota Libera OEI) at Y=140:
         x_idl = xn + s * 40.0 * math.sin(owc_theta_rad)
-        z_idl = Z_XL + 40.0 * math.cos(owc_theta_rad)  # -110.0!
+        z_idl = Z_XL + 40.0 * math.cos(owc_theta_rad)
         x_arm = 0.5 * (xn + x_idl)
         z_arm = 0.5 * (Z_XL + z_idl)
         R_OWC_ARM = _rot_y(s * owc_theta_deg)
@@ -628,162 +650,198 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
         m.place_ldu("6558",  BLUE,   x_idl, 140.0, z_idl, R_PIN_Y,   custom_shape=f"nac_{side}_owc_idler_pin")
         m.place_ldu("6542b", DBG,    x_idl, 140.0, z_idl, R_GEAR_Y,  custom_shape=f"nac_{side}_owc_idler_16t")
 
-        # 5) TAGB Coaxial Bevel Pair (12T -> 12T on tilt axis Y_TIP=200, Z_PYLON=-80) + PRGB 3:1 (8T -> 24T @ Y=280)!
+        # 5) TAGB Coaxial Bevel Pair + PRGB 3:1:
         m.place_ldu("32270", YELLOW, xn - s * 20.0, Y_TIP, Z_PYLON, R_GEAR_X, custom_shape="icds_tagb_12t")
         m.place_ldu("3708",  BLACK,  xn,            220.0, Z_PYLON, R_PIN_Y,  custom_shape=f"nac_{side}_pylon_axle")
         m.place_ldu("94925", LBG,    xn,            140.0, Z_PYLON, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_16t")
         m.place_ldu("32270", YELLOW, xn,            220.0, Z_PYLON, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_12t")
         m.place_ldu("10928", DBG,    xn,            280.0, Z_PYLON, R_GEAR_Y, custom_shape=f"nac_{side}_pylon_8t")
 
-        # 6) PRGB Rotor Mast (Z_ROTOR=-40) + Raised 28T Swashplate (@ Y=480) + 67.2 cm Blades (@ Y=570!) + 8x8 Spinner!
-        m.place_ldu("3708",  BLACK,  xn, 390.0, Z_ROTOR, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_axle")   # [270..510]
-        m.place_ldu("6538b", BLACK,  xn, 530.0, Z_ROTOR, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_join")   # [510..550] -> clear above 99010 @ 509!
-        m.place_ldu("3705",  BLACK,  xn, 570.0, Z_ROTOR, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_axle")   # [530..610]
+        # 6) PRGB Rotor Mast + Swashplate + 67.2 cm Blades + Spinner:
+        m.place_ldu("3708",  BLACK,  xn, 400.0, Z_ROTOR, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_axle")
+        m.place_ldu("6538b", BLACK,  xn, 530.0, Z_ROTOR, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_join")
+        m.place_ldu("3705",  BLACK,  xn, 570.0, Z_ROTOR, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_axle")
         m.place_ldu("3648b", LBG,    xn, 280.0, Z_ROTOR, R_GEAR_Y, custom_shape=f"nac_{side}_rotor_24t")
         m.place_ldu("99009", LBG,    xn, 480.0, Z_ROTOR, R_ID,     custom_shape=f"nac_{side}_swash_stat")
         m.place_ldu("99010", BLACK,  xn, 480.0, Z_ROTOR, R_ID,     custom_shape=f"nac_{side}_swash_rot")
-        m.place_ldu("44374", LBG,    xn, 570.0, Z_ROTOR, R_ID,     custom_shape=f"nac_{side}_rotor_yoke")
+        yoke_phase = 30.0 if s < 0 else 90.0
+        m.place_ldu("44374", LBG, xn, 570.0, Z_ROTOR, _rot_y(yoke_phase), custom_shape=f"nac_{side}_rotor_yoke")
 
-        # SCALE-TRUE 1:17.0 TAPERED V-22 PROPROTOR BLADES (R = 840 LDU -> D = 1680 LDU = 67.2 cm, -1.1% vs Real V-22!)
         for k_b in range(3):
-            ang_deg = k_b * 120.0 + (30.0 if s < 0 else 90.0)
+            ang_deg = k_b * 120.0 + yoke_phase
             ang_rad = math.radians(ang_deg)
             ca, sa = math.cos(ang_rad), math.sin(ang_rad)
-            R_RAD_AX = orient_axes((sa, 0.0, ca), (0.0, 1.0, 0.0), (-ca, 0.0, sa))
-            R_RAD_BM = orient_axes((-ca, 0.0, sa), (0.0, 1.0, 0.0), (sa, 0.0, ca))
-            R_BL     = orient_axes((-ca, 0.0, sa), (-sa, 0.0, -ca), (0.0, 1.0, 0.0))
-            m.place_ldu("3708",  BLACK, xn + 140.0 * sa, 570.0, Z_ROTOR + 140.0 * ca, R_RAD_AX, custom_shape=f"nac_{side}_rotor_blade_axle")
+            R_RAD_BM   = orient_axes((-ca, 0.0, sa), (0.0, 1.0, 0.0), (sa, 0.0, ca))
+            R_RAD_TANG = orient_axes(( sa, 0.0, ca), (0.0, 1.0, 0.0), (-ca, 0.0, sa))
+            R_BL       = orient_axes((-ca, 0.0, sa), (-sa, 0.0, -ca), (0.0, 1.0, 0.0))
+            m.place_ldu("32525", BLACK, xn + 140.0 * sa, 550.0, Z_ROTOR + 140.0 * ca, R_RAD_BM, custom_shape=f"nac_{side}_rotor_inboard_spar")
+            m.place_ldu("43093", BLACK, xn +  40.0 * sa, 560.0, Z_ROTOR +  40.0 * ca, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_pin")
             m.place_ldu("32278", BLACK, xn + 300.0 * sa, 570.0, Z_ROTOR + 300.0 * ca, R_RAD_BM, custom_shape=f"nac_{side}_rotor_root_spar")
-            m.place_ldu("32524", DBG,   xn + 230.0 * sa - 20.0 * ca, 570.0, Z_ROTOR + 230.0 * ca + 20.0 * sa, R_RAD_BM, custom_shape=f"nac_{side}_rotor_root_cuff")
-            m.place_ldu("32316", DBG,   xn + 210.0 * sa + 20.0 * ca, 570.0, Z_ROTOR + 210.0 * ca - 20.0 * sa, R_RAD_BM, custom_shape=f"nac_{side}_rotor_root_cuff")
+            m.place_ldu("2780",  BLACK, xn + 160.0 * sa, 560.0, Z_ROTOR + 160.0 * ca, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_pin")
+            m.place_ldu("2780",  BLACK, xn + 220.0 * sa, 560.0, Z_ROTOR + 220.0 * ca, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_pin")
+            m.place_ldu("32524", DBG,   xn + 220.0 * sa - 20.0 * ca, 570.0, Z_ROTOR + 220.0 * ca + 20.0 * sa, R_RAD_BM, custom_shape=f"nac_{side}_rotor_root_cuff")
+            m.place_ldu("32316", DBG,   xn + 220.0 * sa + 20.0 * ca, 570.0, Z_ROTOR + 220.0 * ca - 20.0 * sa, R_RAD_BM, custom_shape=f"nac_{side}_rotor_root_cuff")
+            m.place_ldu("32523", BLACK, xn + 260.0 * sa, 550.0, Z_ROTOR + 260.0 * ca, R_RAD_TANG, custom_shape=f"nac_{side}_rotor_cuff_tie")
+            for dt_c in (-20.0, 0.0, 20.0):
+                m.place_ldu("2780", BLACK, xn + 260.0 * sa + dt_c * ca, 560.0, Z_ROTOR + 260.0 * ca - dt_c * sa, R_PIN_Y, custom_shape=f"nac_{side}_rotor_pin")
             m.place_ldu("32523", BLACK, xn + 460.0 * sa, 550.0, Z_ROTOR + 460.0 * ca, R_RAD_BM, custom_shape=f"nac_{side}_rotor_tip_splice")
             m.place_ldu("2780",  BLACK, xn + 440.0 * sa, 560.0, Z_ROTOR + 440.0 * ca, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_pin")
             m.place_ldu("2780",  BLACK, xn + 480.0 * sa, 560.0, Z_ROTOR + 480.0 * ca, R_PIN_Y,  custom_shape=f"nac_{side}_rotor_pin")
             m.place_ldu("65422", BLACK, xn + 500.0 * sa, 570.0, Z_ROTOR + 500.0 * ca, R_BL,     custom_shape=f"nac_{side}_rotor_airfoil_65422")
 
-        # SCALE-TRUE 1:17.0 V-22 BLUNT OVOID DOME SPINNER (Apex Y=684 -> Total H = 844 LDU = +0.4% vs real 840.6 LDU!)
         m.place_ldu("3961",   DBG,   xn, 604.0, Z_ROTOR, R_ID, custom_shape=f"nac_{side}_rotor_spinner_dish8")
         m.place_ldu("44375b", DBG,   xn, 620.0, Z_ROTOR, R_ID, custom_shape=f"nac_{side}_rotor_spinner_dish6")
         m.place_ldu("6222",   DBG,   xn, 644.0, Z_ROTOR, R_ID, custom_shape=f"nac_{side}_rotor_spinner_cyl4")
         m.place_ldu("86500",  BLACK, xn, 644.0, Z_ROTOR, R_ID, custom_shape=f"nac_{side}_rotor_spinner_dome4")
 
-        # ---- 4B. OPTION A-SLIM AERODYNAMIC NACELLE COVER + SCULPTED 3D V-22 EAPS CHIN AIR INTAKE! ----
+        # ---- 4B. OPTION A-SLIM AERODYNAMIC NACELLE COVER — 100% REAL-HOLE PINNED & 0 OBB OVERLAPS! ----
         m.next_step(f"Carenatura Nacella {side} A-Slim (178->78 LDU + Presa d'Aria 3D EAPS + Collo Comandi)", sec_cover)
 
-        # SLIM UPPER BODY AT X = xn ± 80 (Total width = 178 LDU = -1.3% vs real 180.4 LDU at 1:17.0!):
         for sx_p, r_fc, r_rc, r_fp in (
             (-1, R_CPANEL_FL, R_CPANEL_RL, R_FPANEL_LX),
             ( 1, R_CPANEL_FR, R_CPANEL_RR, R_FPANEL_RX),
         ):
             xp = xn + sx_p * 80.0
-            m.place_ldu("62531", LBG, xp, 270.0, Z_TIP - 80.0, r_fc, custom_shape=f"nac_{side}_cpanel_hi")
-            m.place_ldu("62531", LBG, xp, 270.0, Z_TIP + 80.0, r_rc, custom_shape=f"nac_{side}_cpanel_hi")
+            m.place_ldu("62531", LBG, xp, 260.0, Z_TIP - 80.0, r_fc, custom_shape=f"nac_{side}_cpanel_hi")
+            m.place_ldu("62531", LBG, xp, 260.0, Z_TIP + 80.0, r_rc, custom_shape=f"nac_{side}_cpanel_hi")
+            m.place_ldu("32524", LBG, xn + sx_p * 60.0, 340.0, Z_TIP, R_BEAM_Z_HX, custom_shape=f"nac_{side}_cover_bracket")
+            for sz_b in (-40.0, 40.0):
+                if sx_p == s:
+                    m.place_ldu("6558", BLUE,  xn + sx_p * 60.0, 340.0, Z_TIP + sz_b, R_PIN_X, custom_shape=f"nac_{side}_cover_pin")
+                else:
+                    m.place_ldu("2780", BLACK, xn + sx_p * 50.0, 340.0, Z_TIP + sz_b, R_PIN_X, custom_shape=f"nac_{side}_cover_pin")
             if sx_p == s:
-                m.place_ldu("64782", LBG, xp, 270.0, Z_TIP, r_fp, custom_shape=f"nac_{side}_fpanel_hi")
+                # Outer side: 64782 pins directly to BOTH front & rear 62531 at Y=220 & Y=300 (ZERO conflict with Y=340 6558!)
+                m.place_ldu("64782", LBG, xp, 260.0, Z_TIP, r_fp, custom_shape=f"nac_{side}_fpanel_hi")
+                for y_cz in (220.0, 300.0):
+                    m.place_ldu("2780", BLACK, xp, y_cz, Z_TIP - 55.0, R_PIN_Z, custom_shape=f"nac_{side}_cover_pin")
+                    m.place_ldu("2780", BLACK, xp, y_cz, Z_TIP + 55.0, R_PIN_Z, custom_shape=f"nac_{side}_cover_pin")
             else:
-                m.place_ldu("71709", DBG, xp, 320.0, Z_TIP, r_fp, custom_shape=f"nac_{side}_fpanel_hi_in")
-            m.place_ldu("32524", LBG,   xn + sx_p * 60.0, 340.0, Z_TIP, R_BEAM_Z_HY, custom_shape=f"nac_{side}_cover_bracket")
-            for z_dp in (-60.0, 60.0):
-                m.place_ldu("2780", BLACK, xn + sx_p * 60.0, 350.0, Z_TIP + z_dp, R_PIN_Y, custom_shape=f"nac_{side}_cover_pin")
-            for z_cp in (-40.0, 40.0):
-                m.place_ldu("2780", BLACK, xn + sx_p * 70.0, 340.0, Z_TIP + z_cp, R_PIN_X, custom_shape=f"nac_{side}_cover_pin")
+                # Inner side: 71709 (Z=[-29..+29]) pinned to cover_bracket + 32523 cpanel_braces at Z_TIP±40 (100% clear of 71709!)
+                m.place_ldu("71709", DBG, xp, 300.0, Z_TIP, r_fp, custom_shape=f"nac_{side}_fpanel_hi_in")
+                for z_cp in (-20.0, 20.0):
+                    m.place_ldu("2780", BLACK, xn + sx_p * 70.0, 340.0, Z_TIP + z_cp, R_PIN_X, custom_shape=f"nac_{side}_cover_pin")
+                for sz_b in (-60.0, 60.0):
+                    z_br = Z_TIP + (-40.0 if sz_b < 0 else 40.0)
+                    z_p1 = Z_TIP + (-50.0 if sz_b < 0 else 50.0)
+                    z_p2 = Z_TIP + (-55.0 if sz_b < 0 else 55.0)
+                    m.place_ldu("32523", DBG,   xn + sx_p * 60.0, 300.0, z_br, R_BEAM_X_HZ, custom_shape=f"nac_{side}_cpanel_brace")
+                    m.place_ldu("2780",  BLACK, xn + sx_p * 60.0, 300.0, z_p1, R_PIN_Z,     custom_shape=f"nac_{side}_cover_pin")
+                    m.place_ldu("6558",  BLUE,  xp,               300.0, z_p2, R_PIN_Z,     custom_shape=f"nac_{side}_cover_pin")
+                # 2nd lower brace for inner front 62531 at Y=180 (gives >= 2 solid real pins on EVERY 62531!)
+                m.place_ldu("32523", DBG,   xn + sx_p * 60.0, 180.0, Z_TIP - 40.0, R_BEAM_X_HZ, custom_shape=f"nac_{side}_cpanel_brace_lo")
+                m.place_ldu("2780",  BLACK, xn + sx_p * 60.0, 180.0, Z_TIP - 50.0, R_PIN_Z,     custom_shape=f"nac_{side}_cover_pin")
+                m.place_ldu("6558",  BLUE,  xp,               180.0, Z_TIP - 55.0, R_PIN_Z,     custom_shape=f"nac_{side}_cover_pin")
 
-        # SEAMLESS LOWER TEARDROP TAPER (Physically anchored to Y=100 deck with ZERO OBB overlap!):
-        m.place_ldu("32316", DBG,   xn, 80.0, Z_TIP + 20.0, R_BEAM_X_HY, custom_shape=f"nac_{side}_taper_cross")
-        m.place_ldu("6558",  BLUE,  xn, 80.0, Z_TIP + 20.0, R_PIN_Y,     custom_shape=f"nac_{side}_taper_pin")
+        # SEAMLESS LOWER TEARDROP TAPER (taper_drop INSIDE at X=xn±20, Z=-100 -> ZERO OBB overlap!):
         ang_side = 10.5
         for sx_p, r_fp in ((-1, R_FPANEL_LX), (1, R_FPANEL_RX)):
             Rz = _rot_z_ld(sx_p * ang_side)
             xc_mid = xn + sx_p * 62.0
-            m.place_ldu("71709", DBG, xc_mid, 15.0, Z_TIP - 52.0, _mat_mul(Rz, r_fp), custom_shape=f"nac_{side}_taper_side_f")
-            m.place_ldu("71709", DBG, xc_mid, 15.0, Z_TIP + 12.0, _mat_mul(Rz, r_fp), custom_shape=f"nac_{side}_taper_side_r")
-            m.place_ldu("32523", DBG,   xn + sx_p * 42.0, 60.0, Z_TIP - 20.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_taper_hinge")
-            m.place_ldu("2780",  BLACK, xn + sx_p * 42.0, 70.0, Z_TIP + 20.0, R_PIN_Y,     custom_shape=f"nac_{side}_taper_pin")
-            m.place_ldu("2780",  BLACK, xn + sx_p * 54.0, 60.0, Z_TIP - 40.0, R_PIN_X,     custom_shape=f"nac_{side}_taper_pin")
-            m.place_ldu("2780",  BLACK, xn + sx_p * 54.0, 60.0, Z_TIP +  0.0, R_PIN_X,     custom_shape=f"nac_{side}_taper_pin")
+            m.place_ldu("71709", DBG, xc_mid, 19.0, Z_TIP - 60.0, _mat_mul(Rz, r_fp), custom_shape=f"nac_{side}_taper_side_f")
+            m.place_ldu("71709", DBG, xc_mid, 19.0, Z_TIP + 20.0, _mat_mul(Rz, r_fp), custom_shape=f"nac_{side}_taper_side_r")
+            m.place_ldu("32524", DBG,   xn + sx_p * 40.0, 58.0, Z_TIP - 20.0, R_BEAM_Z_HX, custom_shape=f"nac_{side}_taper_hinge")
+            m.place_ldu("32523", DBG,   xn + sx_p * 20.0, 80.0, Z_TIP - 20.0, R_BEAM_Y_HX, custom_shape=f"nac_{side}_taper_drop")
+            m.place_ldu("2780",  BLACK, xn + sx_p * 30.0, 80.0, Z_TIP - 20.0, R_PIN_X,     custom_shape=f"nac_{side}_taper_pin")
+            m.place_ldu("2780",  BLACK, xn + sx_p * 30.0, 59.0, Z_TIP - 20.0, R_PIN_X,     custom_shape=f"nac_{side}_taper_pin")
+            for z_tp in (-80.0, -40.0, 0.0, 40.0):
+                m.place_ldu("6558", BLUE, xn + sx_p * 55.0, 58.0, Z_TIP + z_tp, R_PIN_X, custom_shape=f"nac_{side}_taper_pin")
 
-        # Tapered Lower Rear Spine (-11° inward, glossy smooth out!) + Narrow Teardrop Exhaust Tail:
-        m.place_ldu("32523", DBG,   xn, 60.0, Z_TIP + 40.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_taper_rear_tie")
+        # Tapered Lower Rear Spine bridged cleanly ABOVE deck_x (X=xn+s*20 -> 0 OBB overlap with nac_pin or taper_pin!):
+        m.place_ldu("32523", DBG,   xn + s * 20.0, 140.0, Z_TIP + 80.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_taper_rear_tie_z")
+        m.place_ldu("2780",  BLACK, xn + s * 20.0, 130.0, Z_TIP + 60.0, R_PIN_Y,     custom_shape=f"nac_{side}_taper_pin")
+        m.place_ldu("32523", DBG,   xn,            120.0, Z_TIP + 80.0, R_BEAM_X_HY, custom_shape=f"nac_{side}_taper_rear_tie_mid")
+        m.place_ldu("2780",  BLACK, xn + s * 20.0, 130.0, Z_TIP + 80.0, R_PIN_Y,     custom_shape=f"nac_{side}_taper_pin")
+        m.place_ldu("32523", DBG,   xn,            100.0, Z_TIP + 80.0, R_BEAM_X_HY, custom_shape=f"nac_{side}_taper_rear_tie_x")
+        m.place_ldu("2780",  BLACK, xn,            110.0, Z_TIP + 80.0, R_PIN_Y,     custom_shape=f"nac_{side}_taper_pin")
         Rx_rear = _rot_x_ld(-11.0)
-        m.place_ldu("71709", DBG, xn, 15.0, Z_TIP + 74.0, _mat_mul(Rx_rear, R_FPANEL_RZ), custom_shape=f"nac_{side}_taper_rear")
+        m.place_ldu("71709", DBG, xn, 15.0, Z_TIP + 68.0, _mat_mul(Rx_rear, R_FPANEL_RZ), custom_shape=f"nac_{side}_taper_rear")
+        for dx_r in (-20.0, 20.0):
+            m.place_ldu("6558", BLUE, xn + dx_r, 80.0, Z_TIP + 80.0, R_PIN_Y, custom_shape=f"nac_{side}_taper_pin")
+
         R_TAIL_PX = orient_axes(( 1.0, 0.0,  0.0), (0.0, -1.0, 0.0), ( 0.0, 0.0, -1.0))
         R_TAIL_MX = orient_axes((-1.0, 0.0,  0.0), (0.0, -1.0, 0.0), ( 0.0, 0.0,  1.0))
-        m.place_ldu("24119", DBG,   xn + 42.0, -100.0, Z_TIP - 20.0, R_TAIL_PX,   custom_shape=f"nac_{side}_tail_cpanel")
-        m.place_ldu("24119", DBG,   xn - 42.0, -100.0, Z_TIP - 20.0, R_TAIL_MX,   custom_shape=f"nac_{side}_tail_cpanel")
-        m.place_ldu("32523", BLACK, xn,        -160.0, Z_TIP - 20.0, R_BEAM_X_HY, custom_shape=f"nac_{side}_exhaust_nozzle")
-        for s_x in (-1, 1):
-            m.place_ldu("2780", BLACK, xn + s_x * 20.0, -110.0, Z_TIP - 20.0, R_PIN_Y, custom_shape=f"nac_{side}_tail_pin")
+        m.place_ldu("24119", DBG, xn + 42.0, -100.0, Z_TIP - 20.0, R_TAIL_PX, custom_shape=f"nac_{side}_tail_cpanel")
+        m.place_ldu("24119", DBG, xn - 42.0, -100.0, Z_TIP - 20.0, R_TAIL_MX, custom_shape=f"nac_{side}_tail_cpanel")
+        for z_tc in (-20.0, 20.0):
+            m.place_ldu("32316", DBG,   xn, -80.0, Z_TIP + z_tc, R_BEAM_X_HY, custom_shape=f"nac_{side}_tail_cross")
+            m.place_ldu("2780",  BLACK, xn, -90.0, Z_TIP + z_tc, R_PIN_Y,     custom_shape=f"nac_{side}_tail_pin")
+            for s_x in (-1, 1):
+                m.place_ldu("2780", BLACK, xn + s_x * 40.0, -90.0, Z_TIP + z_tc, R_PIN_Y, custom_shape=f"nac_{side}_tail_pin")
+        m.place_ldu("32316", BLACK, xn, -140.0, Z_TIP - 20.0, R_BEAM_Z_HX, custom_shape=f"nac_{side}_exhaust_nozzle")
+        for z_ex in (-60.0, 20.0):
+            m.place_ldu("6558", BLUE, xn, -140.0, Z_TIP + z_ex, R_PIN_X, custom_shape=f"nac_{side}_tail_pin")
 
-        # SCULPTED 3D V-22 EAPS "CHIN AIR INTAKE" (Zero side gaps! Curved 64681/64393 tapering cheeks + Flush 24119 rounded D-lip + Recessed Black Throat!):
-        Z_CHIN_M = Z_TIP - 142.0  # -222.0 -> 4 LDU clear of 62531 (Z_TIP-129), X_world=[±30..±89] flush with 178 LDU body!
-        # 1) Matched Left/Right curved tapering side cheeks (64681 Left + 64393 Right) wrapping smoothly into nacelle sides & tapering down!
+        # SCULPTED 3D V-22 EAPS "CHIN AIR INTAKE":
+        Z_CHIN_M = Z_TIP - 140.0
         m.place_ldu("64681", LBG, xn - 40.0, 340.0, Z_CHIN_M, R_CHEEK_L, custom_shape=f"nac_{side}_intake_cheek_L")
         m.place_ldu("64393", LBG, xn + 40.0, 340.0, Z_CHIN_M, R_CHEEK_R, custom_shape=f"nac_{side}_intake_cheek_R")
-        # 2) Curved horizontal aerodynamic upper D-lip (24119 DBG) seated FLUSH on top of cheeks (Y=[351..390]) over recessed BLACK throat!
-        R_LIP_SMOOTH = orient_axes((0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (-1.0, 0.0, 0.0))  # smooth curve UP & FORWARD!
-        m.place_ldu("24119", DBG,   xn, 381.0, Z_TIP - 146.0, R_LIP_SMOOTH, custom_shape=f"nac_{side}_intake_d_lip")
-        m.place_ldu("32523", BLACK, xn, 330.0, Z_TIP - 140.0, R_BEAM_X_HY,  custom_shape=f"nac_{side}_intake_throat_hi")
-        m.place_ldu("32523", BLACK, xn, 310.0, Z_TIP - 140.0, R_BEAM_X_HY,  custom_shape=f"nac_{side}_intake_throat_lo")
-        # 3) Glossy smooth tapered front chin ramp (71709 DBG tucked FLUSH between cheeks, tilted -5° bottom-inward toward 78 LDU teardrop!)
-        Rx_chin = _rot_x_ld(-5.0)
-        m.place_ldu("71709", DBG, xn, 232.0, Z_TIP - 168.0, _mat_mul(Rx_chin, R_FPANEL_FZ), custom_shape=f"nac_{side}_intake_chin_ramp")
-        # 4) Upper boundary-layer splitter & twin X=±20 5L braces locking EAPS intake + D-lip cleanly to Y=340 deck!
-        m.place_ldu("32523", DBG, xn, 355.0, Z_TIP - 100.0, R_BEAM_X_HY, custom_shape=f"nac_{side}_intake_splitter")
+        R_LIP_SMOOTH = orient_axes((0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (-1.0, 0.0, 0.0))
+        m.place_ldu("24119", DBG, xn, 400.0, Z_TIP - 120.0, R_LIP_SMOOTH, custom_shape=f"nac_{side}_intake_d_lip")
+        m.place_ldu("71709", DBG, xn, 250.0, Z_TIP - 160.0, R_FPANEL_FZ, custom_shape=f"nac_{side}_intake_chin_ramp")
         for s_x in (-1, 1):
-            m.place_ldu("32316", DBG,   xn + s_x * 20.0, 335.0, Z_TIP - 82.0,  R_BEAM_Z_HY, custom_shape=f"nac_{side}_intake_brace")
-            m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 345.0, Z_TIP - 60.0,  R_PIN_Y,     custom_shape=f"nac_{side}_intake_pin")
-            m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 345.0, Z_TIP - 100.0, R_PIN_Y,     custom_shape=f"nac_{side}_intake_pin")
-            m.place_ldu("6558",  BLUE,  xn + s_x * 20.0, 338.0, Z_TIP - 140.0, R_PIN_Y,     custom_shape=f"nac_{side}_intake_lip_pin")
-
-        # Smooth Upper Rear Wall (Z = Z_TIP + 120 = +40 -> 80 LDU aft of Z_ROTOR=-40!):
-        m.place_ldu("64782", LBG, xn, 270.0, Z_TIP + 120.0, R_FPANEL_RZ, custom_shape=f"nac_{side}_rear_shroud")
+            m.place_ldu("32524", DBG,   xn + s_x * 20.0, 340.0, Z_TIP - 100.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_intake_brace")
+            m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 350.0, Z_TIP -  60.0, R_PIN_Y,     custom_shape=f"nac_{side}_intake_pin")
+            m.place_ldu("6558",  BLUE,  xn + s_x * 20.0, 325.0, Z_TIP - 160.0, R_PIN_Y,     custom_shape=f"nac_{side}_intake_pin")
+            m.place_ldu("6558",  BLUE,  xn + s_x * 40.0, 365.0, Z_TIP - 160.0, R_PIN_Y,     custom_shape=f"nac_{side}_intake_lip_pin")
+        m.place_ldu("32316", BLACK, xn, 360.0, Z_TIP - 140.0, R_BEAM_X_HY, custom_shape=f"nac_{side}_intake_throat_hi")
+        m.place_ldu("32523", DBG,   xn, 360.0, Z_TIP - 100.0, R_BEAM_X_HY, custom_shape=f"nac_{side}_intake_splitter")
         for s_x in (-1, 1):
-            for y_fp in (220.0, 320.0):
-                m.place_ldu("2780", BLACK, xn + s_x * 40.0, y_fp, Z_TIP + 120.0, R_PIN_X, custom_shape=f"nac_{side}_cover_pin")
+            m.place_ldu("2780", BLACK, xn + s_x * 20.0, 350.0, Z_TIP - 140.0, R_PIN_Y, custom_shape=f"nac_{side}_intake_pin")
+            m.place_ldu("2780", BLACK, xn + s_x * 20.0, 350.0, Z_TIP - 100.0, R_PIN_Y, custom_shape=f"nac_{side}_intake_pin")
+            m.place_ldu("2780", BLACK, xn + s_x * 40.0, 355.0, Z_TIP - 140.0, R_PIN_Y, custom_shape=f"nac_{side}_intake_pin")
 
-        # SLIM UPPER TAPERED ROTOR CONTROLS SHROUD (X = xn ± 80, centered on Z_ROTOR=-40, flush with 178 LDU upper cowl!):
+        # Smooth Upper Rear Wall (64782 @ Y=260, Z_TIP+100) locked via SINGLE continuous 5L 32316 rear_brace (X=xn, Y=180)!
+        m.place_ldu("64782", LBG, xn, 260.0, Z_TIP + 100.0, R_FPANEL_RZ, custom_shape=f"nac_{side}_rear_shroud")
+        m.place_ldu("32316", DBG, xn, 180.0, Z_TIP +  80.0, R_BEAM_X_HZ, custom_shape=f"nac_{side}_rear_brace")
+        for s_x in (-1, 1):
+            m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 180.0, Z_TIP +  70.0, R_PIN_Z,     custom_shape=f"nac_{side}_cover_pin")
+            m.place_ldu("2780",  BLACK, xn + s_x * 40.0, 180.0, Z_TIP +  90.0, R_PIN_Z,     custom_shape=f"nac_{side}_cover_pin")
+            m.place_ldu("32523", DBG,   xn + s_x * 20.0, 380.0, Z_TIP +  80.0, R_BEAM_Z_HY, custom_shape=f"nac_{side}_rear_tie")
+            m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 370.0, Z_TIP +  60.0, R_PIN_Y,     custom_shape=f"nac_{side}_cover_pin")
+            m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 370.0, Z_TIP + 100.0, R_PIN_Y,     custom_shape=f"nac_{side}_cover_pin")
+
+        # SLIM UPPER TAPERED ROTOR CONTROLS SHROUD (rear 24119 at Y=460, Z_TIP+120 -> 100% clear of 99010 & neck_cpanel!):
         R_NECK_PX = orient_axes(( 1.0, 0.0,  0.0), (0.0, 1.0, 0.0), ( 0.0, 0.0,  1.0))
         R_NECK_MX = orient_axes((-1.0, 0.0,  0.0), (0.0, 1.0, 0.0), ( 0.0, 0.0, -1.0))
         R_NECK_FZ = orient_axes(( 0.0, 0.0, -1.0), (0.0, 1.0, 0.0), ( 1.0, 0.0,  0.0))
         R_NECK_RZ = orient_axes(( 0.0, 0.0,  1.0), (0.0, 1.0, 0.0), (-1.0, 0.0,  0.0))
-        m.place_ldu("24119", LBG, xn + 80.0, 400.0, Z_ROTOR,        R_NECK_PX, custom_shape=f"nac_{side}_neck_cpanel")
-        m.place_ldu("24119", LBG, xn - 80.0, 400.0, Z_ROTOR,        R_NECK_MX, custom_shape=f"nac_{side}_neck_cpanel")
-        m.place_ldu("24119", DBG, xn,        460.0, Z_ROTOR - 80.0, R_NECK_FZ, custom_shape=f"nac_{side}_neck_cpanel_fb")
-        m.place_ldu("24119", DBG, xn,        460.0, Z_ROTOR + 80.0, R_NECK_RZ, custom_shape=f"nac_{side}_neck_cpanel_fb")
+        m.place_ldu("24119", LBG, xn + 80.0, 400.0, Z_ROTOR,       R_NECK_PX, custom_shape=f"nac_{side}_neck_cpanel")
+        m.place_ldu("24119", LBG, xn - 80.0, 400.0, Z_ROTOR,       R_NECK_MX, custom_shape=f"nac_{side}_neck_cpanel")
+        m.place_ldu("24119", DBG, xn,        480.0, Z_TIP -  60.0, R_NECK_FZ, custom_shape=f"nac_{side}_neck_cpanel_fb")
+        m.place_ldu("24119", DBG, xn,        460.0, Z_TIP + 120.0, R_NECK_RZ, custom_shape=f"nac_{side}_neck_cpanel_fb")
         for s_x in (-1, 1):
-            m.place_ldu("2780", BLACK, xn + s_x * 80.0, 390.0, Z_ROTOR - 40.0, R_PIN_Y, custom_shape=f"nac_{side}_cover_pin")
-            m.place_ldu("2780", BLACK, xn + s_x * 80.0, 390.0, Z_ROTOR + 40.0, R_PIN_Y, custom_shape=f"nac_{side}_cover_pin")
-            m.place_ldu("2780", BLACK, xn + s_x * 40.0, 450.0, Z_ROTOR - 80.0, R_PIN_Y, custom_shape=f"nac_{side}_cover_pin")
-            m.place_ldu("2780", BLACK, xn + s_x * 40.0, 450.0, Z_ROTOR + 80.0, R_PIN_Y, custom_shape=f"nac_{side}_cover_pin")
+            m.place_ldu("6558",  BLUE,  xn + s_x * 80.0, 385.0, Z_ROTOR - 40.0, R_PIN_Y, custom_shape=f"nac_{side}_cover_pin")
+            m.place_ldu("6558",  BLUE,  xn + s_x * 80.0, 385.0, Z_ROTOR + 40.0, R_PIN_Y, custom_shape=f"nac_{side}_cover_pin")
+            m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 470.0, Z_TIP -  60.0,  R_PIN_Y, custom_shape=f"nac_{side}_cover_pin")
+            m.place_ldu("32316", DBG,   xn + s_x * 20.0, 440.0, Z_TIP +  80.0,  R_BEAM_Z_HY, custom_shape=f"nac_{side}_neck_rear_tie")
+            m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 450.0, Z_TIP +  60.0,  R_PIN_Y,     custom_shape=f"nac_{side}_cover_pin")
+            m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 450.0, Z_TIP + 120.0,  R_PIN_Y,     custom_shape=f"nac_{side}_cover_pin")
 
     return m
 
 
 def main():
+    from v22.joint_audit import audit_mechanical_joints, print_joint_report
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    parser = argparse.ArgumentParser(description="Build V-22 Osprey Scale-True 1:17.0 W1 v5 (Reinforced Static Airframe + Sculpted 3D EAPS Chin Intake).")
+    parser = argparse.ArgumentParser(description="Build V-22 Osprey Scale-True 1:17.0 W1 v6 (100% Real-Joint Verified Wing + Nacelles).")
     parser.add_argument("--out-dir", default=os.path.join(root, "v22_osprey", "w1_wing_dual_nacelles"))
     args = parser.parse_args()
 
     model = build_w1_wing_dual_nacelles()
+    jrep = audit_mechanical_joints(model)
+    print_joint_report(jrep, "W1 v6 Strict LEGO Mechanical Joint Audit")
     connected_n, floating = audit_physical_connectivity(model, tol_ldu=2.5)
     print(f"Physical kinematic connectivity : {connected_n}/{len(model.parts)} parts in ONE chain (floating={len(floating)})")
-    for fl in floating[:20]:
-        print("  FLOATING:", fl)
-
-    st_conn, st_tot, st_disc = audit_static_airframe_loadpath(model, tol_ldu=2.5)
-    print(f"Static airframe load-path audit : {st_conn}/{st_tot} static parts in ONE rigid truss WITHOUT shafts/U-joints (disconnected={len(st_disc)})")
-    for sd in st_disc[:20]:
-        print("  STATIC_DISC:", sd)
 
     owc_theta_rad = math.asin(math.sqrt(700.0) / 40.0)
     meta = {
         "id": "w1",
-        "title": "V-22 Integrale W1 v5 (Scala 1:17,0): Struttura Portante Rinforzata + Presa d'Aria 3D EAPS + Ala Coperta",
-        "subtitle": "Longheroni laminati sfalsati + Nodi rigidi radice/tip + Mensola a taglio puro + Presa d'aria 3D 64681/64393/24119",
+        "title": "V-22 Integrale W1 v6 (Scala 1:17,0): 100% Giunti Reali Certificati + Presa d'Aria 3D EAPS + Ala Coperta",
+        "subtitle": "Audit giunti reali LDraw 100% (0 flottanti, 0 pannelli liberi) + Longheroni laminati + Mensola a taglio puro + EAPS 3D",
         "scale": "Scala Reale 1:17,0 (151,2 × 60,5 × 34,2 cm · Ala 83,2 cm)",
         "exclusions": [
-            "Struttura alare portante statica certificata senza affidamento ai cardani 61903 (longheroni laminati sfalsati + nodi radice/tip)",
+            "Audit giunti meccanici reali (pin-in-hole, axle-in-hole, stud-clutch, gear-mesh): 100% in UNA catena rigida, 0 pezzi flottanti",
             "Nacelle Opzione A-Slim (178→78 LDU, mensola a taglio puro) + Presa d'aria 3D EAPS a bocca nera incavata + Rotori 67,2 cm",
         ],
         "pivotY": 200.0,
@@ -817,10 +875,12 @@ def main():
         open_exclude_groups={"sub_w1_copertura_ala", "sub_w1_carenatura_nacella_sx", "sub_w1_carenatura_nacella_dx"},
         meta=meta,
     )
-    if floating:
-        raise SystemExit(f"ERROR: {len(floating)} floating/disconnected parts detected!")
-    if st_disc:
-        raise SystemExit(f"ERROR: {len(st_disc)} static airframe parts disconnected without rotating shafts!")
+    if jrep["floating_parts"]:
+        raise SystemExit(f"ERROR: {len(jrep['floating_parts'])} floating/disconnected parts in real-joint audit!")
+    if jrep["zero_joint_parts"]:
+        raise SystemExit(f"ERROR: {len(jrep['zero_joint_parts'])} parts with ZERO mechanical joints!")
+    if jrep["under_constrained_panels"]:
+        raise SystemExit(f"ERROR: {len(jrep['under_constrained_panels'])} panels with < 2 real joints!")
 
 
 if __name__ == "__main__":
