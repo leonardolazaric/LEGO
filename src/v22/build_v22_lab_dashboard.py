@@ -79,7 +79,7 @@ def build_html(studies: dict) -> str:
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bell-Boeing V-22 Osprey — Laboratorio Meccanico LEGO Technic (12 Studi · Integrale W1 + N3 OEI)</title>
+<title>Bell-Boeing V-22 Osprey — Laboratorio Meccanico LEGO Technic (13 Studi · Velivolo Completo V1 + W1 v5)</title>
 <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
 <style>
   html, body {{ margin: 0; padding: 0; height: 100%; background: #0b111c; color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; overflow: hidden; }}
@@ -100,7 +100,7 @@ def build_html(studies: dict) -> str:
     <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center font-black text-white text-xs shadow">V22</div>
     <div>
       <h1 class="text-sm font-bold text-white tracking-tight">Bell-Boeing V-22 Osprey · Laboratorio Meccanico LEGO Technic</h1>
-      <p id="hdr-sub" class="text-[11px] text-slate-400">Integrale Ala + Doppia Nacella W1 (Tilt XL Fusoliera + OEI + Spinner V-22) · Nacella PRGB/OEI N3 · Verificato 0/0/0 Rebrickable</p>
+      <p id="hdr-sub" class="text-[11px] text-slate-400">Velivolo Completo V1 (1:17,03 · 1384 pz) + Integrale Ala/Nacelle W1 v5 (Tilt XL + OEI + 3D EAPS) · Verificato 0/0/0 Rebrickable</p>
     </div>
   </div>
   <nav id="study-tabs" class="flex flex-wrap gap-1.5"></nav>
@@ -188,6 +188,7 @@ const PALETTE = {palette_json};
 
 // Open/Cutaway excluded submodel stems per study (matches closed vs open PNGs)
 const OPEN_EXCLUDES = {{
+  v1:  new Set(["sub_w1_copertura_ala", "sub_w1_carenatura_nacella_sx", "sub_w1_carenatura_nacella_dx", "sub_v1_fusoliera_sponson", "sub_v1_muso_cabina"]),
   w1:  new Set(["sub_w1_copertura_ala", "sub_w1_carenatura_nacella_sx", "sub_w1_carenatura_nacella_dx"]),
   n3:  new Set(["sub_n3_carenatura_sx", "sub_n3_carenatura_dx", "sub_n3_cofano_fronte_retro", "sub_n3_copertura_comandi"]),
   s1c: new Set([]),
@@ -201,7 +202,8 @@ const OPEN_EXCLUDES = {{
 }};
 
 const TAB_LABELS = {{
-  w1:  "W1 v5 · V-22 Scala 1:17,0 (A-Slim 178→78 LDU + Ala Coperta +4,8°/-6,3°)",
+  v1:  "V1 · Osprey Completo 1:17,03 (Copertura Integrale su W1 v5 · 1384 pz)",
+  w1:  "W1 v5 · Ala + Nacelle A-Slim (Struttura Portante + 3D EAPS · 821 pz)",
   n3:  "N3 · Nacella Completa (XL 22172 + OEI + PRGB 5:1 + Spinner V-22 + Copertura)",
   n2m: "N2-M + N1 · 3× 22169 + Swashplate 60T + Yoke CV + Pale V-22",
   n2:  "N2 v2 · Manuale (Ralla 60T + Cardano 2 Assi + 3× 92693)",
@@ -216,7 +218,7 @@ const TAB_LABELS = {{
 }};
 
 // ==================== GLOBAL STATE ====================
-let activeId = "w1";
+let activeId = "v1";
 let gl = null, prog = null;
 let cam = {{ yaw: 0.72, pitch: 0.42, dist: 950, target: [0, 120, 0] }};
 let centerModel = [0, 120, 0];
@@ -1089,7 +1091,7 @@ function addPartMesh(arr, pt) {{
 function bucketKeyOf(studyId, gname, pt) {{
   const sh = String(pt[8] || "");
   const cx = 0.5 * (pt[0] + pt[1]);
-  if (studyId === "w1") {{
+  if (studyId === "w1" || studyId === "v1") {{
     if (sh.startsWith("tilt_mot_"))  return gname + "::w1_tilt_mot";
     if (sh.startsWith("tilt_sync_wing_") && sh.endsWith("_L")) return gname + "::w1_tilt_wing_L";
     if (sh.startsWith("tilt_sync_wing_") && sh.endsWith("_R")) return gname + "::w1_tilt_wing_R";
@@ -1408,7 +1410,7 @@ function computeBucketMatrix(study, bkey, t) {{
   if (parts.length < 2) return m4Id();
   const tag = parts[1];
 
-  if (study.meta.id === "w1") {{
+  if (study.meta.id === "w1" || study.meta.id === "v1") {{
     const pY = meta.pivotY ?? 200, pZ = meta.pivotZ ?? -80;
     const rY = meta.rootY ?? 140,  rZ0 = meta.rootZ ?? 0;
     const sY = meta.syncY ?? 140,  sZ = meta.syncZ ?? 110;
@@ -1774,7 +1776,7 @@ function selectStudy(sid) {{
 function renderTabs() {{
   const nav = document.getElementById("study-tabs");
   nav.innerHTML = "";
-  for (const sid of ["w1", "n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
+  for (const sid of ["v1", "w1", "n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"]) {{
     const btn = document.createElement("button");
     btn.className = "px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition " +
       (sid === activeId ? "tab-active" : "tab-idle");
@@ -1921,7 +1923,7 @@ function updateN2Telemetry() {{
 
 function renderKinematicsPanel() {{
   const pan = document.getElementById("kinematics-panel");
-  if (activeId === "w1") {{
+  if (activeId === "w1" || activeId === "v1") {{
     const st = getW1StatusInfo();
     const clsL = kin.w1EngL
       ? "bg-emerald-600/30 border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/45"
@@ -1932,14 +1934,17 @@ function renderKinematicsPanel() {{
     const clsB = kin.w1Brake
       ? "bg-red-600/40 border-red-400/70 text-red-100 hover:bg-red-600/55"
       : "bg-slate-800/90 border-slate-600 text-slate-200 hover:bg-slate-700";
+    const descW1 = (activeId === "v1")
+      ? "Velivolo Completo Bell-Boeing V-22 Osprey V1 (Scala 1:17,03 · 103,0 × 151,2 × 43,0 cm · 1384 pz · 0/0/0): fusoliera cava, sponson carenati, portellone chiuso (+24,5°), cabina 38° + radome/FLIR, impennaggio a H, flaperon e carrello su tutta la meccanica portante W1 v5."
+      : "Scala Reale 1:17,03 (Ala 83,2 cm · Rotori 67,2 cm · 821 pz · 332/332 statici): struttura portante rinforzata, nacelle Opzione A-Slim (178→78 LDU), presa d'aria 3D EAPS, 1× XL 22172 Tilt in fusoliera (60:1) + 2× Large 22169 con OEI e ICDS passante.";
     pan.innerHTML =
       makeSlider("w1t", "Motore Elettrico Tilt Fusoliera XL 22172 (60:1 · 0° Eli → 90° Aereo)", 0, 90, 1, kin.w1Tilt, "°", "v => kin.w1Tilt = v") +
       `<div class="grid grid-cols-2 gap-1.5 pt-1">
         <button onclick="toggleW1Control('L')" class="px-2 py-1.5 rounded border text-[10px] font-bold transition ${{clsL}}">
-          Motore XL SX (22172)<br/><span class="font-normal">${{kin.w1EngL ? "ATTIVO (CW)" : "SPENTO → OEI"}}</span>
+          Motore Nacella SX (22169)<br/><span class="font-normal">${{kin.w1EngL ? "ATTIVO (CW)" : "SPENTO → OEI"}}</span>
         </button>
         <button onclick="toggleW1Control('R')" class="px-2 py-1.5 rounded border text-[10px] font-bold transition ${{clsR}}">
-          Motore XL DX (22172)<br/><span class="font-normal">${{kin.w1EngR ? "ATTIVO (CCW)" : "SPENTO → OEI"}}</span>
+          Motore Nacella DX (22169)<br/><span class="font-normal">${{kin.w1EngR ? "ATTIVO (CCW)" : "SPENTO → OEI"}}</span>
         </button>
       </div>
       <button onclick="toggleW1Control('B')" class="w-full px-2.5 py-1.5 rounded border text-[11px] font-bold transition ${{clsB}}">
@@ -1950,7 +1955,7 @@ function renderKinematicsPanel() {{
         <input type="checkbox" class="accent-emerald-500" ${{kin.w1Spin ? "checked" : ""}} onchange="kin.w1Spin = this.checked" />
         Azionamento continuo (clicca Spaccato in alto + spegni SX o DX per vedere la ruota libera OEI aprirsi!)
       </label>
-      <p class="text-[10px] text-slate-400 leading-snug">Proporzioni reali Bell-Boeing V-22 (~1:22 · Span 51,2 cm · Rotori Ø 36 cm · Gap 15,2 cm): copertura ala senza flaperon, carenature nacelle & comandi cutaway, spinner ovoidali smussati (44375b/6222/86500), 1× XL 22172 Tilt in fusoliera (2× viti 4716 → 60T) + 2× XL 22172 con ruote libere OEI e ICDS passante.</p>`;
+      <p class="text-[10px] text-slate-400 leading-snug">${{descW1}}</p>`;
   }} else if (activeId === "n2" || activeId === "n2m" || activeId === "n3") {{
     const isMot = (activeId === "n2m" || activeId === "n3");
     const desc = (activeId === "n3")
@@ -2091,7 +2096,7 @@ function drawBuffer(buf, count, isTrans) {{
 function frame(ts) {{
   const dt = 0.016;
   simTime += dt;
-  if (activeId === "w1") {{
+  if (activeId === "w1" || activeId === "v1") {{
     const driveOn = kin.w1Spin && !kin.w1Brake && (kin.w1EngL || kin.w1EngR);
     if (driveOn) {{
       kin.w1Phase = (kin.w1Phase + dt * 42) % 360000;
@@ -2156,7 +2161,7 @@ function frame(ts) {{
     cam.target[1] + cam.dist * Math.sin(cam.pitch),
     cam.target[2] + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw),
   ];
-  const proj = m4Persp(42 * Math.PI / 180, w / Math.max(1, h), 8.0, 9000.0);
+  const proj = m4Persp(42 * Math.PI / 180, w / Math.max(1, h), 8.0, 12000.0);
   const view = m4LookAt(eye, cam.target, [0, 1, 0]);
   gl.uniformMatrix4fv(prog.uProj, false, proj);
   gl.uniformMatrix4fv(prog.uView, false, view);
@@ -2190,7 +2195,7 @@ function frame(ts) {{
 
 window.addEventListener("DOMContentLoaded", () => {{
   initGL();
-  selectStudy("w1");
+  selectStudy("v1");
   requestAnimationFrame(frame);
 }});
 </script>
@@ -2201,7 +2206,7 @@ window.addEventListener("DOMContentLoaded", () => {{
 
 def main():
     studies = {}
-    for s_key in ("w1", "n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
+    for s_key in ("v1", "w1", "n3", "n2m", "n2", "s1c", "s5b", "s1b", "s1", "s2", "s3", "s4", "s5"):
         p = Path(SCRATCH_DIR) / f"v22_{s_key}_interactive.json"
         with open(p, "r") as f:
             studies[s_key] = compact_study(json.load(f))
