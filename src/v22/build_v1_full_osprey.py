@@ -83,7 +83,7 @@ def classify_part(p) -> str:
 def build_v1_full_osprey() -> LDrawModel:
     # 1. Start from the 100% verified 0/0/0 & 971/971 real-joint-certified W1 v6 core!
     m = build_w1_wing_dual_nacelles()
-    m.title = "V-22 Osprey Completo V1 v3 (Scala 1:17,03) — Opzione B (Technic Core + Pelle Integrale System SNOT Arrotondata)"
+    m.title = "V-22 Osprey Completo V1 v4 (Scala 1:17,03) — Opzione B (Cabina/Muso/Dorso Senza Gradini + Pelle System SNOT)"
 
     # Standard det=+1 orientation matrices (LDraw Y-down):
     R_ID          = orient_axes(( 1.0,  0.0,  0.0), ( 0.0,  1.0,  0.0), ( 0.0,  0.0,  1.0))
@@ -275,36 +275,66 @@ def build_v1_full_osprey() -> LDrawModel:
     for sx_z in (-40.0, 40.0):
         m.place_ldu("2780", BLACK, sx_z, 80.0, -450.0, R_PIN_Z, custom_shape="v1_fuse_roof_seam")
 
-    # Stepped/Closed Dorsal Wing-Root & XL-Tilt-Motor Fairing Box:
-    DORSAL_STEPS = [
-        (-300.0, 140.0, -340.0, -20.0),
-        (-200.0, 180.0, -240.0,  20.0),
-        ( 160.0, 220.0,  200.0, -20.0),
-        ( 260.0, 220.0,  300.0, -20.0),
-        ( 360.0, 220.0,  400.0,  20.0),
-        ( 460.0, 140.0,  500.0,  20.0),   # bottom pin at 520 (clear of splice @ 480 & shoulder pin @ 500!)
-    ]
-    for z_ds, y_ds, z_col, dz_alt in DORSAL_STEPS:
-        m.place_ldu("64782", LBG, 0.0, y_ds, z_ds, R_PAN_TOP_X, custom_shape="v1_fuse_dorsal_roof")
-        m.place_ldu("32278", DBG, 0.0, y_ds - 20.0, z_col, R_BEAM_X_HY, custom_shape="v1_fuse_dorsal_bar")
-        for s in (-1, 1):
-            m.place_ldu("2780", BLACK, s * 80.0, y_ds - 10.0, z_col, R_PIN_Y, custom_shape="v1_fuse_dorsal_pin")
-            y_levels = [80] + list(range(100, int(y_ds) - 20, 20)) + [int(y_ds) - 20]
-            for y_st in range(100, int(y_ds) - 20, 20):
-                m.place_ldu("32523", DBG, s * 140.0, float(y_st), z_col, R_BEAM_Z_HY, custom_shape="v1_fuse_dorsal_riser")
-            for k_l in range(len(y_levels) - 1):
-                if k_l == len(y_levels) - 2:
-                    z_pin = z_col
-                elif k_l == 0:
-                    z_pin = z_col + dz_alt
-                else:
-                    z_pin = z_col if ((len(y_levels) - 2 - k_l) % 2 == 0) else (z_col + dz_alt)
-                m.place_ldu("2780", BLACK, s * 140.0, 0.5 * (y_levels[k_l] + y_levels[k_l + 1]), z_pin, R_PIN_Y, custom_shape="v1_fuse_dorsal_pin")
+    # Flat Dorsal Wing-Root & XL-Tilt-Motor Core Deck (Z=-120, +160, +260 @ Y=220) + Supports for Continuous 5-12-13 Ramps!
+    # Z=+200 uses full 15L bar; Z=-160 & Z=+300 use 11L bar + Y=180 5L bridge so (s*140, Y=200) is 100% FREE for ramp 48989!
+    m.place_ldu("64782", LBG, 0.0, 220.0, 160.0, R_PAN_TOP_X, custom_shape="v1_fuse_dorsal_roof")
+    m.place_ldu("32278", DBG, 0.0, 200.0, 200.0, R_BEAM_X_HY, custom_shape="v1_fuse_dorsal_bar")
+    for s in (-1, 1):
+        m.place_ldu("2780", BLACK, s * 80.0, 210.0, 200.0, R_PIN_Y, custom_shape="v1_fuse_dorsal_pin")
+        y_lv_200 = [80, 100, 120, 140, 160, 180, 200]
+        for y_st in (100, 120, 140, 160, 180):
+            m.place_ldu("32523", DBG, s * 140.0, float(y_st), 200.0, R_BEAM_Z_HY, custom_shape="v1_fuse_dorsal_riser")
+        for k_l in range(len(y_lv_200) - 1):
+            z_pin = 200.0 if (k_l == len(y_lv_200) - 2 or (len(y_lv_200) - 2 - k_l) % 2 == 0) else 180.0
+            m.place_ldu("2780", BLACK, s * 140.0, 0.5 * (y_lv_200[k_l] + y_lv_200[k_l + 1]), z_pin, R_PIN_Y, custom_shape="v1_fuse_dorsal_pin")
 
-    # Forward Wing-Root Dorsal Cap (Z=-120, Y=220) pinned edge-to-edge along Z into W1 wing_center_roof_fwd (Z=-20, Y=220) — 0 W1 collision!
+    # Forward Wing-Root Dorsal Cap (Z=-120, Y=220) & Aft XL-Motor Cap (Z=+260, Y=220)
     m.place_ldu("64782", LBG, 0.0, 220.0, -120.0, R_PAN_TOP_X, custom_shape="v1_fuse_dorsal_roof")
+    m.place_ldu("64782", LBG, 0.0, 220.0,  260.0, R_PAN_TOP_X, custom_shape="v1_fuse_dorsal_roof")
     for sx_z in (-40.0, 40.0):
         m.place_ldu("2780", BLACK, sx_z, 220.0, -70.0, R_PIN_Z, custom_shape="v1_fuse_dorsal_seam")
+
+    # Ramp Upper Anchor Bars @ Z=-160 & Z=+300 (11L 32525 @ Y=200 + 5L 32316 @ Y=180 -> X=±140, Y=200 is 100% FREE!)
+    # Note: Z=-160 riser sits at X=±100 (clearing wing_le_main 18944 @ X=±143, Y<=170!); Z=+300 riser sits at X=±140!
+    for z_ab, dz_r, x_ris in ((-160.0, 20.0, 100.0), (300.0, -20.0, 140.0)):
+        m.place_ldu("32525", DBG, 0.0, 200.0, z_ab, R_BEAM_X_HY, custom_shape="v1_fuse_dorsal_bar")
+        for s in (-1, 1):
+            m.place_ldu("2780",  BLACK, s *  80.0, 210.0, z_ab, R_PIN_Y,     custom_shape="v1_fuse_dorsal_pin")
+            m.place_ldu("32316", DBG,   s * 120.0, 180.0, z_ab, R_BEAM_X_HY, custom_shape="v1_fuse_dorsal_riser")
+            m.place_ldu("2780",  BLACK, s * 100.0, 190.0, z_ab, R_PIN_Y,     custom_shape="v1_fuse_dorsal_pin")
+            if x_ris > 120.0:
+                y_lv = [80, 100, 120, 140, 160]
+                for y_st in (100, 120, 140, 160):
+                    m.place_ldu("32523", DBG, s * 140.0, float(y_st), z_ab, R_BEAM_Z_HY, custom_shape="v1_fuse_dorsal_riser")
+                for k_l in range(len(y_lv) - 1):
+                    z_pin = (z_ab + dz_r) if (k_l % 2 == 1) else z_ab
+                    m.place_ldu("2780", BLACK, s * 140.0, 0.5 * (y_lv[k_l] + y_lv[k_l + 1]), z_pin, R_PIN_Y, custom_shape="v1_fuse_dorsal_pin")
+                m.place_ldu("6558", BLUE, s * 140.0, 180.0, z_ab, R_PIN_Y, custom_shape="v1_fuse_dorsal_pin")
+            else:
+                # Z=-160: cantilevered 32316 bridge @ Y=180 pins UP directly to 48989 @ (s*140, 200, -160) with ZERO 18944 overlap!
+                m.place_ldu("2780", BLACK, s * 140.0, 190.0, z_ab, R_PIN_Y, custom_shape="v1_fuse_dorsal_pin")
+
+    for s in (-1, 1):
+        # Forward 5-12-13 Continuous Dorsal Ramp Anchors @ X=±140 -> Rails in open corridor X=±120:
+        # P0=(s*120, 100, -420) -> P1=(s*120, 200, -180) (L=260.000 LDU = 13 studs, 22.62 deg!)
+        m.place_ldu("48989", LBG,   s * 140.0, 100.0, -400.0, R_48989_CY_EZ_HX, custom_shape="v1_dors_ramp_f_anch")
+        m.place_ldu("2780",  BLACK, s * 140.0,  90.0, -400.0, R_PIN_Y,          custom_shape="v1_dors_ramp_f_pin")
+        m.place_ldu("2780",  BLACK, s * 130.0, 100.0, -420.0, R_PIN_X,          custom_shape="v1_dors_ramp_f_pin")
+        m.place_ldu("48989", LBG,   s * 140.0, 200.0, -160.0, R_48989_CY_EZ_HX, custom_shape="v1_dors_ramp_f_anch")
+        m.place_ldu("2780",  BLACK, s * 130.0, 200.0, -180.0, R_PIN_X,          custom_shape="v1_dors_ramp_f_pin")
+
+        # Aft 5-12-13 Continuous Dorsal Ramp Anchors @ X=±140 -> Rails in open corridor X=±120:
+        # P0=(s*120, 200, +320) -> P1=(s*120, 100, +560) (L=260.000 LDU = 13 studs, -22.62 deg — clears roof @ +310 & XL motor @ +350!)
+        m.place_ldu("48989", LBG,   s * 140.0, 200.0,  300.0, R_48989_CY_EZ_HX, custom_shape="v1_dors_ramp_a_anch")
+        m.place_ldu("2780",  BLACK, s * 130.0, 200.0,  320.0, R_PIN_X,          custom_shape="v1_dors_ramp_a_pin")
+        # Lower aft anchor @ Z=+540 via 32523 splice on v1_fuse_shoulder (ends @ +529, 2 LDU clear of Z=+560!)
+        m.place_ldu("32523", LBG,   s * 140.0,  60.0,  540.0, R_BEAM_Z_HY,      custom_shape="v1_dors_ramp_a_anch")
+        m.place_ldu("2780",  BLACK, s * 140.0,  70.0,  520.0, R_PIN_Y,          custom_shape="v1_dors_ramp_a_pin")
+        m.place_ldu("32523", LBG,   s * 140.0,  80.0,  560.0, R_BEAM_Z_HY,      custom_shape="v1_dors_ramp_a_anch")
+        m.place_ldu("2780",  BLACK, s * 140.0,  70.0,  560.0, R_PIN_Y,          custom_shape="v1_dors_ramp_a_pin")
+        m.place_ldu("48989", LBG,   s * 140.0, 100.0,  540.0, R_48989_CY_EZ_HX, custom_shape="v1_dors_ramp_a_anch")
+        m.place_ldu("2780",  BLACK, s * 140.0,  90.0,  540.0, R_PIN_Y,          custom_shape="v1_dors_ramp_a_pin")
+        m.place_ldu("2780",  BLACK, s * 130.0, 100.0,  560.0, R_PIN_X,          custom_shape="v1_dors_ramp_a_pin")
 
     # Closed Dorsal Side Cheeks flush at X=±160 right above Cabin Row 1 (top=+49 -> flush 2 LDU seam at Y=+50!)
     for s, r_side in ((-1, R_PAN_SIDE_L), (1, R_PAN_SIDE_R)):
@@ -537,11 +567,12 @@ def build_v1_full_osprey() -> LDrawModel:
         m.place_ldu("32278", DBG,   s * 60.0, -280.0, -680.0, R_BEAM_Z_HY, custom_shape=f"v1_nose_keel_{side}")
         m.place_ldu("2780",  BLACK, s * 60.0, -290.0, -540.0, R_PIN_Y,     custom_shape=f"v1_nose_pin_{side}")
         m.place_ldu("32524", DBG,   s * 40.0, -260.0, -880.0, R_BEAM_Z_HY, custom_shape=f"v1_nose_keel_tip_{side}")
-        m.place_ldu("32524", LBG,   s * 100.0,  40.0, -600.0, R_BEAM_Z_HY, custom_shape=f"v1_cockpit_roof_rail_{side}")
+        m.place_ldu("40490", LBG,   s * 100.0,  40.0, -620.0, R_BEAM_Z_HY, custom_shape=f"v1_cockpit_roof_rail_{side}")
         m.place_ldu("2780",  BLACK, s * 100.0,  50.0, -540.0, R_PIN_Y,     custom_shape=f"v1_nose_pin_{side}")
 
     # 3 Cockpit & Nose Bulkheads @ Z=-680, Z=-820, Z=-940:
-    m.place_ldu("32525", DBG,   0.0, -300.0, -680.0, R_BEAM_X_HY, custom_shape="v1_cockpit_bh680_lo")
+    # bh680_lo = 15L 32278 [-140..+140] supporting aft anchors of 5-12-13 tapered nose cheeks!
+    m.place_ldu("32278", DBG,   0.0, -300.0, -680.0, R_BEAM_X_HY, custom_shape="v1_cockpit_bh680_lo")
     m.place_ldu("32525", BLACK, 0.0,   60.0, -640.0, R_BEAM_X_HY, custom_shape="v1_windshield_brow")
     for s in (-1, 1):
         m.place_ldu("2780",  BLACK, s *  60.0, -290.0, -680.0, R_PIN_Y,          custom_shape="v1_nose_pin")
@@ -555,33 +586,36 @@ def build_v1_full_osprey() -> LDrawModel:
         m.place_ldu("48989", LBG,   s * 100.0,   20.0, -660.0, R_48989_CY_EZ_HX, custom_shape="v1_cockpit_90deg")
         m.place_ldu("2780",  BLACK, s * 100.0,   30.0, -660.0, R_PIN_Y,          custom_shape="v1_nose_pin")
         m.place_ldu("2780",  BLACK, s * 110.0,   20.0, -680.0, R_PIN_X,          custom_shape="v1_nose_pin")
+        # Aft anchor tab for 5-12-13 tapered nose cheek rail @ (s*140, Y=-300, Z=-700):
+        m.place_ldu("32523", DBG,   s * 140.0, -320.0, -680.0, R_BEAM_Z_HY,      custom_shape="v1_cheek_aft_tab")
+        m.place_ldu("2780",  BLACK, s * 140.0, -310.0, -680.0, R_PIN_Y,          custom_shape="v1_nose_pin")
+        m.place_ldu("2780",  BLACK, s * 140.0, -310.0, -700.0, R_PIN_Y,          custom_shape="v1_cheek_aft_pin")
 
-    # Bulkhead Z=-820 (glareshield & nose transition: ties keel @ X=±60 to nose_keel_tip @ X=±40!):
-    m.place_ldu("32525", DBG,   0.0, -300.0, -820.0, R_BEAM_X_HY, custom_shape="v1_cockpit_bh820_lo")
+    # Bulkhead Z=-820 (tightened to X=±60/±80 so tucked-in 5-12-13 tapered nose cheeks sweep cleanly outside!)
+    m.place_ldu("32524", DBG,   0.0, -300.0, -820.0, R_BEAM_X_HY, custom_shape="v1_cockpit_bh820_lo")
     m.place_ldu("32316", DBG,   0.0, -280.0, -820.0, R_BEAM_X_HY, custom_shape="v1_cockpit_bh820_mid")
-    m.place_ldu("32525", BLACK, 0.0, -100.0, -820.0, R_BEAM_X_HY, custom_shape="v1_cockpit_glareshield")
+    m.place_ldu("32524", BLACK, 0.0, -100.0, -820.0, R_BEAM_X_HY, custom_shape="v1_cockpit_glareshield")
     for s in (-1, 1):
         m.place_ldu("2780",  BLACK, s *  60.0, -290.0, -820.0, R_PIN_Y,          custom_shape="v1_nose_pin")
         m.place_ldu("2780",  BLACK, s *  20.0, -290.0, -820.0, R_PIN_Y,          custom_shape="v1_nose_pin")
         m.place_ldu("2780",  BLACK, s *  40.0, -270.0, -820.0, R_PIN_Y,          custom_shape="v1_nose_pin")
-        # Vertical 7L post (32524 @ X=±100, Y=-200, Z=-820 -> [-260..-140], 20 LDU clear below glareshield!)
-        m.place_ldu("32524", BLACK, s * 100.0, -200.0, -820.0, R_BEAM_Y_HX,      custom_shape="v1_cockpit_post_820")
-        m.place_ldu("32523", DBG,   s *  80.0, -280.0, -800.0, R_BEAM_Z_HY,      custom_shape="v1_cockpit_tab820")
-        m.place_ldu("2780",  BLACK, s *  80.0, -290.0, -820.0, R_PIN_Y,          custom_shape="v1_nose_pin")
-        m.place_ldu("48989", LBG,   s *  80.0, -260.0, -800.0, R_48989_CY_EZ_HX, custom_shape="v1_cockpit_90deg820")
-        m.place_ldu("2780",  BLACK, s *  80.0, -270.0, -800.0, R_PIN_Y,          custom_shape="v1_nose_pin")
-        m.place_ldu("2780",  BLACK, s *  90.0, -260.0, -820.0, R_PIN_X,          custom_shape="v1_nose_pin")
-        m.place_ldu("48989", LBG,   s *  80.0, -140.0, -840.0, R_48989_CY_EZ_HX, custom_shape="v1_cockpit_90deg820")
-        m.place_ldu("2780",  BLACK, s *  90.0, -140.0, -820.0, R_PIN_X,          custom_shape="v1_nose_pin")
-        m.place_ldu("32523", BLACK, s *  80.0, -120.0, -840.0, R_BEAM_Z_HY,      custom_shape="v1_glare_tab")
-        m.place_ldu("2780",  BLACK, s *  80.0, -110.0, -820.0, R_PIN_Y,          custom_shape="v1_nose_pin")
-        m.place_ldu("2780",  BLACK, s *  80.0, -130.0, -840.0, R_PIN_Y,          custom_shape="v1_nose_pin")
+        # Vertical 11L post @ X=±80 ([-260..-60]) rises straight to windshield lower anchor @ Y=-60 (30 LDU above nose cheek!)
+        m.place_ldu("32525", BLACK, s *  80.0, -160.0, -820.0, R_BEAM_Y_HX,      custom_shape="v1_cockpit_post_820")
+        m.place_ldu("48989", LBG,   s *  60.0, -260.0, -800.0, R_48989_CY_EZ_HX, custom_shape="v1_cockpit_90deg820")
+        m.place_ldu("2780",  BLACK, s *  60.0, -270.0, -800.0, R_PIN_Y,          custom_shape="v1_nose_pin")
+        m.place_ldu("2780",  BLACK, s *  70.0, -260.0, -820.0, R_PIN_X,          custom_shape="v1_nose_pin")
+        m.place_ldu("48989", LBG,   s *  60.0, -140.0, -840.0, R_48989_CY_EZ_HX, custom_shape="v1_cockpit_90deg820")
+        m.place_ldu("2780",  BLACK, s *  70.0, -140.0, -820.0, R_PIN_X,          custom_shape="v1_nose_pin")
+        m.place_ldu("32523", BLACK, s *  60.0, -120.0, -840.0, R_BEAM_Z_HY,      custom_shape="v1_glare_tab")
+        m.place_ldu("2780",  BLACK, s *  60.0, -110.0, -820.0, R_PIN_Y,          custom_shape="v1_nose_pin")
+        m.place_ldu("2780",  BLACK, s *  60.0, -130.0, -840.0, R_PIN_Y,          custom_shape="v1_nose_pin")
 
     # Bulkhead Z=-940 (Radome Collar Ring @ Y=-180, Z=-940 carrying central radome axle & FLIR!):
     m.place_ldu("32316", DBG, 0.0, -280.0, -940.0, R_BEAM_X_HY, custom_shape="v1_nose_bh940_lo")
     m.place_ldu("32316", DBG, 0.0, -180.0, -940.0, R_BEAM_X_HZ, custom_shape="v1_nose_radome_ring")
     for s in (-1, 1):
-        m.place_ldu("2780",  BLACK, s * 40.0, -270.0, -940.0, R_PIN_Y,     custom_shape="v1_nose_pin")
+        # Single 3L 6558 pin @ (s*40, Y=-280, Z=-940) locks keel_tip(-260) + bh940_lo(-280) + 5-12-13 cheek_rail(-300)!
+        m.place_ldu("6558",  BLUE,  s * 40.0, -280.0, -940.0, R_PIN_Y,     custom_shape="v1_cheek_fwd_pin")
         # 3L posts at X=±20, Y=-200, Z=-920 ([-220..-180], 20 LDU clear of keel_tip @ X=±40!)
         m.place_ldu("32523", DBG,   s * 20.0, -200.0, -920.0, R_BEAM_Y_HZ, custom_shape="v1_nose_post_940")
         m.place_ldu("2780",  BLACK, s * 20.0, -180.0, -930.0, R_PIN_Z,     custom_shape="v1_nose_pin")
@@ -594,25 +628,17 @@ def build_v1_full_osprey() -> LDrawModel:
     m.place_ldu("2780",  BLACK,  20.0, -250.0, -940.0, R_PIN_Y,        custom_shape="v1_nose_pin")
     m.place_ldu("2780",  BLACK,   0.0, -230.0, -940.0, R_PIN_Y,        custom_shape="v1_nose_pin")
 
-    # 3B. REAL STUD-CLUTCHED 3823 TRANS-CLEAR GREENHOUSE WINDSCREENS (Sloped backward aerodynamically, flush on 3020!)
-    R_WS_180 = orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0))
-    m.place_ldu("3702", BLACK, 0.0, -70.0, -800.0, R_ID, custom_shape="v1_ws_brick_lo")
+    # 3B. CONTINUOUS SINGLE-PLANE 3-4-5 PYTHAGOREAN WINDSHIELD ANCHORS (36.87 deg — ZERO DOUBLE STEP!)
+    #   P_bot = (s*80, -60, -860) -> P_top = (s*80, +60, -700) (L = 200.000 LDU = 10.000 studs, clears brow & cheeks!)
     for s in (-1, 1):
-        m.place_ldu("48989", LBG,   s * 40.0, -80.0, -820.0, R_48989_CY_EX_HZ, custom_shape="v1_ws_mount_lo")
-        m.place_ldu("2780",  BLACK, s * 40.0, -90.0, -820.0, R_PIN_Y,          custom_shape="v1_ws_pin")
-        m.place_ldu("2780",  BLACK, s * 20.0, -80.0, -810.0, R_PIN_Z,          custom_shape="v1_ws_pin")
-        m.place_ldu("3020",  BLACK,       s * 40.0, -62.0, -790.0, R_ID,     custom_shape="v1_ws_plate_lo")
-        m.place_ldu("3823",  TRANS_CLEAR, s * 40.0, -14.0, -810.0, R_WS_180, custom_shape="v1_windshield_glass_lo")
-
-    m.place_ldu("3702",  BLACK, 0.0, -10.0, -720.0, R_ID,        custom_shape="v1_ws_brick_hi")
-    m.place_ldu("32525", BLACK, 0.0, -20.0, -700.0, R_BEAM_X_HZ, custom_shape="v1_ws_bar_hi")
-    for s in (-1, 1):
-        m.place_ldu("2780",  BLACK, s *  40.0, -20.0, -710.0, R_PIN_Z,          custom_shape="v1_ws_pin")
-        m.place_ldu("48989", LBG,   s * 100.0, -40.0, -680.0, R_48989_CX_EY_HZ, custom_shape="v1_ws_mount_hi")
-        m.place_ldu("2780",  BLACK, s * 110.0, -40.0, -680.0, R_PIN_X,          custom_shape="v1_ws_pin")
-        m.place_ldu("2780",  BLACK, s * 100.0, -20.0, -690.0, R_PIN_Z,          custom_shape="v1_ws_pin")
-        m.place_ldu("3020",  BLACK,       s * 40.0,  -2.0, -710.0, R_ID,     custom_shape="v1_ws_plate_hi")
-        m.place_ldu("3823",  TRANS_CLEAR, s * 40.0,  46.0, -730.0, R_WS_180, custom_shape="v1_windshield_glass_hi")
+        # Sleek 3L horizontal link @ (s*100, -60, -840) locks post_820(Z=-820) straight to ws_pillar(Z=-860), 30 LDU above cheek!
+        m.place_ldu("32523", BLACK, s * 100.0, -60.0, -840.0, R_BEAM_Z_HX,      custom_shape="v1_ws_anch_lo")
+        m.place_ldu("2780",  BLACK, s *  90.0, -60.0, -820.0, R_PIN_X,          custom_shape="v1_ws_pin")
+        m.place_ldu("2780",  BLACK, s *  90.0, -60.0, -860.0, R_PIN_X,          custom_shape="v1_ws_pin")
+        # Upper anchor @ (s*100, +60, -700) via 48989 @ (s*100, +60, -680) on v1_cockpit_roof_rail (Y=+40)
+        m.place_ldu("48989", LBG,   s * 100.0,  60.0, -680.0, R_48989_CY_EZ_HX, custom_shape="v1_ws_anch_hi")
+        m.place_ldu("2780",  BLACK, s * 100.0,  50.0, -680.0, R_PIN_Y,          custom_shape="v1_ws_pin")
+        m.place_ldu("2780",  BLACK, s *  90.0,  60.0, -700.0, R_PIN_X,          custom_shape="v1_ws_pin")
 
     # Cockpit Roof Cap (64782 LBG @ Y=+80, Z=-600) + Brow Cap (71709 DBG @ Y=+80, Z=-680)
     m.place_ldu("64782", LBG, 0.0, 80.0, -600.0, R_PAN_TOP_X, custom_shape="v1_cockpit_roof_cap")
@@ -624,19 +650,18 @@ def build_v1_full_osprey() -> LDrawModel:
     for sx_z in (-20.0, 20.0):
         m.place_ldu("2780", BLACK, sx_z, 80.0, -650.0, R_PIN_Z, custom_shape="v1_nose_seam_z")
 
-    # 3C. COMPLETE ENCLOSED COCKPIT & NOSE SKIN (Glare Hood + Cockpit Side Walls + Nose Cheeks + Closed Belly + Radome + FLIR)
+    # 3C. COMPLETE ENCLOSED COCKPIT & NOSE CORE (Glare Hood + Cockpit Side Walls + Flush Belly + Radome + FLIR)
     m.place_ldu("71709", DBG,   0.0, -100.0, -880.0, R_PAN_TOP_X, custom_shape="v1_nose_hood")
     m.place_ldu("71709", DBG,   0.0, -100.0, -940.0, R_PAN_TOP_X, custom_shape="v1_nose_hood_tip")
-    m.place_ldu("32524", DBG,   0.0, -120.0, -860.0, R_BEAM_X_HY, custom_shape="v1_nose_hood_bar")
+    m.place_ldu("32316", DBG,   0.0, -120.0, -860.0, R_BEAM_X_HY, custom_shape="v1_nose_hood_bar")
     for s in (-1, 1):
         m.place_ldu("2780",  BLACK, s * 20.0, -100.0, -910.0, R_PIN_Z,     custom_shape="v1_nose_pin")
         m.place_ldu("2780",  BLACK, s * 40.0, -110.0, -860.0, R_PIN_Y,     custom_shape="v1_nose_pin")
-        # hood_tie at X=±20 (40 LDU clear of cheek_hi @ X=±60 & 20 LDU clear of hood pin @ X=±40!)
         m.place_ldu("32523", DBG,   s * 20.0, -140.0, -840.0, R_BEAM_Z_HY, custom_shape="v1_nose_hood_tie")
         m.place_ldu("6558",  BLUE,  s * 20.0, -120.0, -820.0, R_PIN_Y,     custom_shape="v1_nose_pin")
         m.place_ldu("2780",  BLACK, s * 20.0, -130.0, -860.0, R_PIN_Y,     custom_shape="v1_nose_pin")
 
-    # ENCLOSED COCKPIT SIDE WALLS (5 stacked flush 71709 rows @ X=±140, Z=-640) + TAPERED NOSE SIDE WALLS & CHEEKS
+    # ENCLOSED COCKPIT SIDE WALLS (5 stacked flush 71709 rows @ X=±140, Z=-640; forward nose cheeks are continuous 5-12-13!)
     for s, r_side in ((-1, R_PAN_SIDE_L), (1, R_PAN_SIDE_R)):
         side = "L" if s < 0 else "R"
         CK_YS = (-20.0, -80.0, -140.0, -200.0, -260.0)
@@ -647,25 +672,8 @@ def build_v1_full_osprey() -> LDrawModel:
                 for z_sy in (-660.0, -620.0):
                     m.place_ldu("2780", BLACK, s * 140.0, y_cy + 30.0, z_sy, R_PIN_Y, custom_shape=f"v1_cockpit_seam_y_{side}")
 
-        for idx_ny, y_ny in enumerate((-140.0, -200.0, -260.0)):
-            m.place_ldu("71709", DBG, s * 120.0, y_ny, -780.0, r_side, custom_shape=f"v1_nose_side_mid_{idx_ny}_{side}")
-            if y_ny > -250.0:
-                # y_ny - 20 hits post_820 at Y=-160 & Y=-220 (20 LDU clear of 48989 pins @ -140 & -260!)
-                m.place_ldu("2780", BLACK, s * 110.0, y_ny - 20.0, -820.0, R_PIN_X, custom_shape=f"v1_nose_side_pin_{side}")
-            if idx_ny > 0:
-                for z_sy in (-800.0, -760.0):
-                    m.place_ldu("2780", BLACK, s * 120.0, y_ny + 30.0, z_sy, R_PIN_Y, custom_shape=f"v1_nose_seam_y_{side}")
-
-        m.place_ldu("48989", LBG,   s * 40.0, -240.0, -880.0, R_48989_CY_EZ_HX, custom_shape=f"v1_nose_cheek_90_{side}")
-        m.place_ldu("2780",  BLACK, s * 40.0, -250.0, -880.0, R_PIN_Y,          custom_shape=f"v1_nose_cheek_pin_{side}")
-        m.place_ldu("71709", DBG,   s * 60.0, -220.0, -900.0, r_side,           custom_shape=f"v1_nose_cheek_tip_{side}")
-        m.place_ldu("2780",  BLACK, s * 50.0, -240.0, -860.0, R_PIN_X,          custom_shape=f"v1_nose_cheek_pin_{side}")
-        m.place_ldu("71709", DBG,   s * 60.0, -160.0, -900.0, r_side,           custom_shape=f"v1_nose_cheek_hi_{side}")
-        for z_sy in (-920.0, -880.0):
-            m.place_ldu("2780", BLACK, s * 60.0, -190.0, z_sy, R_PIN_Y, custom_shape=f"v1_nose_seam_y_{side}")
-
-    # CLOSED NOSE BELLY (Z=-550 to Z=-950, ZERO open bottom!)
-    for z_nb, pk_nb in ((-600.0, "64782"), (-700.0, "64782"), (-800.0, "71709")):
+    # CLOSED FLUSH NOSE BELLY (Z=-550 to Z=-910 @ Y=-320 — ZERO chin step, clears nose gear @ -840 & FLIR @ -940!)
+    for z_nb, pk_nb in ((-600.0, "64782"), (-700.0, "64782"), (-800.0, "71709"), (-880.0, "71709")):
         m.place_ldu(pk_nb, DBG, 0.0, -320.0, z_nb, R_PAN_BOT_X, custom_shape="v1_nose_belly")
     for sx_z in (-40.0, 40.0):
         m.place_ldu("2780", BLACK, sx_z, -320.0, -550.0, R_PIN_Z, custom_shape="v1_nose_belly_seam")
@@ -675,10 +683,8 @@ def build_v1_full_osprey() -> LDrawModel:
     for sx_p in (-40.0, 40.0):
         m.place_ldu("2780", BLACK, sx_p, -310.0, -680.0, R_PIN_Y, custom_shape="v1_nose_belly_pin")
         m.place_ldu("2780", BLACK, sx_p, -310.0, -820.0, R_PIN_Y, custom_shape="v1_nose_belly_pin")
-    # Chin belly panel @ Z=-920, Y=-300 pinned UP via 6558 @ Z=-900 into nose_keel_tip (Y=-260) — clear of bh940_lo & nose gear!
-    m.place_ldu("71709", DBG, 0.0, -300.0, -920.0, R_PAN_BOT_X, custom_shape="v1_nose_chin_belly")
-    for sx_p in (-40.0, 40.0):
-        m.place_ldu("6558", BLUE, sx_p, -280.0, -900.0, R_PIN_Y, custom_shape="v1_nose_belly_pin")
+        # 4L axle (3705 @ Y=-290 -> [-330..-250]) locks nose_belly(-320) + nose_gear_crossbeam(-280) + keel_tip(-260) cleanly!
+        m.place_ldu("3705", BLACK, sx_p, -290.0, -860.0, R_PIN_Y, custom_shape="v1_nose_belly_pin")
 
     # SOLID RADOME COLLAR + ROUNDED NOSE RADOME CONE + AXLED CHIN FLIR
     R_RADOME_FWD = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))
@@ -686,9 +692,9 @@ def build_v1_full_osprey() -> LDrawModel:
     m.place_ldu("6222",   DBG,   0.0, -180.0, -974.0, R_RADOME_FWD, custom_shape="v1_nose_radome_collar")
     m.place_ldu("44375b", DBG,   0.0, -180.0, -990.0, R_RADOME_FWD, custom_shape="v1_nose_radome_dish6")
     m.place_ldu("86500",  BLACK, 0.0, -180.0, -990.0, R_RADOME_FWD, custom_shape="v1_nose_radome_dome4")
-    m.place_ldu("3705",  BLACK, 0.0, -305.0, -940.0, R_PIN_Y, custom_shape="v1_nose_flir_axle")
-    m.place_ldu("6222",  BLACK, 0.0, -310.0, -940.0, R_ID,    custom_shape="v1_nose_flir_cyl")
-    m.place_ldu("86500", BLACK, 0.0, -334.0, -940.0, orient_axes((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0)), custom_shape="v1_nose_flir_dome")
+    m.place_ldu("32073", BLACK, 0.0, -320.0, -940.0, R_PIN_Y, custom_shape="v1_nose_flir_axle")
+    m.place_ldu("6222",  BLACK, 0.0, -332.0, -940.0, R_ID,    custom_shape="v1_nose_flir_cyl")
+    m.place_ldu("86500", BLACK, 0.0, -356.0, -940.0, orient_axes((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0)), custom_shape="v1_nose_flir_dome")
 
     # ========================================================================
     # MODULE 4: BLUEPRINT-EXACT H-TAIL (+60 LDU AFT -> Z_stab=1469, Z_fin=1570, X_fin=±400! `sub_v1_coda_h_tail.ldr`)
@@ -799,10 +805,8 @@ def build_v1_full_osprey() -> LDrawModel:
 
     R_WHEEL_X = orient_axes((0.0, 1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
 
-    # 5A. Nose Twin-Wheel Gear @ Z = -840, X = 0 (20 LDU clear of chin FLIR @ Z=-940 & clear of bh820_lo @ Z=-820!)
+    # 5A. Nose Twin-Wheel Gear @ Z = -840, X = 0 (locked to keel_tip + nose_belly by dual 4L axles @ X=±40, Z=-860!)
     m.place_ldu("32316", DBG,   0.0, -280.0, -860.0, R_BEAM_X_HY,      custom_shape="v1_nose_gear_crossbeam")
-    for s in (-1, 1):
-        m.place_ldu("2780", BLACK, s * 40.0, -270.0, -860.0, R_PIN_Y,  custom_shape="v1_nose_gear_pin")
     m.place_ldu("48989", LBG,  20.0, -300.0, -860.0, R_48989_CY_EZ_HX, custom_shape="v1_nose_gear_90deg")
     m.place_ldu("2780",  BLACK, 20.0, -290.0, -860.0, R_PIN_Y,         custom_shape="v1_nose_gear_pin")
     m.place_ldu("32316", DBG,   0.0, -340.0, -840.0, R_BEAM_Y_HX,      custom_shape="v1_nose_gear_strut")  # [-380..-300]
@@ -834,13 +838,13 @@ def build_v1_full_osprey() -> LDrawModel:
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    parser = argparse.ArgumentParser(description="Build Complete V-22 Osprey V1 v3 Option B (Technic Core + Full System SNOT Curved Shell).")
+    parser = argparse.ArgumentParser(description="Build Complete V-22 Osprey V1 v4 Option B (Zero-Step Cockpit/Nose/Dorsal + Full System SNOT Curved Shell).")
     parser.add_argument("--out-dir", default=os.path.join(root, "v22_osprey", "v1_full_osprey"))
     args = parser.parse_args()
 
     model = build_v1_full_osprey()
     jrep = audit_mechanical_joints(model)
-    print_joint_report(jrep, "V1 v3 (Opzione B System SNOT) Strict LEGO Mechanical Joint Audit", max_show=40)
+    print_joint_report(jrep, "V1 v4 (Opzione B Zero-Gradini Cabina/Muso/Dorso) Strict LEGO Mechanical Joint Audit", max_show=40)
 
     connected_n, floating = audit_physical_connectivity(model, tol_ldu=2.5)
     print(f"Physical kinematic connectivity : {connected_n}/{len(model.parts)} parts in ONE chain (floating={len(floating)})")
@@ -848,12 +852,12 @@ def main():
     owc_theta_rad = math.asin(math.sqrt(700.0) / 40.0)
     meta = {
         "id": "v1",
-        "title": "V-22 Osprey Completo V1 v3 — Opzione B (Technic Core + Pelle Integrale System SNOT Arrotondata)",
-        "subtitle": "Audit giunti reali LDraw 100% (0 flottanti) + Superfici curve System SNOT (93606/88930/50950/87079) su 5 zone",
+        "title": "V-22 Osprey Completo V1 v4 — Opzione B (Cabina/Muso/Dorso Senza Gradini + Pelle System SNOT)",
+        "subtitle": "Parabrezza continuo 3-4-5 (36,87°), dorso continuo 5-12-13 (±22,62°), guance muso 5-12-13, audit 100% giunti reali (0 flottanti)",
         "scale": "Scala Reale 1:17,03 (151,2 × 104,4 × 44,2 cm · Ala 83,2 cm)",
         "exclusions": [
             "Audit giunti meccanici reali LDraw (pin-in-hole, axle-in-hole, stud-clutch, gear-mesh): 100% in UNA catena rigida, 0 pezzi flottanti",
-            "Opzione B System SNOT: spalle arrotondate 88930, dorso a schiena di delfino 93606, sponson bombati a goccia, muso ogivale, ala e coda lisce",
+            "V1 v4 Zero-Gradini: parabrezza unico 36,87° (Trans-Light Blue), rampe dorsali continue ±22,62°, guance muso rastremate 22,62°, sopracciglio curvo LBG",
         ],
         "pivotY": 200.0,
         "pivotZ": -80.0,
