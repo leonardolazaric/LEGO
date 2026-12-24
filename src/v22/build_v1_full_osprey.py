@@ -83,7 +83,7 @@ def classify_part(p) -> str:
 def build_v1_full_osprey() -> LDrawModel:
     # 1. Start from the 100% verified 0/0/0 & 971/971 real-joint-certified W1 v6 core!
     m = build_w1_wing_dual_nacelles()
-    m.title = "V-22 Osprey Completo V1 v4 (Scala 1:17,03) — Opzione B (Cabina/Muso/Dorso Senza Gradini + Pelle System SNOT)"
+    m.title = "V-22 Osprey Completo V1 v5 (Scala 1:17,03) — Ibrido Mattoncini Classici + Cunei Doppio-Curvi + Tile Lisci"
 
     # Standard det=+1 orientation matrices (LDraw Y-down):
     R_ID          = orient_axes(( 1.0,  0.0,  0.0), ( 0.0,  1.0,  0.0), ( 0.0,  0.0,  1.0))
@@ -838,13 +838,13 @@ def build_v1_full_osprey() -> LDrawModel:
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    parser = argparse.ArgumentParser(description="Build Complete V-22 Osprey V1 v4 Option B (Zero-Step Cockpit/Nose/Dorsal + Full System SNOT Curved Shell).")
+    parser = argparse.ArgumentParser(description="Build Complete V-22 Osprey V1 v5 (Hybrid Classic Bricks + Compound-Curved Wedges + Smooth Tiles).")
     parser.add_argument("--out-dir", default=os.path.join(root, "v22_osprey", "v1_full_osprey"))
     args = parser.parse_args()
 
     model = build_v1_full_osprey()
     jrep = audit_mechanical_joints(model)
-    print_joint_report(jrep, "V1 v4 (Opzione B Zero-Gradini Cabina/Muso/Dorso) Strict LEGO Mechanical Joint Audit", max_show=40)
+    print_joint_report(jrep, "V1 v5 (Ibrido Mattoncini Classici + Cunei Doppio-Curvi + Tile Lisci) Strict LEGO Mechanical Joint Audit", max_show=40)
 
     connected_n, floating = audit_physical_connectivity(model, tol_ldu=2.5)
     print(f"Physical kinematic connectivity : {connected_n}/{len(model.parts)} parts in ONE chain (floating={len(floating)})")
@@ -852,12 +852,12 @@ def main():
     owc_theta_rad = math.asin(math.sqrt(700.0) / 40.0)
     meta = {
         "id": "v1",
-        "title": "V-22 Osprey Completo V1 v4 — Opzione B (Cabina/Muso/Dorso Senza Gradini + Pelle System SNOT)",
-        "subtitle": "Parabrezza continuo 3-4-5 (36,87°), dorso continuo 5-12-13 (±22,62°), guance muso 5-12-13, audit 100% giunti reali (0 flottanti)",
+        "title": "V-22 Osprey Completo V1 v5 — Ibrido Mattoncini Classici + Cunei Doppio-Curvi 43710/43711 + Tile Lisci",
+        "subtitle": "Cabina/muso/dorso sigillati senza buchi: mattoncini 3004/3010/3005 + cunei 43710/43711/41769/41770 + tile lisci + audit 100% giunti",
         "scale": "Scala Reale 1:17,03 (151,2 × 104,4 × 44,2 cm · Ala 83,2 cm)",
         "exclusions": [
             "Audit giunti meccanici reali LDraw (pin-in-hole, axle-in-hole, stud-clutch, gear-mesh): 100% in UNA catena rigida, 0 pezzi flottanti",
-            "V1 v4 Zero-Gradini: parabrezza unico 36,87° (Trans-Light Blue), rampe dorsali continue ±22,62°, guance muso rastremate 22,62°, sopracciglio curvo LBG",
+            "V1 v5 Zero-Buchi: cunei doppio-curvi 43710/43711 su muso e sopracciglio 13-stud, montanti A-pillar 41769/41770, pareti rampe dorsali sigillate, spalle rialzate +2 stud",
         ],
         "pivotY": 200.0,
         "pivotZ": -80.0,

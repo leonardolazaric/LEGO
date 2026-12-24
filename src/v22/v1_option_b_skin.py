@@ -110,9 +110,10 @@ def _clad_5x10_vertical_bay(
     skip_bot_caps: bool = False,
     bridge_top_to_above: bool = False,
     extend_aft_1stud: bool = False,
+    raise_shoulder_2stud: bool = False,
 ):
-    """Clad a 10-stud-long (or 11-stud flush-bridged) x 5-stud-tall vertical side bay on EVEN-20 grid
-    with ZERO holes, ZERO vertical seam gaps & optional top/bottom 88930 inward curves!"""
+    """Clad a 10-stud-long (or 11-stud flush-bridged) x 5-stud-tall (or 7-stud raised-shoulder) vertical side bay
+    on EVEN-20 grid with ZERO holes, ZERO vertical seam gaps & optional top/bottom curves!"""
     n_out = (float(s), 0.0, 0.0)
     R_PIN = pin4274_orient(n_out)
     for yp, zp in pin_yz:
@@ -123,6 +124,9 @@ def _clad_5x10_vertical_bay(
     place_sys_on_face(m, "3832", c_hi,       x_face, y_ctr + 30.0, z_ctr, n_out, (0.0, 1.0, 0.0), f"{tag_prefix}_base")
     place_sys_on_face(m, "3832", c_lo,       x_face, y_ctr - 30.0, z_ctr, n_out, (0.0, 1.0, 0.0), f"{tag_prefix}_base")
     place_sys_on_face(m, "4477", color_main, x_face, y_ctr,        z_ctr, n_out, (0.0, 1.0, 0.0), f"{tag_prefix}_base")
+    if raise_shoulder_2stud:
+        # Classic 2x10 plate extending upper flank +2 studs (Y=[+50..+90]) flush up to 13-stud roof crown!
+        place_sys_on_face(m, "3832", c_hi, x_face, y_ctr + 70.0, z_ctr, n_out, (0.0, 1.0, 0.0), f"{tag_prefix}_base_hi")
 
     x_l2 = x_face + s * 8.0
     x_l3 = x_face + s * 16.0
@@ -132,7 +136,13 @@ def _clad_5x10_vertical_bay(
         if is_ext:
             place_sys_on_face(m, "3021",  color_main, x_l2, y_ctr, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_bridge")
             place_sys_on_face(m, "26603", color_main, x_l3, y_ctr, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_bridge")
-            if bridge_top_to_above:
+            if raise_shoulder_2stud:
+                # Bridge Y=+50 seam cleanly with 2x2 plate+tile @ Y=[+30..+70] + 15068 curved shoulder @ Y=[+50..+90]!
+                place_sys_on_face(m, "3023",  c_hi, x_l2, y_ctr + 40.0, z_end, n_out, (0.0, 1.0, 0.0), f"{tag_prefix}_cap")
+                place_sys_on_face(m, "3069b", c_hi, x_l3, y_ctr + 40.0, z_end, n_out, (0.0, 1.0, 0.0), f"{tag_prefix}_cap")
+                place_sys_on_face(m, "3022",  c_hi, x_l2, y_ctr + 70.0, z_end, n_out, (0.0, 1.0, 0.0), f"{tag_prefix}_cap_hi")
+                place_sys_on_face(m, "3068b", c_hi, x_l3, y_ctr + 70.0, z_end, n_out, (0.0, 1.0, 0.0), f"{tag_prefix}_cap_hi")
+            elif bridge_top_to_above:
                 place_sys_on_face(m, "3022",  c_hi, x_l2, y_ctr + 50.0, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_seam_bridge")
                 place_sys_on_face(m, "3068b", c_hi, x_l3, y_ctr + 50.0, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_seam_bridge")
             elif curve_top:
@@ -149,7 +159,11 @@ def _clad_5x10_vertical_bay(
         else:
             place_sys_on_face(m, "3623",  color_main, x_l2, y_ctr, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_bridge")
             place_sys_on_face(m, "63864", color_main, x_l3, y_ctr, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_bridge")
-            if bridge_top_to_above:
+            if raise_shoulder_2stud:
+                # 1x3 vertical plate+tile (Y=[+30..+90]) rigidly locks base_hi (Y=[+50..+90]) across the Y=+50 seam!
+                place_sys_on_face(m, "3623",  c_hi, x_l2, y_ctr + 60.0, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_cap_hi")
+                place_sys_on_face(m, "63864", c_hi, x_l3, y_ctr + 60.0, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_cap_hi")
+            elif bridge_top_to_above:
                 place_sys_on_face(m, "3023",  c_hi, x_l2, y_ctr + 50.0, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_seam_bridge")
                 place_sys_on_face(m, "3069b", c_hi, x_l3, y_ctr + 50.0, z_end, n_out, (0.0, 0.0, 1.0), f"{tag_prefix}_seam_bridge")
             elif curve_top:
@@ -166,7 +180,12 @@ def _clad_5x10_vertical_bay(
 
     for dz_m in (-40.0, 40.0):
         zm = z_ctr + dz_m
-        if curve_top:
+        if raise_shoulder_2stud:
+            # Smooth glossy vertical flank up to Y=+50 + curved 88930 shoulder at Y=[+50..+90] meeting 13-stud roof!
+            place_sys_on_face(m, "3020",  c_hi, x_l2, y_ctr + 30.0, zm, n_out, (0.0,  1.0, 0.0), f"{tag_prefix}_skin")
+            place_sys_on_face(m, "87079", c_hi, x_l3, y_ctr + 30.0, zm, n_out, (0.0,  1.0, 0.0), f"{tag_prefix}_skin")
+            place_sys_on_face(m, "88930", c_hi, x_l2, y_ctr + 70.0, zm, n_out, (0.0, -1.0, 0.0), f"{tag_prefix}_shld_curve")
+        elif curve_top:
             place_sys_on_face(m, "88930", c_hi, x_l2, y_ctr + 30.0, zm, n_out, (0.0, -1.0, 0.0), f"{tag_prefix}_shld_curve")
         else:
             place_sys_on_face(m, "3020",  c_hi, x_l2, y_ctr + 30.0, zm, n_out, (0.0, 1.0, 0.0), f"{tag_prefix}_skin")
@@ -188,17 +207,18 @@ def _build_dorsal_ramp_5_12_13(
     tag: str,
 ):
     """Build an exact Pythagorean 5-12-13 (22.62 deg, L=260 LDU = 13 studs) continuous curved SNOT
-    dorsal fairing ramp eliminating stepped roof terraces!
+    dorsal fairing ramp with SEALED classic wedge-plate (54383/54384) + smooth-tile triangular side walls!
 
     slope_sign = +1.0: rises forward->aft (+22.62 deg, P0=(±120,100,-420) -> P1=(±120,200,-180))
-    slope_sign = -1.0: descends forward->aft (-22.62 deg, P0=(±120,200,+280) -> P1=(±120,100,+520))
+    slope_sign = -1.0: descends forward->aft (-22.62 deg, P0=(±120,200,+320) -> P1=(±120,100,+560))
     """
     R_48989_CY_EZ_HX = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))
     R_4274_UP_L = pin4274_orient((0.0, 1.0, 0.0))
+    sg = slope_sign
 
     ex = (1.0, 0.0, 0.0)
-    ez = (0.0, slope_sign * 5.0 / 13.0, 12.0 / 13.0)
-    ey = (0.0, 12.0 / 13.0, -slope_sign * 5.0 / 13.0)  # det = +1, points UP normal to ramp!
+    ez = (0.0, sg * 5.0 / 13.0, 12.0 / 13.0)
+    ey = (0.0, 12.0 / 13.0, -sg * 5.0 / 13.0)  # det = +1, points UP normal to ramp!
     place_f, place_sys_f = _make_frame_helpers(m, origin, ex, ey, ez)
 
     # 2 inclined 15L rails (32278) @ X=±120, z_loc=+10 -> exact holes at z_loc=-130 (P0) & +130 (P1)!
@@ -206,17 +226,28 @@ def _build_dorsal_ramp_5_12_13(
     R_4274_NX = pin4274_orient((-1.0, 0.0, 0.0))
     for s in (-1, 1):
         R_4274_SX = R_4274_PX if s > 0 else R_4274_NX
+        n_s = (float(s), 0.0, 0.0)
         place_f("32278", LBG, s * 120.0, 0.0, 10.0, R_BEAM_Z_HX, f"{tag}_rail")
         for zp in (-70.0, 70.0):
             place_f("48989", LBG,   s * 100.0,  0.0, zp,        R_48989_CY_EZ_HX, f"{tag}_norm")
             place_f("2780",  BLACK, s * 110.0,  0.0, zp - 20.0, R_PIN_X,          f"{tag}_pin")
             place_f("2780",  BLACK, s * 110.0,  0.0, zp + 20.0, R_PIN_X,          f"{tag}_pin")
             place_f("4274",  LBG,   s * 100.0, 10.0, zp,        R_4274_UP_L,      f"{tag}_snot_pin")
-        # Sleek LBG side fairing strip hiding the outward Technic holes along the inclined ramp rail!
+
+        # SEALED TRIANGULAR SIDE FAIRING WALL (4 stepped classic LBG plates + vertical smooth LBG tiles!)
+        # Clears v1_fuse_shoulder (Y<=90) by 22+ LDU & clears v1_fuse_dorsal_riser by 30+ LDU, sealing the ramp side 100%!
         for zs in (-30.0, 30.0):
             place_f("4274", LBG, s * 130.0, 0.0, zs, R_4274_SX, f"{tag}_side_pin")
-        place_sys_f("3460", LBG, s * 130.0, 0.0,   0.0, (float(s), 0.0, 0.0), (0.0, 1.0, 0.0), f"{tag}_side_base")
-        place_sys_f("4162", LBG, s * 138.0, 0.0,   0.0, (float(s), 0.0, 0.0), (0.0, 1.0, 0.0), f"{tag}_side_tile")
+        place_sys_f("3460", LBG, s * 130.0,   0.0,   0.0,      n_s, (0.0, 1.0, 0.0), f"{tag}_side_base")
+        place_sys_f("3710", LBG, s * 130.0, -20.0,  40.0 * sg, n_s, (0.0, 1.0, 0.0), f"{tag}_side_base")
+        place_sys_f("3623", LBG, s * 130.0, -40.0,  50.0 * sg, n_s, (0.0, 1.0, 0.0), f"{tag}_side_base")
+        place_sys_f("3023", LBG, s * 130.0, -60.0,  60.0 * sg, n_s, (0.0, 1.0, 0.0), f"{tag}_side_base")
+        # Vertical smooth LBG tiles rigidly bridging ALL 4 stepped plate rows into ONE monolithic glossy side fairing!
+        place_sys_f("2431",  LBG, s * 138.0, -30.0,  70.0 * sg, n_s, (0.0, 0.0, 1.0), f"{tag}_side_tile")
+        place_sys_f("2431",  LBG, s * 138.0, -30.0,  50.0 * sg, n_s, (0.0, 0.0, 1.0), f"{tag}_side_tile")
+        place_sys_f("63864", LBG, s * 138.0, -20.0,  30.0 * sg, n_s, (0.0, 0.0, 1.0), f"{tag}_side_tile")
+        place_sys_f("3069b", LBG, s * 138.0, -10.0,  10.0 * sg, n_s, (0.0, 0.0, 1.0), f"{tag}_side_tile")
+        place_sys_f("2431",  LBG, s * 138.0,   0.0, -40.0 * sg, n_s, (0.0, 1.0, 0.0), f"{tag}_side_tile")
 
     # Layer 1 (y_loc = +10, 11 studs wide X=[-110..+110] EVEN-20, 12 studs long z=[-120..+120] ODD-10!)
     for zr in (-100.0, -60.0, -20.0, 20.0, 60.0, 100.0):
@@ -249,21 +280,21 @@ def add_option_b_system_snot_shell(m: LDrawModel):
     R_48989_CY_EZ_HX = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))
 
     # ========================================================================
-    # ZONE 1: ROUNDED OCTAGONAL/OVOID FUSELAGE & TAILBOOM FLANKS (ZERO HOLES & ZERO SEAM GAPS!)
+    # ZONE 1: ROUNDED OCTAGONAL/OVOID FUSELAGE & TAILBOOM FLANKS (ZERO HOLES & SEALED UPPER SHOULDER COVE!)
     # ========================================================================
-    m.next_step("Opzione B SNOT — Fiancate Fusoliera Arrotondate Continue, Spalle 88930 & Chine Ventrale", "Fuselage & Sponsons")
+    m.next_step("Opzione B SNOT — Fiancate Fusoliera Arrotondate Continue, Spalle Rialzate 88930 & Chine Ventrale", "Fuselage & Sponsons")
 
     CABIN_CLAD_BAYS = [
-        (-460.0, -450.0, [( 40.0, -540.0), ( 40.0, -380.0), (-40.0, -380.0)], [(-60.0, -380.0), (-140.0, -380.0)], True),
-        (-240.0, -230.0, [( 40.0, -320.0), ( 40.0, -160.0), (-40.0, -160.0)], [(-60.0, -160.0), (-140.0, -160.0)], True),
-        ( -20.0,  -10.0, [( 40.0, -100.0), ( 40.0,   60.0), (-40.0,   60.0)], [(-60.0,   60.0), (-140.0,   60.0)], False),
-        ( 200.0,  210.0, [( 40.0,  120.0), ( 40.0,  280.0), (-40.0,  280.0)], [(-60.0,  280.0), (-140.0,  280.0)], False),
-        ( 420.0,  430.0, [( 40.0,  340.0), ( 40.0,  500.0)],                  [],                                   False),
+        (-460.0, -450.0, [( 40.0, -540.0), ( 40.0, -380.0), (-40.0, -380.0)], [(-60.0, -380.0), (-140.0, -380.0)], True,  True),
+        (-240.0, -230.0, [( 40.0, -320.0), ( 40.0, -160.0), (-40.0, -160.0)], [(-60.0, -160.0), (-140.0, -160.0)], True,  False),
+        ( -20.0,  -10.0, [( 40.0, -100.0), ( 40.0,   60.0), (-40.0,   60.0)], [(-60.0,   60.0), (-140.0,   60.0)], False, False),
+        ( 200.0,  210.0, [( 40.0,  120.0), ( 40.0,  280.0), (-40.0,  280.0)], [(-60.0,  280.0), (-140.0,  280.0)], False, False),
+        ( 420.0,  430.0, [( 40.0,  340.0), ( 40.0,  500.0)],                  [],                                   False, True),
     ]
     for s in (-1, 1):
         side = "L" if s < 0 else "R"
         x_f = s * 170.0
-        for idx_cb, (z_p, z_c, p_r1, p_r2, do_r3) in enumerate(CABIN_CLAD_BAYS):
+        for idx_cb, (z_p, z_c, p_r1, p_r2, do_r3, do_hi) in enumerate(CABIN_CLAD_BAYS):
             bridge_r2 = (len(p_r2) == 0)
             _clad_5x10_vertical_bay(
                 m, x_f, s, 0.0, z_c, LBG, LBG, LBG,
@@ -271,6 +302,7 @@ def add_option_b_system_snot_shell(m: LDrawModel):
                 tag_prefix=f"v1_snot_cab_r1_{side}",
                 skip_bot_caps=bridge_r2,
                 extend_aft_1stud=True,
+                raise_shoulder_2stud=do_hi,
             )
             _clad_5x10_vertical_bay(
                 m, x_f, s, -100.0, z_c, LBG, LBG, DBG,
@@ -299,6 +331,7 @@ def add_option_b_system_snot_shell(m: LDrawModel):
                 curve_top=True, curve_bot=(z_p > 1000.0), pin_yz=p_r1, porthole_z=None,
                 tag_prefix=f"v1_snot_tb_r1_{side}",
                 extend_aft_1stud=(idx_tb < len(TB_CLAD_BAYS) - 1),
+                raise_shoulder_2stud=True,
             )
             if p_r2:
                 _clad_5x10_vertical_bay(
@@ -425,36 +458,33 @@ def add_option_b_system_snot_shell(m: LDrawModel):
             place_sys_on_face(m, "3068b", DBG, s * 230.0, -230.0, z_cl2 + 8.0 * z_dir[2], z_dir, (0.0, 1.0, 0.0), f"{tag_c}_dome")
 
     # ========================================================================
-    # ZONE 4: ZERO-STEP COCKPIT GREENHOUSE, WIDE 11-STUD 3-4-5 WINDSHIELD & FLUSH 5-12-13 TAPERED NOSE
+    # ZONE 4: ZERO-HOLE MULTI-CURVATURE COCKPIT GREENHOUSE, CLASSIC BRICK+TILE COMPOUND NOSE & SEALED A-PILLARS
     # ========================================================================
-    m.next_step("Opzione B SNOT — Cabina Zero-Gradini: Parabrezza 11-Stud 36,9° + Sopracciglio Largo + Guance Flush 22,6°", "Cockpit & Nose")
+    m.next_step("Opzione B V1 v5 — Cabina/Muso Senza Buchi: Mattoncini Classici + Cunei Doppio-Curvi 43710/43711 + Tile Lisci", "Cockpit & Nose")
 
-    # 4A. Wide 13-stud Cockpit Roof + Wide 11-stud Curved Brow Fairing (matches 11-stud windshield edge-to-edge!)
+    # 4A. Wide 13-stud Cockpit Roof + Wide 13-stud Compound-Curved Brow (43710/43711 double-curved temples + 88930!)
     clad_roof_crown(-600.0, 80.0, (40.0,), "flat", "v1_snot_ck_roof", wide_13=True)
     for sx in (-40.0, 40.0):
         m.place_ldu("4274", LBG, sx, 90.0, -700.0, R_4274_UP, custom_shape="v1_snot_ck_brow_pin")
         m.place_ldu("4274", LBG, sx, 90.0, -660.0, R_4274_UP, custom_shape="v1_snot_ck_brow_pin")
     for z_br in (-690.0, -650.0):
-        place_sys_on_face(m, "3020", LBG, -70.0, 90.0, z_br, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_base")
-        place_sys_on_face(m, "3021", LBG,   0.0, 90.0, z_br, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_base")
-        place_sys_on_face(m, "3020", LBG,  70.0, 90.0, z_br, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_base")
-    # Forward curved brow lip across ALL 11 studs (X=[-110..+110]) bridging ±30 seams cleanly!
-    place_sys_on_face(m, "11477", LBG, -100.0, 98.0, -690.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_curve")
-    place_sys_on_face(m, "88930", LBG,  -50.0, 98.0, -690.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_curve")
-    place_sys_on_face(m, "11477", LBG,    0.0, 98.0, -690.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_curve")
-    place_sys_on_face(m, "88930", LBG,   50.0, 98.0, -690.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_curve")
-    place_sys_on_face(m, "11477", LBG,  100.0, 98.0, -690.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_curve")
-    # Aft row (Z=-650) with curved 15068 outer shoulders + bridging plates/tiles across ±30!
-    place_sys_on_face(m, "15068", LBG, -90.0, 98.0, -650.0, (0.0, 1.0, 0.0), ( 1.0, 0.0, 0.0), "v1_snot_ck_brow_top")
-    place_sys_on_face(m, "15068", LBG,  90.0, 98.0, -650.0, (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0), "v1_snot_ck_brow_top")
-    for xb in (-40.0, 40.0):
+        place_sys_on_face(m, "3795", LBG, -70.0, 90.0, z_br, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_base")
+        place_sys_on_face(m, "3795", LBG,  70.0, 90.0, z_br, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_base")
+    place_sys_on_face(m, "3710", LBG, 0.0, 90.0, -670.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ck_brow_base")
+    # Compound double-curved 4x2 wedges (43711 Left / 43710 Right) sculpting forehead temples in BOTH X & Z!
+    place_sys_on_face(m, "43711", LBG, -100.0,  98.0, -640.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_temple_L")
+    place_sys_on_face(m, "3070b", LBG, -100.0, 122.0, -640.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_temple_L")
+    place_sys_on_face(m, "43710", LBG,  100.0,  98.0, -640.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_temple_R")
+    place_sys_on_face(m, "3070b", LBG,  100.0, 122.0, -640.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_temple_R")
+    # Center 9 studs (X=[-90..+90]): curved brow lip @ Z=-690 + smooth-tiled rear deck @ Z=-650 bridging all seams!
+    place_sys_on_face(m, "88930", LBG, -50.0, 98.0, -690.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_curve")
+    place_sys_on_face(m, "11477", LBG,   0.0, 98.0, -690.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_curve")
+    place_sys_on_face(m, "88930", LBG,  50.0, 98.0, -690.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_curve")
+    for xb in (-60.0, 0.0, 60.0):
         place_sys_on_face(m, "3021",  LBG, xb,  98.0, -650.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_top")
         place_sys_on_face(m, "26603", LBG, xb, 106.0, -650.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ck_brow_top")
-    place_sys_on_face(m, "3023",  LBG, 0.0,  98.0, -650.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ck_brow_top")
-    place_sys_on_face(m, "3069b", LBG, 0.0, 106.0, -650.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ck_brow_top")
 
     # 4B. WIDE 11-STUD CONTINUOUS SINGLE-PLANE 3-4-5 PYTHAGOREAN GLAZED WINDSHIELD (36.87 deg, ZERO STEPS!)
-    #   P_bot=(s*80, -60, -860) -> P_top=(s*80, +60, -700) (L=200.000 LDU = 10.000 studs, hides pillar holes completely!)
     ws_ex = (1.0, 0.0, 0.0)
     ws_ez = (0.0, 0.6, 0.8)    # along windshield plane from bottom to top
     ws_ey = (0.0, 0.8, -0.6)   # outward normal (UP & FORWARD!), det = +1
@@ -468,7 +498,6 @@ def add_option_b_system_snot_shell(m: LDrawModel):
             place_ws("2780",  BLACK, s * 70.0,  0.0, z_wn + 20.0, R_PIN_X,          "v1_snot_ws_pin")
             place_ws("4274",  LBG,   s * 60.0, 10.0, z_wn,        R_4274_UP,        "v1_snot_ws_snot_pin")
 
-    # Backing plates: 11 studs wide X=[-110..+110] EVEN-20, 9 studs tall z=[-90..+90] (clears v1_ws_anch_lo @ -96.7 & sits flush on nose hood!)
     for x_b in (-90.0, -50.0, 50.0, 90.0):
         place_sys_ws("3021", BLACK, x_b, 10.0, -60.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ws_base")
         place_sys_ws("3795", BLACK, x_b, 10.0,  30.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ws_base")
@@ -476,42 +505,49 @@ def add_option_b_system_snot_shell(m: LDrawModel):
         place_sys_ws("3623", BLACK, x_c, 10.0, -60.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ws_base")
         place_sys_ws("3666", BLACK, x_c, 10.0,  30.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ws_base")
 
-    # Top (LBG) & bottom (DBG) horizontal trim bars (4+3+4 = 11 studs) bridging ALL X-seams into one monolithic frame!
     for x_tr, pk_tr in ((-70.0, "2431"), (0.0, "63864"), (70.0, "2431")):
         place_sys_ws(pk_tr, DBG, x_tr, 18.0, -80.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ws_trim_lo")
         place_sys_ws(pk_tr, LBG, x_tr, 18.0,  80.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ws_trim_hi")
-    # Crisp 1-stud Black outer & center mullions spanning z=[-70..+70] (4+3 = 7 studs, crossing z=-30 seam!)
     for x_ml in (-100.0, 0.0, 100.0):
         place_sys_ws("2431",  BLACK, x_ml, 18.0, -30.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ws_mullion")
         place_sys_ws("63864", BLACK, x_ml, 18.0,  40.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ws_mullion")
-    # 2 wide continuous Trans-Light Blue (41) flat glass panes (4x7 studs each, crossing BOTH X=±30 and Z=-30 seams!)
     for s in (-1, 1):
         for x_gl in (30.0, 70.0):
             place_sys_ws("3069b", TRANS_LIGHT_BLUE, s * x_gl, 18.0, -60.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_ws_glass")
             for z_gl in (-30.0, 10.0, 50.0):
                 place_sys_ws("3068b", TRANS_LIGHT_BLUE, s * x_gl, 18.0, z_gl, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_ws_glass")
 
-    # 4C. Ogival Double-Curved Nose Hood (Z=-970..-850 meeting foot of 3-4-5 windshield cleanly!)
+    # 4C. SOLID CLASSIC-BRICK + COMPOUND-CURVED (43710/43711) + SMOOTH-TILED 7-STUD NOSE HOOD (ZERO SIDE HOLES!)
     for sx in (-40.0, 40.0):
         m.place_ldu("4274", LBG, sx, -90.0, -900.0, R_4274_UP, custom_shape="v1_snot_nose_pin")
         m.place_ldu("4274", LBG, sx, -90.0, -960.0, R_4274_UP, custom_shape="v1_snot_nose_pin")
-    for sx_n in (-30.0, 30.0):
+    for sx_n in (-50.0, 50.0):
         place_sys_on_face(m, "3795", DBG, sx_n, -90.0, -910.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_nose_hood_base")
-    place_sys_on_face(m, "3666", DBG, 0.0, -90.0, -910.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_nose_hood_base")
-    place_sys_on_face(m, "3623",  DBG, 0.0, -82.0, -860.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_hood_br")
-    place_sys_on_face(m, "3623",  DBG, 0.0, -74.0, -860.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_hood_br")
-    place_sys_on_face(m, "63864", DBG, 0.0, -66.0, -860.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_hood_br")
-    for sx_n in (-30.0, 30.0):
-        place_sys_on_face(m, "93606", DBG, sx_n, -82.0, -930.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_ogive")
-        place_sys_on_face(m, "3023",  DBG, sx_n, -82.0, -880.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_ogive")
-        place_sys_on_face(m, "3023",  DBG, sx_n, -74.0, -880.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_ogive")
-        place_sys_on_face(m, "3069b", DBG, sx_n, -66.0, -880.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_ogive")
-    place_sys_on_face(m, "50950", DBG, 0.0, -82.0, -940.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_ogive")
-    place_sys_on_face(m, "3023",  DBG, 0.0, -82.0, -890.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_nose_ogive")
-    place_sys_on_face(m, "3023",  DBG, 0.0, -74.0, -890.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_nose_ogive")
-    place_sys_on_face(m, "3069b", DBG, 0.0, -66.0, -890.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_nose_ogive")
+    for sx_c in (-20.0, 0.0, 20.0):
+        place_sys_on_face(m, "3666", DBG, sx_c, -90.0, -910.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_nose_hood_base")
+    # Compound double-curved 4x2 nose shoulders (43711 Left / 43710 Right) tapering in BOTH X & Z right into cheeks & radome!
+    place_sys_on_face(m, "43711", DBG, -40.0, -82.0, -900.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_compound_L")
+    place_sys_on_face(m, "3070b", DBG, -40.0, -58.0, -900.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_compound_L")
+    place_sys_on_face(m, "43710", DBG,  40.0, -82.0, -900.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_compound_R")
+    place_sys_on_face(m, "3070b", DBG,  40.0, -58.0, -900.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_compound_R")
+    # Center ogival front (3x 50950 @ Z=-940) + classic LEGO bricks (3004/3010/3005) covered with smooth glossy DBG tiles!
+    for sx_c in (-20.0, 0.0, 20.0):
+        place_sys_on_face(m, "50950", DBG, sx_c, -82.0, -940.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_ogive")
+        place_sys_on_face(m, "3004",  DBG, sx_c, -82.0, -890.0, (0.0, 1.0, 0.0), (1.0, 0.0, 0.0), "v1_snot_nose_brick")
+    for sx_s in (-50.0, 50.0):
+        place_sys_on_face(m, "3004",  DBG, sx_s, -82.0, -880.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_brick")
+    # Rear Z=-860 cowl row: 2 stacked classic plates + smooth tiles (top Y=-58 -> 8 LDU clear below windshield 48989 @ Y=-50!)
+    for y_cp in (-82.0, -74.0):
+        place_sys_on_face(m, "3710", DBG, -30.0, y_cp, -860.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_cowl")
+        place_sys_on_face(m, "3623", DBG,  40.0, y_cp, -860.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_cowl")
+    # Smooth DBG tiles capping ALL classic nose bricks & cowl plates, bridging every X seam seamlessly!
+    place_sys_on_face(m, "63864", DBG,   0.0, -58.0, -900.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_tile")
+    place_sys_on_face(m, "2431",  DBG, -30.0, -58.0, -880.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_tile")
+    place_sys_on_face(m, "63864", DBG,  40.0, -58.0, -880.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_tile")
+    place_sys_on_face(m, "2431",  DBG, -30.0, -66.0, -860.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_tile")
+    place_sys_on_face(m, "63864", DBG,  40.0, -66.0, -860.0, (0.0, 1.0, 0.0), (0.0, 0.0, 1.0), "v1_snot_nose_tile")
 
-    # 4D. TUCKED-IN FLUSH 5-12-13 (22.62 deg) TAPERED NOSE CHEEKS (x_loc=0 posts!) + CURVED FRONT CAPS + FLUSH 2-STUD CORNER WINDOWS!
+    # 4D. RAISED SEALED COCKPIT SIDE HEADERS + FLUSH 5-12-13 TAPERED CHEEKS + WEDGE-SEALED OBLIQUE CORNER WINDOWS!
     R_4274_PX = pin4274_orient((1.0, 0.0, 0.0))
     for s in (-1, 1):
         side = "L" if s < 0 else "R"
@@ -524,13 +560,20 @@ def add_option_b_system_snot_shell(m: LDrawModel):
         for y_cv in (-250.0, -210.0, -170.0, -130.0, -90.0):
             place_sys_on_face(m, "93606", DBG, s * 158.0, y_cv, -630.0, n_out, (0.0, 0.0, 1.0), f"v1_snot_ck_cheek_cv_{side}")
 
+        # Full-height cockpit side window + LBG temple header rising all the way to Y=+90 (ZERO exposed Technic brow holes!)
         for y_wp in (-40.0, 0.0):
             m.place_ldu("4274", LBG, s * 150.0, y_wp, -600.0, R_4274_OUT, custom_shape=f"v1_snot_ck_win_pin_{side}")
-        place_sys_on_face(m, "3032", BLACK, s * 150.0, -10.0, -630.0, n_out, (0.0, 0.0, 1.0), f"v1_snot_ck_win_base_{side}")
-        place_sys_on_face(m, "6636",  BLACK, s * 158.0,  20.0, -630.0, n_out, (0.0, 1.0, 0.0), f"v1_snot_ck_win_frame_{side}")
-        place_sys_on_face(m, "6636",  DBG,   s * 158.0, -40.0, -630.0, n_out, (0.0, 1.0, 0.0), f"v1_snot_ck_win_frame_{side}")
+        place_sys_on_face(m, "3795", DBG,   s * 150.0, -30.0, -630.0, n_out, (0.0, 1.0, 0.0), f"v1_snot_ck_win_base_{side}")
+        place_sys_on_face(m, "3032", BLACK, s * 150.0,  30.0, -630.0, n_out, (0.0, 1.0, 0.0), f"v1_snot_ck_win_base_{side}")
+        place_sys_on_face(m, "3666", LBG,   s * 150.0,  80.0, -630.0, n_out, (0.0, 1.0, 0.0), f"v1_snot_ck_win_base_{side}")
+        place_sys_on_face(m, "6636", DBG,   s * 158.0, -40.0, -630.0, n_out, (0.0, 1.0, 0.0), f"v1_snot_ck_win_frame_{side}")
         for z_wt in (-670.0, -630.0, -590.0):
             place_sys_on_face(m, "3068b", TRANS_LIGHT_BLUE, s * 158.0, -10.0, z_wt, n_out, (0.0, 1.0, 0.0), f"v1_snot_ck_win_glass_{side}")
+        place_sys_on_face(m, "6636",  BLACK, s * 158.0, 20.0, -630.0, n_out, (0.0,  1.0, 0.0), f"v1_snot_ck_win_frame_{side}")
+        place_sys_on_face(m, "3666",  LBG,   s * 158.0, 40.0, -630.0, n_out, (0.0,  1.0, 0.0), f"v1_snot_ck_hdr_{side}")
+        place_sys_on_face(m, "6636",  LBG,   s * 166.0, 40.0, -630.0, n_out, (0.0,  1.0, 0.0), f"v1_snot_ck_hdr_{side}")
+        place_sys_on_face(m, "88930", LBG,   s * 158.0, 70.0, -650.0, n_out, (0.0, -1.0, 0.0), f"v1_snot_ck_hdr_cv_{side}")
+        place_sys_on_face(m, "15068", LBG,   s * 158.0, 70.0, -590.0, n_out, (0.0, -1.0, 0.0), f"v1_snot_ck_hdr_cv_{side}")
 
         ck_ex = (s * 12.0 / 13.0, 0.0, -5.0 / 13.0)
         ck_ey = (0.0, 1.0, 0.0)
@@ -538,16 +581,13 @@ def add_option_b_system_snot_shell(m: LDrawModel):
         place_ck, place_sys_ck = _make_frame_helpers(m, (s * 90.0, -300.0, -820.0), ck_ex, ck_ey, ck_ez)
 
         # Horizontal 15L tapered rail @ x_loc=0, y_loc=0, z_loc=-10*s -> exact Y-holes @ ±130!
-        # Aft post @ z_p=+70*s anchored in open Z=-774 cavity (z_anch=+50*s); front cheek anchored directly via 48989 @ (0,20,-90*s)!
         place_ck("32278", DBG, 0.0, 0.0, -10.0 * s, R_BEAM_Z_HY, f"v1_snot_cheek_rail_{side}")
-        # Aft anchor directly on rail @ (0, 20, +50*s) (Z=-774, X=109 -> 40 LDU clear of keel!) + 11L post carrying cheek & quarter-window!
         place_ck("48989", LBG,     0.0,  20.0,  50.0 * s, R_48989_CY_EZ_HX, f"v1_snot_cheek_90_{side}")
         place_ck("2780",  BLACK,   0.0,  10.0,  50.0 * s, R_PIN_Y,          f"v1_snot_cheek_pin_{side}")
         place_ck("4274",  LBG,    10.0,  20.0,  70.0 * s, R_4274_PX,        f"v1_snot_cheek_snot_pin_{side}")
         place_ck("32525", DBG,     0.0, 180.0,  70.0 * s, R_BEAM_Y_HX,      f"v1_snot_cheek_post_{side}")
         for sy in (80.0, 100.0, 160.0, 240.0, 280.0):
             place_ck("4274", LBG, 10.0, sy, 70.0 * s, R_4274_PX, f"v1_snot_cheek_snot_pin_{side}")
-        # Front anchor directly on rail @ (0, 20, -90*s) (Z=-903, X=55 -> 100% clear of keel_tip & nose_gear!) + upper stiffener post
         place_ck("48989", LBG,     0.0,  20.0, -90.0 * s, R_48989_CY_EZ_HX, f"v1_snot_cheek_90_{side}")
         place_ck("2780",  BLACK,   0.0,  10.0, -90.0 * s, R_PIN_Y,          f"v1_snot_cheek_pin_{side}")
         place_ck("4274",  LBG,    10.0,  20.0, -70.0 * s, R_4274_PX,        f"v1_snot_cheek_snot_pin_{side}")
@@ -561,11 +601,9 @@ def add_option_b_system_snot_shell(m: LDrawModel):
             place_sys_ck("3795", DBG, 10.0, 110.0, z_hb, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_cheek_base_{side}")
             place_sys_ck("3795", DBG, 10.0, 150.0, z_hb, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_cheek_base_{side}")
             place_sys_ck("3666", DBG, 10.0, 180.0, z_hb, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_cheek_base_{side}")
-        # Layer 2: curved lower chine (88930 @ y=30) + curved upper shoulder (88930 @ y=170, bridges y=170!) + CURVED FRONT CAPS!
         for z_m in (-80.0, 0.0, 80.0):
             place_sys_ck("88930", DBG, 18.0,  30.0, z_m, (1.0, 0.0, 0.0), (0.0,  1.0, 0.0), f"v1_snot_cheek_chine_{side}")
             place_sys_ck("88930", DBG, 18.0, 170.0, z_m, (1.0, 0.0, 0.0), (0.0, -1.0, 0.0), f"v1_snot_cheek_shld_{side}")
-        # Mid cheek rows (y=70, 110): FRONT 2 studs curved 15068 tapering into radome + staggered glossy tiles bridging z=0!
         for y_m in (70.0, 110.0):
             place_sys_ck("15068", DBG, 18.0, y_m, -100.0 * s, (1.0, 0.0, 0.0), (0.0, 0.0, float(s)), f"v1_snot_cheek_nosecap_{side}")
             place_sys_ck("3022",  DBG, 18.0, y_m,  -60.0 * s, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0),      f"v1_snot_cheek_mid_{side}")
@@ -573,7 +611,6 @@ def add_option_b_system_snot_shell(m: LDrawModel):
             for z_t in (0.0, 80.0 * s):
                 place_sys_ck("3020",  DBG, 18.0, y_m, z_t, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_cheek_mid_{side}")
                 place_sys_ck("87079", DBG, 26.0, y_m, z_t, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_cheek_mid_{side}")
-        # 1-stud upper mid strip (y=140 -> [130..150]): curved 11477 front cap + staggered glossy 1x2/1x4 tiles bridging z=0!
         place_sys_ck("11477", DBG, 18.0, 140.0, -100.0 * s, (1.0, 0.0, 0.0), (0.0, 0.0, float(s)), f"v1_snot_cheek_nosecap_{side}")
         place_sys_ck("3023",  DBG, 18.0, 140.0,  -60.0 * s, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0),      f"v1_snot_cheek_mid_{side}")
         place_sys_ck("3069b", DBG, 26.0, 140.0,  -60.0 * s, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0),      f"v1_snot_cheek_mid_{side}")
@@ -581,14 +618,23 @@ def add_option_b_system_snot_shell(m: LDrawModel):
             place_sys_ck("3710", DBG, 18.0, 140.0, z_t, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_cheek_mid_{side}")
             place_sys_ck("2431", DBG, 26.0, 140.0, z_t, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_cheek_mid_{side}")
 
-        # Flush Low-Profile 2-Stud Oblique Corner Window (z_loc=+80*s -> Z=[-764..-727], y=[190..310] -> Y=[-110..+10]!)
-        # Sits dead flush atop the cheek shoulder, strictly behind windshield slope (ZERO bunny ears!)
-        z_qw = 80.0 * s
-        place_sys_ck("3795",  BLACK,            10.0, 250.0, z_qw, (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), f"v1_snot_qwin_base_{side}")
-        place_sys_ck("3069b", BLACK,            18.0, 300.0, z_qw, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_qwin_frame_{side}")
-        place_sys_ck("3069b", DBG,              18.0, 200.0, z_qw, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_qwin_frame_{side}")
-        for y_qg in (230.0, 270.0):
-            place_sys_ck("3068b", TRANS_LIGHT_BLUE, 18.0, y_qg, z_qw, (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), f"v1_snot_qwin_glass_{side}")
+        # FULL-HEIGHT SEALED OBLIQUE CORNER GREENHOUSE + DIAGONAL 41769/41770 A-PILLAR WEDGE (CLOSES WINDSHIELD CORNER GAP!)
+        # Aft 3 studs (z=[+60..+120]*s, y=[190..350] -> Y=[-110..+50]) + diagonal front wedge (z=[+20..+60]*s, y=[190..270])!
+        pk_wa = "41770" if s > 0 else "41769"
+        place_sys_ck("3034",  BLACK, 10.0, 270.0,  80.0 * s, (1.0, 0.0, 0.0), (0.0,  0.0, 1.0), f"v1_snot_qwin_base_{side}")
+        place_sys_ck("3460",  BLACK, 10.0, 270.0, 110.0 * s, (1.0, 0.0, 0.0), (0.0,  0.0, 1.0), f"v1_snot_qwin_base_{side}")
+        place_sys_ck(pk_wa,   BLACK, 10.0, 230.0,  40.0 * s, (1.0, 0.0, 0.0), (0.0, -1.0, 0.0), f"v1_snot_qwin_apillar_{side}")
+        # Lower DBG sill bridging wedge + 3034 + 3460 into ONE monolithic wrap-around corner assembly!
+        place_sys_ck("2431",  DBG,   18.0, 200.0,  80.0 * s, (1.0, 0.0, 0.0), (0.0,  1.0, 0.0), f"v1_snot_qwin_frame_{side}")
+        # Wrap-around Trans-Light Blue (41) corner glass + Black A-pillar edge + smooth LBG temple curve at top!
+        place_sys_ck("3068b", TRANS_LIGHT_BLUE, 18.0, 230.0,  60.0 * s, (1.0, 0.0, 0.0), (0.0,  1.0, 0.0), f"v1_snot_qwin_glass_{side}")
+        place_sys_ck("3068b", TRANS_LIGHT_BLUE, 18.0, 230.0, 100.0 * s, (1.0, 0.0, 0.0), (0.0,  1.0, 0.0), f"v1_snot_qwin_glass_{side}")
+        place_sys_ck("3070b", BLACK,            18.0, 260.0,  50.0 * s, (1.0, 0.0, 0.0), (0.0,  1.0, 0.0), f"v1_snot_qwin_frame_{side}")
+        place_sys_ck("3069b", TRANS_LIGHT_BLUE, 18.0, 270.0,  70.0 * s, (1.0, 0.0, 0.0), (0.0,  0.0, 1.0), f"v1_snot_qwin_glass_{side}")
+        place_sys_ck("3068b", TRANS_LIGHT_BLUE, 18.0, 270.0, 100.0 * s, (1.0, 0.0, 0.0), (0.0,  1.0, 0.0), f"v1_snot_qwin_glass_{side}")
+        place_sys_ck("63864", BLACK,            18.0, 300.0,  90.0 * s, (1.0, 0.0, 0.0), (0.0,  1.0, 0.0), f"v1_snot_qwin_frame_{side}")
+        place_sys_ck("15068", LBG,              18.0, 330.0, 100.0 * s, (1.0, 0.0, 0.0), (0.0, -1.0, 0.0), f"v1_snot_qwin_hdr_{side}")
+        place_sys_ck("11477", LBG,              18.0, 330.0,  70.0 * s, (1.0, 0.0, 0.0), (0.0, -1.0, 0.0), f"v1_snot_qwin_hdr_{side}")
 
     # ========================================================================
     # ZONE 5: SMOOTH CAMBERED H-TAIL STABILIZER & DOUBLE-SIDED FULL-HEIGHT VERTICAL FIN SKINS
