@@ -37,6 +37,9 @@ from v22.common import (  # noqa: E402
     R_PIN_Y,
     R_PIN_Z,
     finalize_study,
+    pin4274_orient,
+    place_sys_on_face,
+    sys_orient,
 )
 
 
@@ -500,10 +503,11 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
         m.place_ldu("2780",  BLACK, s * (X_STAT_F - 10.0),  240.0, Z_TIP + 180.0, R_PIN_X,     custom_shape="wing_worm_pin")
 
     # ========================================================================
-    # 3. COMPLETE SMOOTH AERODYNAMIC WING COVER — 100% PINNED THROUGH REAL LDRAW HOLES!
+    # 3. OPTION B SMOOTH CAMBERED SYSTEM SNOT AIRFOIL WING COVER (ZERO HOLES, 100% REAL JOINTS!)
     # ========================================================================
-    m.next_step("Copertura Aerodinamica Liscia Completa Ala senza Flaperon (64782 sopra, 18944 LE, radice MWGB)", "Wing Cover")
+    m.next_step("Copertura Aerodinamica System SNOT Ala (Profilo Alare Curvo 88930 + Tile Lisce 87079, 0 Buchi)", "Wing Cover")
 
+    R_4274_UP = pin4274_orient((0.0, 1.0, 0.0))
     m.place_ldu("64782", LBG, 0.0, Y_ROOT + 80.0, -20.0, R_FPANEL_TOP, custom_shape="wing_center_roof_fwd")
     m.place_ldu("71709", DBG, 0.0, Y_ROOT + 80.0,  62.0, R_FPANEL_TOP, custom_shape="wing_center_roof_aft")
     for s in (-1, 1):
@@ -513,19 +517,45 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
         m.place_ldu("2780",  BLACK, s *  80.0, Y_ROOT + 70.0, -60.0, R_PIN_Y,     custom_shape="wing_cover_pin")
         m.place_ldu("2780",  BLACK, s *  20.0, Y_ROOT + 80.0,  31.0, R_PIN_Z,     custom_shape="wing_cover_pin")
 
+    R_SYS_UP_Z = sys_orient((0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+    R_SYS_UP_X = sys_orient((0.0, 1.0, 0.0), (1.0, 0.0, 0.0))
+    R_SYS_UP_MZ = sys_orient((0.0, 1.0, 0.0), (0.0, 0.0, -1.0))
+
+    # Exact bay pin X-stations avoiding internal 6558 web pins (at 50, 70, 330, 350, 370, 630)!
+    WING_SNOT_BAYS = [
+        ( 80.0, ( 90.0, 110.0)),
+        (160.0, (130.0, 190.0)),
+        (240.0, (210.0, 270.0)),
+        (320.0, (290.0, 310.0)),
+        (400.0, (430.0,)),
+        (480.0, (450.0, 510.0)),
+        (560.0, (530.0, 590.0)),
+        (640.0, (610.0,)),
+    ]
     for s in (-1, 1):
         side = "L" if s < 0 else "R"
-        for x_sk, tag_sk in ((130.0, "inb"), (350.0, "mid"), (570.0, "outb")):
-            place_wing(s, "64782", LBG, x_sk, 40.0, -20.0, R_FPANEL_TOP, f"wing_top_fwd_{tag_sk}_{side}")
-            place_wing(s, "64782", LBG, x_sk, 40.0,  82.0, R_FPANEL_TOP, f"wing_top_aft_{tag_sk}_{side}")
-            for dx_c in (-80.0, 80.0):
-                if 50.0 <= x_sk + dx_c <= 630.0:
-                    place_wing(s, "2780", BLACK, x_sk + dx_c, 30.0, -60.0, R_PIN_Y, f"wing_cover_pin_{side}")
-            for dx_z in (-40.0, 40.0):
-                place_wing(s, "2780", BLACK, x_sk + dx_z, 40.0,  31.0, R_PIN_Z, f"wing_cover_pin_{side}")
-            for dx_c in (-80.0, 80.0):
-                if 50.0 <= x_sk + dx_c <= 630.0:
-                    place_wing(s, "2780", BLACK, x_sk + dx_c, 30.0, 122.0, R_PIN_Y, f"wing_te_pin_{side}")
+        # Trailing-edge structural closeout spar @ exact Z=120 (pinned UP to wing_snot_base via 4274 @ Z=120!)
+        for x_te in (190.0, 490.0):
+            place_wing(s, "32278", DBG, x_te, 20.0, 120.0, R_BEAM_X_HY, f"wing_te_closeout_{side}")
+        for xp_te in (90.0, 270.0, 450.0, 610.0):
+            place_wing(s, "4274", LBG, xp_te, 30.0, 120.0, R_4274_UP, f"wing_te_snot_pin_{side}")
+
+        for x_bay, x_pins in WING_SNOT_BAYS:
+            for xp_w in x_pins:
+                for zp_w in (-60.0, 60.0):
+                    place_wing(s, "4274", LBG, xp_w, 30.0, zp_w, R_4274_UP, f"wing_snot_pin_{side}")
+            # Base plate 3030 (4x10): length 10 along Z_loc ([-70..+130]), width 4 along X_loc ([x_bay-40..x_bay+40]), y=[30..38]
+            place_wing(s, "3030",  LBG, x_bay, 38.0,  30.0, R_SYS_UP_X,  f"wing_snot_base_{side}")
+            # Curved Leading-Edge Airfoil Slope 88930 (high at Z=-30, curves down to Z=-70, y=[38..54])
+            place_wing(s, "88930", LBG, x_bay, 38.0, -50.0, R_SYS_UP_Z,  f"wing_snot_le_curve_{side}")
+            # Airfoil Max-Camber Crest (Z=[-30..+10], y=[38..46..54] flush with 88930!)
+            place_wing(s, "3020",  LBG, x_bay, 46.0, -10.0, R_SYS_UP_Z,  f"wing_snot_crest_pl_{side}")
+            place_wing(s, "87079", LBG, x_bay, 54.0, -10.0, R_SYS_UP_Z,  f"wing_snot_crest_tl_{side}")
+            # Curved Aft Airfoil Sweep Down 88930 (high at Z=+10 [54], curves down to Z=+50 [46])
+            place_wing(s, "88930", LBG, x_bay, 38.0,  30.0, R_SYS_UP_MZ, f"wing_snot_mid_curve_{side}")
+            # Smooth Tiled Trailing Deck (Z=[+50..+130], y=[38..46])
+            place_wing(s, "87079", LBG, x_bay, 46.0,  70.0, R_SYS_UP_Z,  f"wing_snot_te_tile_{side}")
+            place_wing(s, "87079", LBG, x_bay, 46.0, 110.0, R_SYS_UP_Z,  f"wing_snot_te_tile_{side}")
 
         for x_sk, tag_sk in ((170.0, "inb"), (430.0, "mid")):
             place_wing(s, "64782", DBG, x_sk, -40.0, -20.0, R_FPANEL_BOT, f"wing_bot_mid_{tag_sk}_{side}")
@@ -549,9 +579,6 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
             place_wing(s, "32316", DBG,      xe_tip, -40.0, -100.0, R_BEAM_Z_HY, f"wing_le_tab_{side}")
             place_wing(s, "6558",  BLUE,     xe_tip, -20.0, -140.0, R_PIN_Y,     f"wing_le_pin_{side}")
             place_wing(s, p_sp_key, BLACK if p_sp_key == "2780" else BLUE, xe_tip, y_sp_pin, -60.0, R_PIN_Y, f"wing_le_pin_{side}")
-
-        for x_te in (190.0, 490.0):
-            place_wing(s, "32278", DBG, x_te, 20.0, 122.0, R_BEAM_X_HY, f"wing_te_closeout_{side}")
 
     # ========================================================================
     # 4 & 5. Left (-X, CW) & Right (+X, CCW) OPTION A-SLIM TEARDROP NACELLES
@@ -818,6 +845,65 @@ def build_w1_wing_dual_nacelles() -> LDrawModel:
             m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 450.0, Z_TIP +  60.0,  R_PIN_Y,     custom_shape=f"nac_{side}_cover_pin")
             m.place_ldu("2780",  BLACK, xn + s_x * 20.0, 450.0, Z_TIP + 120.0,  R_PIN_Y,     custom_shape=f"nac_{side}_cover_pin")
 
+        # OPTION B SYSTEM SNOT ROUNDED COWLING OVER OUTER FLANK, REAR SHROUD & EAPS CHIN RAMP (lightweight, 0 holes!):
+        # 1) Outer Nacelle Convex Curved Cowling (over nac_fpanel_hi @ X = xn + s*80 -> free face holes @ Y=180, Z_TIP±40!)
+        x_out_face = xn + s * 90.0
+        n_out = (float(s), 0.0, 0.0)
+        R_4274_OUT = pin4274_orient(n_out)
+        for dz_np in (-40.0, 40.0):
+            m.place_ldu("4274", LBG, x_out_face, 180.0, Z_TIP + dz_np, R_4274_OUT, custom_shape=f"nac_{side}_snot_pin")
+        # Backing plates: 2x 3832 (2x10, Z=Z_TIP±30, Y=150..350) + center 4477 (1x10, Z=Z_TIP) bridged at Y=160 & Y=340 by 3623 (1x3)!
+        for dz_pl in (-30.0, 30.0):
+            place_sys_on_face(m, "3832", LBG, x_out_face, 250.0, Z_TIP + dz_pl, n_out, (0.0, 0.0, 1.0), f"nac_{side}_snot_base")
+        place_sys_on_face(m, "4477", LBG, x_out_face, 250.0, Z_TIP, n_out, (0.0, 0.0, 1.0), f"nac_{side}_snot_base")
+        x_l2 = x_out_face + s * 8.0
+        for y_br in (160.0, 340.0):
+            place_sys_on_face(m, "3623",  LBG, x_l2,        y_br, Z_TIP, n_out, (0.0, 1.0, 0.0), f"nac_{side}_snot_cap")
+            place_sys_on_face(m, "63864", LBG, x_l2 + s*8., y_br, Z_TIP, n_out, (0.0, 1.0, 0.0), f"nac_{side}_snot_cap")
+        # Curved front & aft rounded edges (88930 4x2x2/3 curved slopes curving smoothly into the 62531 curved corners!)
+        for y_cv in (210.0, 290.0):
+            place_sys_on_face(m, "88930", LBG, x_l2, y_cv, Z_TIP - 30.0, n_out, (0.0, 0.0,  1.0), f"nac_{side}_snot_curve")
+            place_sys_on_face(m, "88930", LBG, x_l2, y_cv, Z_TIP + 30.0, n_out, (0.0, 0.0, -1.0), f"nac_{side}_snot_curve")
+        # Smooth center crown flush at x_l2 + 16 (3460 1x8 plate + 4162 1x8 tile!)
+        place_sys_on_face(m, "3460", LBG, x_l2,        250.0, Z_TIP, n_out, (0.0, 0.0, 1.0), f"nac_{side}_snot_crown")
+        place_sys_on_face(m, "4162", LBG, x_l2 + s*8., 250.0, Z_TIP, n_out, (0.0, 0.0, 1.0), f"nac_{side}_snot_crown")
+
+        # 2) Upper Rear Shroud Rounded Cowling (over nac_rear_shroud @ Z_TIP+100 -> free face holes @ Y=340, X=xn±40!)
+        z_rear_face = Z_TIP + 110.0
+        n_rear = (0.0, 0.0, 1.0)
+        R_4274_REAR = pin4274_orient(n_rear)
+        for dx_np in (-40.0, 40.0):
+            m.place_ldu("4274", LBG, xn + dx_np, 340.0, z_rear_face, R_4274_REAR, custom_shape=f"nac_{side}_snot_pin")
+        for dx_pl in (-30.0, 30.0):
+            place_sys_on_face(m, "3832", LBG, xn + dx_pl, 250.0, z_rear_face, n_rear, (1.0, 0.0, 0.0), f"nac_{side}_snot_rear")
+        place_sys_on_face(m, "4477", LBG, xn, 250.0, z_rear_face, n_rear, (1.0, 0.0, 0.0), f"nac_{side}_snot_rear")
+        z_rl2 = z_rear_face + 8.0
+        for y_br in (160.0, 340.0):
+            place_sys_on_face(m, "3623",  LBG, xn, y_br, z_rl2,        n_rear, (0.0, 1.0, 0.0), f"nac_{side}_snot_rear")
+            place_sys_on_face(m, "63864", LBG, xn, y_br, z_rl2 + 8.0,  n_rear, (0.0, 1.0, 0.0), f"nac_{side}_snot_rear")
+        for y_cv in (210.0, 290.0):
+            place_sys_on_face(m, "88930", LBG, xn - 30.0, y_cv, z_rl2, n_rear, ( 1.0, 0.0, 0.0), f"nac_{side}_snot_rear")
+            place_sys_on_face(m, "88930", LBG, xn + 30.0, y_cv, z_rl2, n_rear, (-1.0, 0.0, 0.0), f"nac_{side}_snot_rear")
+        place_sys_on_face(m, "3460", LBG, xn, 250.0, z_rl2,       n_rear, (1.0, 0.0, 0.0), f"nac_{side}_snot_rear")
+        place_sys_on_face(m, "4162", LBG, xn, 250.0, z_rl2 + 8.0, n_rear, (1.0, 0.0, 0.0), f"nac_{side}_snot_rear")
+
+        # 3) Rounded EAPS Chin Intake Nose Lip (over nac_intake_chin_ramp @ Z_TIP-160 -> free face holes @ Y=210, X=xn±20!)
+        z_eaps_face = Z_TIP - 170.0
+        n_fwd = (0.0, 0.0, -1.0)
+        R_4274_FWD = pin4274_orient(n_fwd)
+        for dx_ep in (-20.0, 20.0):
+            m.place_ldu("4274", LBG, xn + dx_ep, 210.0, z_eaps_face, R_4274_FWD, custom_shape=f"nac_{side}_snot_eaps_pin")
+        # 3021 (2x3) @ Y=220 (Y-studs 210, 230) & Y=280 (Y-studs 270, 290), bridged cleanly at Y=250 by 3623 (1x3) @ z_eaps_face - 8!
+        place_sys_on_face(m, "3021",  DBG, xn, 220.0, z_eaps_face,       n_fwd, (0.0, 1.0, 0.0), f"nac_{side}_snot_eaps")
+        place_sys_on_face(m, "3021",  DBG, xn, 280.0, z_eaps_face,       n_fwd, (0.0, 1.0, 0.0), f"nac_{side}_snot_eaps")
+        place_sys_on_face(m, "3623",  DBG, xn, 250.0, z_eaps_face - 8.0, n_fwd, (1.0, 0.0, 0.0), f"nac_{side}_snot_eaps")
+        place_sys_on_face(m, "63864", DBG, xn, 250.0, z_eaps_face - 16.0, n_fwd, (1.0, 0.0, 0.0), f"nac_{side}_snot_eaps")
+        for dx_e in (-20.0, 20.0):
+            place_sys_on_face(m, "11477", DBG, xn + dx_e, 280.0, z_eaps_face - 8.0, n_fwd, (0.0, -1.0, 0.0), f"nac_{side}_snot_eaps")
+            place_sys_on_face(m, "11477", DBG, xn + dx_e, 220.0, z_eaps_face - 8.0, n_fwd, (0.0,  1.0, 0.0), f"nac_{side}_snot_eaps")
+        place_sys_on_face(m, "3070b", DBG, xn, 290.0, z_eaps_face - 8.0, n_fwd, (0.0, 1.0, 0.0), f"nac_{side}_snot_eaps")
+        place_sys_on_face(m, "3070b", DBG, xn, 210.0, z_eaps_face - 8.0, n_fwd, (0.0, 1.0, 0.0), f"nac_{side}_snot_eaps")
+
     return m
 
 
@@ -830,19 +916,19 @@ def main():
 
     model = build_w1_wing_dual_nacelles()
     jrep = audit_mechanical_joints(model)
-    print_joint_report(jrep, "W1 v6 Strict LEGO Mechanical Joint Audit")
+    print_joint_report(jrep, "W1 v7 (Opzione B System SNOT) Strict LEGO Mechanical Joint Audit")
     connected_n, floating = audit_physical_connectivity(model, tol_ldu=2.5)
     print(f"Physical kinematic connectivity : {connected_n}/{len(model.parts)} parts in ONE chain (floating={len(floating)})")
 
     owc_theta_rad = math.asin(math.sqrt(700.0) / 40.0)
     meta = {
         "id": "w1",
-        "title": "V-22 Integrale W1 v6 (Scala 1:17,0): 100% Giunti Reali Certificati + Presa d'Aria 3D EAPS + Ala Coperta",
-        "subtitle": "Audit giunti reali LDraw 100% (0 flottanti, 0 pannelli liberi) + Longheroni laminati + Mensola a taglio puro + EAPS 3D",
-        "scale": "Scala Reale 1:17,0 (151,2 × 60,5 × 34,2 cm · Ala 83,2 cm)",
+        "title": "V-22 Integrale W1 v7 (Opzione B System SNOT · 1:17,03): Profilo Alare Curvo 88930 + Nacelle Arrotondate + 100% Giunti Reali",
+        "subtitle": "Audit giunti reali LDraw 100% (0 flottanti) + Pelle ala System SNOT (88930/87079) + Carenature nacelle curve SNOT",
+        "scale": "Scala Reale 1:17,03 (151,2 × 60,5 × 34,2 cm · Ala 83,2 cm)",
         "exclusions": [
             "Audit giunti meccanici reali (pin-in-hole, axle-in-hole, stud-clutch, gear-mesh): 100% in UNA catena rigida, 0 pezzi flottanti",
-            "Nacelle Opzione A-Slim (178→78 LDU, mensola a taglio puro) + Presa d'aria 3D EAPS a bocca nera incavata + Rotori 67,2 cm",
+            "Opzione B System SNOT: profilo alare bombato (88930 + tile 87079 senza fori) + carenature nacelle arrotondate + EAPS 3D",
         ],
         "pivotY": 200.0,
         "pivotZ": -80.0,

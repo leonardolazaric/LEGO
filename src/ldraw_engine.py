@@ -156,6 +156,8 @@ PARTS: Dict[str, PartSpec] = {
     "3035": _std_plate("3035", 4, 8, "Plate 4 x 8"),
     "3030": _std_plate("3030", 4, 10, "Plate 4 x 10"),
     "3029": _std_plate("3029", 4, 12, "Plate 4 x 12"),
+    "3958": _std_plate("3958", 6, 6,  "Plate 6 x 6"),
+    "3036": _std_plate("3036", 6, 8,  "Plate 6 x 8"),
 
     # --- Tiles & Grilles (height = 1 plate = 8 LDU, no top studs) ---
     "3070b": _std_plate("3070b", 1, 1, "Tile 1 x 1 with Groove", shape="tile"),
@@ -169,7 +171,7 @@ PARTS: Dict[str, PartSpec] = {
     "87079": _std_plate("87079", 2, 4, "Tile 2 x 4 with Groove", shape="tile"),
     "2412b": _std_plate("2412b", 1, 2, "Tile 1 x 2 Grille", shape="grille"),
 
-    # --- Curved Slopes (verified LDraw bboxes! High end = +Z, slopes down toward -Z) ---
+    # --- Curved Slopes & Double-Curved Aerodynamic Wedges (verified LDraw body bboxes!) ---
     "11477": PartSpec("11477.dat", "11477", "11477", "Slope Curved 2 x 1",
                       (-10.0, 10.0, -16.0, 0.0, -20.0, 20.0), (1, 2, 2), shape="slope_curved"),
     "15068": PartSpec("15068.dat", "15068", "15068", "Slope Curved 2 x 2 x 2/3",
@@ -188,6 +190,34 @@ PARTS: Dict[str, PartSpec] = {
                       (-10.0, 10.0, 0.0, 16.0, -10.0, 30.0), (1, 2, 2), shape="slope_curved_inv"),
     "32803": PartSpec("32803.dat", "32803", "32803", "Slope Curved 2 x 2 Inverted",
                       (-20.0, 20.0, 0.0, 16.0, -10.0, 30.0), (2, 2, 2), shape="slope_curved_inv"),
+    "79756": PartSpec("79756.dat", "79756", "79756", "Brick 1 x 4 x 2/3 Curved Top",
+                      (-40.0, 40.0, -16.0, 0.0, -10.0, 10.0), (4, 2, 1), shape="slope_curved_double"),
+    "79757": PartSpec("79757.dat", "79757", "79757", "Brick 2 x 2 x 2/3 Corner Curved Top",
+                      (-10.0, 30.0, -16.0, 0.0, -10.0, 30.0), (2, 2, 2), shape="slope_curved"),
+    "47457": PartSpec("47457.dat", "47457", "47457", "Slope Curved 2 x 2 x 2/3 Triple",
+                      (-20.0, 20.0, 0.0, 16.0, -30.0, 10.0), (2, 2, 2), shape="slope_curved"),
+    "45677": PartSpec("45677.dat", "45677", "45677", "Wedge Curved 4 x 4 x 2/3",
+                      (-40.0, 40.0, 0.0, 16.0, -70.0, 10.0), (4, 2, 4), shape="slope_curved"),
+    "93604": PartSpec("93604.dat", "93604", "93604", "Slope Curved 3 x 4 x 2/3 Rounded",
+                      (-40.0, 40.0, -8.0, 8.0, -50.0, 10.0), (4, 2, 3), shape="slope_curved"),
+    "15625": PartSpec("15625.dat", "15625", "15625", "Slope Curved 5 x 8 x 2/3",
+                      (-80.0, 80.0, 0.0, 16.0, -90.0, 10.0), (8, 2, 5), shape="slope_curved"),
+    "43712": PartSpec("43712.dat", "43712", "43712", "Wedge Curved 6 x 4 Triple",
+                      (-40.0, 40.0, 0.0, 24.0, -100.0, 20.0), (4, 3, 6), shape="slope_curved"),
+    "43713": PartSpec("43713.dat", "43713", "43713", "Wedge Curved 6 x 4 Triple Inverted",
+                      (-40.0, 40.0, 0.0, 24.0, -100.0, 20.0), (4, 3, 6), shape="slope_curved_inv"),
+    "43710": PartSpec("43710.dat", "43710", "43710", "Wedge 4 x 2 Double Left",
+                      (-10.0, 30.0, 0.0, 24.0, -70.0, 10.0), (2, 3, 4), shape="slope_curved"),
+    "43711": PartSpec("43711.dat", "43711", "43711", "Wedge 4 x 2 Double Right",
+                      (-30.0, 10.0, 0.0, 24.0, -70.0, 10.0), (2, 3, 4), shape="slope_curved"),
+    "65632": PartSpec("65632.dat", "65632", "65632", "Windscreen 6 x 6 x 1.667 Curved",
+                      (-60.0, 60.0, -8.0, 32.0, -90.0, 30.0), (6, 5, 6), shape="windscreen", solid_voxels=False),
+    "65633": PartSpec("65633.dat", "65633", "65633", "Windscreen 6 x 6 x 1.333 Angled Curved",
+                      (-60.0, 60.0, 0.0, 32.0, -110.0, 10.0), (6, 4, 6), shape="windscreen", solid_voxels=False),
+    "3960":  PartSpec("3960.dat",  "3960",  "3960",  "Dish 4 x 4 Inverted",
+                      (-40.0, 40.0, 0.0, 16.0, -40.0, 40.0), (4, 2, 4), shape="dish_4x4", solid_voxels=False),
+    "4740":  PartSpec("4740.dat",  "4740",  "4740",  "Dish 2 x 2 Inverted",
+                      (-20.0, 20.0, 0.0, 8.0, -20.0, 20.0), (2, 1, 2), shape="cyl", solid_voxels=False),
 
     # --- Straight & Inverted Slopes (verified LDraw bboxes! High/Thick end = +Z) ---
     "85984": PartSpec("85984.dat", "85984", "85984", "Slope 30 1 x 2 x 2/3",
@@ -265,6 +295,8 @@ PARTS: Dict[str, PartSpec] = {
     # --- Technic Axles, Gears, Pins, Bushes & Connectors (verified LDraw .dat bboxes!) ---
     "2780":  PartSpec("2780.dat",  "2780",  "2780",  "Technic Pin with Friction",
                       (-20.0, 20.0, -6.0, 6.0, -6.0, 6.0), (2, 1, 1), shape="pin", solid_voxels=False),
+    "4274":  PartSpec("4274.dat",  "4274",  "4274",  "Technic Pin 1/2",
+                      (-20.0,  0.0, -6.0, 6.0, -6.0, 6.0), (1, 1, 1), shape="pin", solid_voxels=False),
     "3673":  PartSpec("3673.dat",  "3673",  "3673",  "Technic Pin without Friction",
                       (-20.0, 20.0, -6.0, 6.0, -6.0, 6.0), (2, 1, 1), shape="pin", solid_voxels=False),
     "6558":  PartSpec("6558.dat",  "6558",  "6558",  "Technic Pin Long 3L with Friction",

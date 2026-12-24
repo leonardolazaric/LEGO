@@ -75,7 +75,7 @@ R_GEAR_X: Tuple[float, ...] = (0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0)
 R_GEAR_Y: Tuple[float, ...] = (1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0)
 
 # Part categories for OBB Technic audit
-PIN_KEYS: Set[str] = {"2780", "3673", "6558", "6628", "3749", "43093", "2736"}
+PIN_KEYS: Set[str] = {"2780", "3673", "6558", "6628", "3749", "43093", "2736", "4274"}
 AXLE_KEYS: Set[str] = {"3704", "32062", "4519", "3705", "32073", "3706", "3707", "3708", "30374"}
 LIFTARM_KEYS: Set[str] = {"32523", "32316", "32524", "40490", "32525", "41239", "32278", "6632", "41677", "44374", "64179", "64178", "32140", "32526", "65422", "62531", "24119", "18944", "64782", "71709", "64681", "64393", "64683", "64391", "64682", "64392"}
 HOLE_BRICK_KEYS: Set[str] = {"6541", "3700", "32000", "3701", "3894", "3702", "2730", "3895", "3703", "32064a", "3709", "3738", "32125"}
@@ -520,3 +520,84 @@ def finalize_study(
     assert len(missing) == 0, f"{study_id} has {len(missing)} catalog mismatches!"
     print(f"VERIFIED 0/0/0 CLEAN    : {prefix} ({len(model.parts)} pcs, {len(full_vdata['bom'])} lots)\n")
     return full_meta
+
+
+# ============================================================================
+# Option B System SNOT Helpers (exact LDraw bottom-plane seating for plates, tiles, curved slopes & wedges)
+# ============================================================================
+SYS_Y_BOT: Dict[str, float] = {
+    # Plates & Tiles (8 LDU tall, origin at top stud base -> bottom at Y_ld=+8)
+    "3020": 8.0, "3021": 8.0, "3022": 8.0, "3023": 8.0, "3024": 8.0,
+    "3623": 8.0, "3710": 8.0, "3666": 8.0, "3460": 8.0, "4477": 8.0,
+    "3795": 8.0, "3034": 8.0, "3832": 8.0, "2445": 8.0, "3031": 8.0,
+    "3032": 8.0, "3035": 8.0, "3030": 8.0, "3029": 8.0, "3958": 8.0, "3036": 8.0,
+    "3070b": 8.0, "3069b": 8.0, "63864": 8.0, "2431": 8.0, "6636": 8.0,
+    "4162": 8.0, "3068b": 8.0, "26603": 8.0, "87079": 8.0, "2412b": 8.0,
+    "4740": 8.0, "3709": 8.0, "3738": 8.0,
+    # Bottom-origin curved slopes (origin at bottom face Y_ld=0, extend up to Y_ld=-16)
+    "11477": 0.0, "15068": 0.0, "88930": 0.0, "93273": 0.0, "79756": 0.0, "79757": 0.0,
+    # 2-plate top-origin curved slopes/wedges/dishes (bottom at Y_ld=+16)
+    "47457": 16.0, "45677": 16.0, "15625": 16.0, "3960": 16.0,
+    # Mid-origin 93604 (Y_ld=[-8..+8] -> bottom at Y_ld=+8)
+    "93604": 8.0,
+    # 3-plate top-origin curved slopes/wedges & bricks (bottom at Y_ld=+24)
+    "50950": 24.0, "24309": 24.0, "93606": 24.0, "43712": 24.0, "43710": 24.0, "43711": 24.0,
+    "3040b": 24.0, "3039": 24.0, "3038": 24.0, "3037": 24.0,
+    "3700": 24.0, "3701": 24.0, "3702": 24.0, "3703": 24.0, "3894": 24.0, "3895": 24.0,
+    "32000": 24.0, "6541": 24.0, "3001": 24.0, "3002": 24.0, "3003": 24.0, "3004": 24.0, "3005": 24.0,
+    # Windscreens
+    "65632": 32.0, "65633": 32.0, "3823": 48.0,
+}
+
+
+def sys_orient(normal_up: Tuple[float, float, float], z_high_up: Tuple[float, float, float]) -> Tuple[float, ...]:
+    """Return det=+1 LDraw rotation matrix for a System part whose UP (-Y_local) is normal_up and +Z_local (high end) is z_high_up."""
+    nx, ny, nz = normal_up
+    zx, zy, zz = z_high_up
+    xx = ny * zz - nz * zy
+    xy = nz * zx - nx * zz
+    xz = nx * zy - ny * zx
+    # LDraw columns = to_ld(x_up), to_ld(-normal_up), to_ld(z_high_up) where to_ld(a,b,c) = (a, -b, c)
+    lx = (xx, -xy, xz)
+    ly = (-nx, ny, -nz)
+    lz = (zx, -zy, zz)
+    return (lx[0], ly[0], lz[0], lx[1], ly[1], lz[1], lx[2], ly[2], lz[2])
+
+
+def pin4274_orient(stud_dir_up: Tuple[float, float, float]) -> Tuple[float, ...]:
+    """Return det=+1 LDraw rotation matrix for 4274 Pin 1/2 with System stud pointing along stud_dir_up (+X_local)."""
+    sx, sy, sz = stud_dir_up
+    # Pick any orthogonal reference vector in Y_up
+    ref = (0.0, 0.0, 1.0) if abs(sz) < 0.9 else (0.0, 1.0, 0.0)
+    yx = ref[1] * sz - ref[2] * sy
+    yy = ref[2] * sx - ref[0] * sz
+    yz = ref[0] * sy - ref[1] * sx
+    yn = math.sqrt(yx * yx + yy * yy + yz * yz)
+    yx, yy, yz = yx / yn, yy / yn, yz / yn
+    zx = sy * yz - sz * yy
+    zy = sz * yx - sx * yz
+    zz = sx * yy - sy * yx
+    # Note: to_ld flips Y, so negate third basis vector to keep det=+1 in LDraw right-handed frame!
+    lx = (sx, -sy, sz)
+    ly = (yx, -yy, yz)
+    lz = (-zx, zy, -zz)
+    return (lx[0], ly[0], lz[0], lx[1], ly[1], lz[1], lx[2], ly[2], lz[2])
+
+
+def place_sys_on_face(
+    model: LDrawModel,
+    part_key: str,
+    color: int,
+    px: float,
+    py: float,
+    pz: float,
+    normal_up: Tuple[float, float, float],
+    z_high_up: Tuple[float, float, float],
+    custom_shape: str,
+):
+    """Place a System plate/tile/curved-slope/wedge with its underside seated EXACTLY at (px, py, pz) facing normal_up."""
+    yb = SYS_Y_BOT[part_key]
+    nx, ny, nz = normal_up
+    rot = sys_orient(normal_up, z_high_up)
+    model.place_ldu(part_key, color, px + yb * nx, py + yb * ny, pz + yb * nz, rot, custom_shape=custom_shape)
+

@@ -83,7 +83,7 @@ def classify_part(p) -> str:
 def build_v1_full_osprey() -> LDrawModel:
     # 1. Start from the 100% verified 0/0/0 & 971/971 real-joint-certified W1 v6 core!
     m = build_w1_wing_dual_nacelles()
-    m.title = "V-22 Osprey Completo V1 v2 (Scala 1:17,03) — Copertura Integrale Chiusa & 100% Giunti Reali"
+    m.title = "V-22 Osprey Completo V1 v3 (Scala 1:17,03) — Opzione B (Technic Core + Pelle Integrale System SNOT Arrotondata)"
 
     # Standard det=+1 orientation matrices (LDraw Y-down):
     R_ID          = orient_axes(( 1.0,  0.0,  0.0), ( 0.0,  1.0,  0.0), ( 0.0,  0.0,  1.0))
@@ -117,7 +117,7 @@ def build_v1_full_osprey() -> LDrawModel:
     # Curved 18944 (arch faces -Y_local; real end pegholes at (-10, 0, ±120) along X_local):
     R_18944_LE_X  = orient_axes(( 0.0, -1.0,  0.0), ( 0.0,  0.0,  1.0), (-1.0,  0.0,  0.0))   # X-long, curve -Z, Y-holes at x±120!
 
-    # Exact semi-wing frames matching W1 v6 (for Flaperons!):
+    # Exact semi-wing frames matching W1 v7 (for Flaperons!):
     X_ROOT_U, Y_ROOT, Z_ROOT = 120.0, 140.0, 0.0
     X_TIP_U,  Y_TIP,  Z_TIP  = 840.0, 200.0, -80.0
     wing_frames = {}
@@ -143,19 +143,23 @@ def build_v1_full_osprey() -> LDrawModel:
 
     # ========================================================================
     # MODULE 1: WING TRAILING-EDGE FLAPERONS (`sub_v1_flaperons.ldr`)
-    #   Exact odd-10 grid matching W1 v6 wing_te_closeout (z_loc=122, y_loc=20, holes 50..630)!
+    #   Exact odd-10 grid: hinge brackets under tilt_sync_wing_axle -> rear hinge spar @ z=160 -> flaperons @ z=200!
     # ========================================================================
     m.next_step("Flaperon Alari Posteriori SX/DX (+4,8° Diedro, -6,3° Freccia)", "Wing Flaperons")
     for s in (-1, 1):
         side = "L" if s < 0 else "R"
-        # 2 flush 5x11 LBG flaperons per semi-wing: x_fl=230 [121..339] & x_fl=450 [341..559] (2 LDU flush seam!)
-        # Real front corner Y-holes at x = (150, 310, 370, 530), z_loc = 162 -> 100% clear of wing_te_pin (50,210,270,430,490,630)!
-        for x_fl, tag_fl in ((230.0, "inb"), (450.0, "outb")):
-            place_wing(s, "64782", LBG, x_fl, 20.0, 202.0, R_PAN_TOP_X, f"v1_flaperon_{tag_fl}_{side}")
-        for x_hg in (150.0, 310.0, 370.0, 530.0):
-            place_wing(s, "32523", DBG,   x_hg,  0.0, 142.0, R_BEAM_Z_HY, f"v1_flap_hinge_{side}")
-            place_wing(s, "2780",  BLACK, x_hg, 10.0, 122.0, R_PIN_Y,     f"v1_flap_pin_{side}")
-            place_wing(s, "2780",  BLACK, x_hg, 10.0, 162.0, R_PIN_Y,     f"v1_flap_pin_{side}")
+        # 2 flush 5x11 LBG flaperons per semi-wing: x_fl=250 [141..359] & x_fl=470 [361..579] (2 LDU flush seam!)
+        for x_fl, x_sp, pk_sp, tag_fl in ((250.0, 250.0, "32525", "inb"), (470.0, 470.0, "40490", "outb")):
+            place_wing(s, "64782", LBG, x_fl, 20.0, 200.0, R_PAN_TOP_X, f"v1_flaperon_{tag_fl}_{side}")
+            place_wing(s, pk_sp,   DBG, x_sp,  0.0, 160.0, R_BEAM_X_HY, f"v1_flap_spar_{tag_fl}_{side}")
+        # 4 under-axle hinge brackets (y=-20 -> 5 LDU below tilt_sync_wing_axle!) pinned to wing_bot_aft @ z=100 & flap_spar @ z=160!
+        for x_bk in (150.0, 290.0, 430.0, 490.0):
+            place_wing(s, "32316", DBG,   x_bk, -20.0, 140.0, R_BEAM_Z_HY, f"v1_flap_hinge_{side}")
+            place_wing(s, "2780",  BLACK, x_bk, -30.0, 100.0, R_PIN_Y,     f"v1_flap_pin_{side}")
+            place_wing(s, "2780",  BLACK, x_bk, -10.0, 160.0, R_PIN_Y,     f"v1_flap_pin_{side}")
+        # 4 upper hinge pins locking flap_spar (y=0, z=160) cleanly into flaperons (y=+20, z=160)!
+        for x_hg in (170.0, 330.0, 390.0, 550.0):
+            place_wing(s, "2780",  BLACK, x_hg,  10.0, 160.0, R_PIN_Y,     f"v1_flap_pin_{side}")
 
     # ========================================================================
     # MODULE 2: SOLID CLOSED-SHELL CABIN + CONTINUOUS DORSAL SPINE + CLOSED SPONSONS + CLOSED REAR RAMP
@@ -590,14 +594,15 @@ def build_v1_full_osprey() -> LDrawModel:
     m.place_ldu("2780",  BLACK,  20.0, -250.0, -940.0, R_PIN_Y,        custom_shape="v1_nose_pin")
     m.place_ldu("2780",  BLACK,   0.0, -230.0, -940.0, R_PIN_Y,        custom_shape="v1_nose_pin")
 
-    # 3B. REAL STUD-CLUTCHED 3823 TRANS-CLEAR GREENHOUSE WINDSCREENS (Zero floating glass!)
+    # 3B. REAL STUD-CLUTCHED 3823 TRANS-CLEAR GREENHOUSE WINDSCREENS (Sloped backward aerodynamically, flush on 3020!)
+    R_WS_180 = orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0))
     m.place_ldu("3702", BLACK, 0.0, -70.0, -800.0, R_ID, custom_shape="v1_ws_brick_lo")
     for s in (-1, 1):
         m.place_ldu("48989", LBG,   s * 40.0, -80.0, -820.0, R_48989_CY_EX_HZ, custom_shape="v1_ws_mount_lo")
         m.place_ldu("2780",  BLACK, s * 40.0, -90.0, -820.0, R_PIN_Y,          custom_shape="v1_ws_pin")
         m.place_ldu("2780",  BLACK, s * 20.0, -80.0, -810.0, R_PIN_Z,          custom_shape="v1_ws_pin")
-        m.place_ldu("3020",  BLACK,       s * 40.0, -62.0, -790.0, R_ID, custom_shape="v1_ws_plate_lo")
-        m.place_ldu("3823",  TRANS_CLEAR, s * 40.0, -14.0, -790.0, R_ID, custom_shape="v1_windshield_glass_lo")
+        m.place_ldu("3020",  BLACK,       s * 40.0, -62.0, -790.0, R_ID,     custom_shape="v1_ws_plate_lo")
+        m.place_ldu("3823",  TRANS_CLEAR, s * 40.0, -14.0, -810.0, R_WS_180, custom_shape="v1_windshield_glass_lo")
 
     m.place_ldu("3702",  BLACK, 0.0, -10.0, -720.0, R_ID,        custom_shape="v1_ws_brick_hi")
     m.place_ldu("32525", BLACK, 0.0, -20.0, -700.0, R_BEAM_X_HZ, custom_shape="v1_ws_bar_hi")
@@ -606,8 +611,8 @@ def build_v1_full_osprey() -> LDrawModel:
         m.place_ldu("48989", LBG,   s * 100.0, -40.0, -680.0, R_48989_CX_EY_HZ, custom_shape="v1_ws_mount_hi")
         m.place_ldu("2780",  BLACK, s * 110.0, -40.0, -680.0, R_PIN_X,          custom_shape="v1_ws_pin")
         m.place_ldu("2780",  BLACK, s * 100.0, -20.0, -690.0, R_PIN_Z,          custom_shape="v1_ws_pin")
-        m.place_ldu("3020",  BLACK,       s * 40.0,  -2.0, -710.0, R_ID, custom_shape="v1_ws_plate_hi")
-        m.place_ldu("3823",  TRANS_CLEAR, s * 40.0,  46.0, -710.0, R_ID, custom_shape="v1_windshield_glass_hi")
+        m.place_ldu("3020",  BLACK,       s * 40.0,  -2.0, -710.0, R_ID,     custom_shape="v1_ws_plate_hi")
+        m.place_ldu("3823",  TRANS_CLEAR, s * 40.0,  46.0, -730.0, R_WS_180, custom_shape="v1_windshield_glass_hi")
 
     # Cockpit Roof Cap (64782 LBG @ Y=+80, Z=-600) + Brow Cap (71709 DBG @ Y=+80, Z=-680)
     m.place_ldu("64782", LBG, 0.0, 80.0, -600.0, R_PAN_TOP_X, custom_shape="v1_cockpit_roof_cap")
@@ -818,18 +823,24 @@ def build_v1_full_osprey() -> LDrawModel:
         m.place_ldu("6222",  BLACK, xm - 12.0, -380.0, 140.0, R_WHEEL_X,        custom_shape=f"v1_main_wheel_{side}")
         m.place_ldu("6222",  BLACK, xm + 36.0, -380.0, 140.0, R_WHEEL_X,        custom_shape=f"v1_main_wheel_{side}")
 
+    # ========================================================================
+    # MODULE 6: OPTION B — FULL SYSTEM SNOT CURVED AERODYNAMIC SHELL (ALL 5 ZONES!)
+    # ========================================================================
+    from v22.v1_option_b_skin import add_option_b_system_snot_shell
+    add_option_b_system_snot_shell(m)
+
     return m
 
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    parser = argparse.ArgumentParser(description="Build Complete V-22 Osprey V1 v2 (Solid Closed Shell + 100% Real-Joint Verified).")
+    parser = argparse.ArgumentParser(description="Build Complete V-22 Osprey V1 v3 Option B (Technic Core + Full System SNOT Curved Shell).")
     parser.add_argument("--out-dir", default=os.path.join(root, "v22_osprey", "v1_full_osprey"))
     args = parser.parse_args()
 
     model = build_v1_full_osprey()
     jrep = audit_mechanical_joints(model)
-    print_joint_report(jrep, "V1 v2 Strict LEGO Mechanical Joint Audit", max_show=40)
+    print_joint_report(jrep, "V1 v3 (Opzione B System SNOT) Strict LEGO Mechanical Joint Audit", max_show=40)
 
     connected_n, floating = audit_physical_connectivity(model, tol_ldu=2.5)
     print(f"Physical kinematic connectivity : {connected_n}/{len(model.parts)} parts in ONE chain (floating={len(floating)})")
@@ -837,12 +848,12 @@ def main():
     owc_theta_rad = math.asin(math.sqrt(700.0) / 40.0)
     meta = {
         "id": "v1",
-        "title": "V-22 Osprey Completo V1 v2 (Scala 1:17,03) — Guscio Chiuso Senza Buchi & 100% Giunti Reali",
-        "subtitle": "Audit giunti reali LDraw 100% (0 flottanti, 0 pannelli liberi) + Guscio completo + Coda/Carrello allineati Osprey1.png",
+        "title": "V-22 Osprey Completo V1 v3 — Opzione B (Technic Core + Pelle Integrale System SNOT Arrotondata)",
+        "subtitle": "Audit giunti reali LDraw 100% (0 flottanti) + Superfici curve System SNOT (93606/88930/50950/87079) su 5 zone",
         "scale": "Scala Reale 1:17,03 (151,2 × 104,4 × 44,2 cm · Ala 83,2 cm)",
         "exclusions": [
             "Audit giunti meccanici reali LDraw (pin-in-hole, axle-in-hole, stud-clutch, gear-mesh): 100% in UNA catena rigida, 0 pezzi flottanti",
-            "Copertura aerodinamica completa senza buchi (fusoliera, dorso, sponson chiusi, portellone chiuso a 23,5°, cabina con vetri 3823 su stud reali, coda a H doppia pelle)",
+            "Opzione B System SNOT: spalle arrotondate 88930, dorso a schiena di delfino 93606, sponson bombati a goccia, muso ogivale, ala e coda lisce",
         ],
         "pivotY": 200.0,
         "pivotZ": -80.0,
