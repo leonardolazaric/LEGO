@@ -262,6 +262,14 @@ def extract_local_ports(part_key: str) -> dict:
             for sz in (-10.0, 10.0):
                 raw_studs.append((np.array([sx, 0.0, sz]), np.array([0.0, -1.0, 0.0])))
                 raw_antistuds.append((np.array([sx, 24.0, sz]), np.array([0.0, -1.0, 0.0])))
+    elif pk == "3062b":
+        # 1x1 round brick: real top stud at Y_ld=0, real bottom stud receptor at Y_ld=24
+        raw_studs.append((np.array([0.0, 0.0, 0.0]), np.array([0.0, -1.0, 0.0])))
+        raw_antistuds.append((np.array([0.0, 24.0, 0.0]), np.array([0.0, -1.0, 0.0])))
+    elif pk == "6141":
+        # 1x1 round plate: real top stud at Y_ld=0, real bottom stud receptor at Y_ld=8
+        raw_studs.append((np.array([0.0, 0.0, 0.0]), np.array([0.0, -1.0, 0.0])))
+        raw_antistuds.append((np.array([0.0, 8.0, 0.0]), np.array([0.0, -1.0, 0.0])))
     elif pk == "3823":
         for sx in (-30.0, -10.0, 10.0, 30.0):
             for sz in (-10.0, 10.0):

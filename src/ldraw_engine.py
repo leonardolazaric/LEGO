@@ -54,6 +54,7 @@ COLORS: Dict[int, LegoColor] = {
     0:   LegoColor(0,   11,  "Black",             "#1B2A34"),
     297: LegoColor(297, 115, "Pearl Gold",        "#AA7F2E", metallic=True),
     47:  LegoColor(47,  12,  "Trans-Clear",       "#CFE8F5", alpha=0.42),
+    40:  LegoColor(40,  13,  "Trans-Black",       "#635F52", alpha=0.52),
     41:  LegoColor(41,  15,  "Trans-Light Blue",  "#AEEFEC", alpha=0.45),
     14:  LegoColor(14,  3,   "Yellow",            "#F2CD37"),
     25:  LegoColor(25,  4,   "Orange",            "#FE8A18"),
