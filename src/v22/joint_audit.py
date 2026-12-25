@@ -256,7 +256,8 @@ def extract_local_ports(part_key: str) -> dict:
                 raw_studs.append((np.array([sx, 0.0, sz]), np.array([0.0, -1.0, 0.0])))
                 raw_antistuds.append((np.array([sx, 16.0, sz]), np.array([0.0, -1.0, 0.0])))
     elif pk == "3941":
-        # 2x2 round brick: 4 real top studs at Y_ld=0 and 4 bottom anti-studs at Y_ld=24
+        # 2x2 round brick with axle hole: 4 real top studs at Y_ld=0, 4 bottom anti-studs at Y_ld=24, and vertical center axle hole
+        raw_axleholes.append((np.array([0.0, 12.0, 0.0]), np.array([0.0, 1.0, 0.0])))
         for sx in (-10.0, 10.0):
             for sz in (-10.0, 10.0):
                 raw_studs.append((np.array([sx, 0.0, sz]), np.array([0.0, -1.0, 0.0])))
