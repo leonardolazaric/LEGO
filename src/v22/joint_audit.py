@@ -266,6 +266,18 @@ def extract_local_ports(part_key: str) -> dict:
         for sx in (-30.0, -10.0, 10.0, 30.0):
             for sz in (-10.0, 10.0):
                 raw_antistuds.append((np.array([sx, 48.0, sz]), np.array([0.0, -1.0, 0.0])))
+    elif pk == "67759":
+        # Official LEGO 67759 Windscreen 6x14x4 with Conical Sides:
+        #   - 14 real top studs along Z=0 (Y_ld=0): stug2-12x1 + 2x stud2 at X=±130
+        #   - Front curved bottom anti-studs along Z=-100 (Y_ld=96): stug3-1x7 gripping 6 studs X=-50..+50
+        #   - Left & Right rear side bottom anti-studs at X=±130, Z=-20, 0 (Y_ld=96): stug3-1x2
+        for sx in (-130.0, -110.0, -90.0, -70.0, -50.0, -30.0, -10.0, 10.0, 30.0, 50.0, 70.0, 90.0, 110.0, 130.0):
+            raw_studs.append((np.array([sx, 0.0, 0.0]), np.array([0.0, -1.0, 0.0])))
+        for sx in (-50.0, -30.0, -10.0, 10.0, 30.0, 50.0):
+            raw_antistuds.append((np.array([sx, 96.0, -100.0]), np.array([0.0, -1.0, 0.0])))
+        for sx in (-130.0, 130.0):
+            for sz in (-20.0, 0.0):
+                raw_antistuds.append((np.array([sx, 96.0, sz]), np.array([0.0, -1.0, 0.0])))
     elif pk in (
         "3700", "3701", "3702", "3894", "3703", "3895", "2730", "32000", "6541",
         "3001", "3002", "3003", "3004", "3005", "3010", "3008", "3009",

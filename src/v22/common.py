@@ -296,9 +296,22 @@ def audit_technic_obb_collisions(
                     return [
                         _mk(-9.0, 9.0, -10.0, 10.0, -9.0, 9.0),
                     ]
+                if pp.part_key == "67759":
+                    # Exact molded shell sub-OBBs of Windscreen 6x14x4 with Conical Sides (hollow cockpit interior!)
+                    return [
+                        _mk(-140.0, 140.0,  0.0,  8.0,  -10.0,  10.0),   # Top 1x14 stud rail
+                        _mk( -70.0,  70.0, 88.0, 96.0, -110.0, -90.0),   # Bottom front curved lip
+                        _mk(-140.0,-120.0, 88.0, 96.0,  -30.0,  10.0),   # Bottom left side rim
+                        _mk( 120.0, 140.0, 88.0, 96.0,  -30.0,  10.0),   # Bottom right side rim
+                        _mk(-120.0, 120.0,  8.0, 30.0,  -32.0, -14.0),   # Upper sloped glass wall
+                        _mk(-120.0, 120.0, 30.0, 56.0,  -58.0, -40.0),   # Mid-upper sloped glass wall
+                        _mk(-115.0, 115.0, 56.0, 88.0,  -92.0, -72.0),   # Lower sloped glass wall
+                        _mk(-140.0,-132.0,  8.0, 88.0,  -30.0,  10.0),   # Left rear glass wall
+                        _mk( 132.0, 140.0,  8.0, 88.0,  -30.0,  10.0),   # Right rear glass wall
+                    ]
                 return None
 
-            _STEPPED_KEYS = {"18938", "18939", "99009", "99010", "92693", "48989", "22169", "52730", "22961"}
+            _STEPPED_KEYS = {"18938", "18939", "99009", "99010", "92693", "48989", "22169", "52730", "22961", "67759"}
             if ki in _STEPPED_KEYS:
                 if not any(
                     obb_overlap(sub, obbs[j]) and not (kj in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pj, sub))
@@ -557,7 +570,7 @@ SYS_Y_BOT: Dict[str, float] = {
     # Tall slopes & SNOT bricks
     "22885": 40.0, "60481": 48.0, "4460b": 72.0, "3685": 72.0,
     # Windscreens
-    "65632": 32.0, "65633": 32.0, "3823": 48.0,
+    "65632": 32.0, "65633": 32.0, "3823": 48.0, "67759": 96.0,
 }
 
 

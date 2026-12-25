@@ -529,6 +529,8 @@ PARTS: Dict[str, PartSpec] = {
                       (-9.0, 30.0, -89.0, 10.0, -10.0, 206.0), (2, 12, 11), shape="panel_fairing", solid_voxels=False),
     "64392": PartSpec("64392.dat", "64392", "64392", "Technic Panel Fairing #17 Wide Long Smooth",
                       (-30.0, 9.0, -89.0, 10.0, -10.0, 206.0), (2, 12, 11), shape="panel_fairing", solid_voxels=False),
+    "67759": PartSpec("67759.dat", "67759", "67759", "Windscreen 6 x 14 x 4 with Conical Sides",
+                      (-140.0, 140.0, 0.0, 96.0, -110.0, 10.0), (14, 12, 6), shape="windscreen", solid_voxels=False),
 }
 
 
