@@ -170,7 +170,13 @@ PARTS: Dict[str, PartSpec] = {
     "3068b": _std_plate("3068b", 2, 2, "Tile 2 x 2 with Groove", shape="tile"),
     "26603": _std_plate("26603", 2, 3, "Tile 2 x 3", shape="tile"),
     "87079": _std_plate("87079", 2, 4, "Tile 2 x 4 with Groove", shape="tile"),
+    "69729": _std_plate("69729", 2, 6, "Tile 2 x 6", shape="tile"),
+    "10202": _std_plate("10202", 6, 6, "Tile 6 x 6 with Groove", shape="tile"),
     "2412b": _std_plate("2412b", 1, 2, "Tile 1 x 2 Grille", shape="grille"),
+    "87552": PartSpec("87552.dat", "87552", "87552", "Panel 1 x 2 x 2 Reinforced",
+                      (-20.0, 20.0, 0.0, 48.0, -10.0, 10.0), (2, 6, 1), shape="panel"),
+    "60581": PartSpec("60581.dat", "60581", "60581", "Panel 1 x 4 x 3 Reinforced",
+                      (-40.0, 40.0, 0.0, 72.0, -10.0, 10.0), (4, 9, 1), shape="panel"),
 
     # --- Curved Slopes & Double-Curved Aerodynamic Wedges (verified LDraw body bboxes!) ---
     "11477": PartSpec("11477.dat", "11477", "11477", "Slope Curved 2 x 1",
