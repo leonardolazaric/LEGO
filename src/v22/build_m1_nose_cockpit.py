@@ -671,27 +671,34 @@ def _build_smooth_snot_curved_nose(model: LDrawModel):
 
 
 # =============================================================================
-# 2. BLUEPRINT-CALIBRATED 67759 CANOPY (Z=-770, p=26..38) + 45-DEG MULLIONS
+# 2. BLUEPRINT-CALIBRATED 67759 CANOPY + FULL MV-22B COCKPIT INTERIOR & CURVED BROW
 # =============================================================================
 def _build_conical_wraparound_canopy(model: LDrawModel):
-    """Build the blueprint-matched LEGO 67759 canopy (Z=-770, p=26..38), eyebrow windows, 3 mullions & dark interior."""
+    """Build LEGO 67759 canopy, smooth curved brow, 45-deg mullions & detailed MV-22B cockpit interior."""
+    # Authentic cockpit interior accent colors (100% Rebrickable verified)
+    COL_SEAT_PAD = 28   # Dark Tan (armored crew seat cushions & headrest contrast)
+    COL_MFD_GRN  = 34   # Trans-Green (PFD / flight display MFDs)
+    COL_MFD_BLU  = 41   # Trans-Medium-Blue (Nav / Moving Map MFDs)
+    COL_MFD_EIC  = 42   # Trans-Neon-Green (Center EICAS engine display)
+    COL_RED      = 4    # Red (TCL tilt thumbwheels, warning switches)
+    COL_YEL      = 14   # Yellow (cyclic trim hat, master caution)
+    COL_GRN      = 2    # Green (status indicator)
+
     _ps(model, "67759", COL_CLEAR, 0.0, y_plate(26), -770.0, N_UP, N_PZ, "m1_windshield")
 
-    # Wide 4-Stud Overhanging Eyebrow Windows (Trans-Black 40, X=±20..±100) + Flush Outer Corner 3040b (X=±110, p=38..41!)
-    _ps(model, "3039", COL_UPPER, 0.0, y_plate(38), -750.0, N_UP, N_PZ, "m1_roof")
+    # 1) CONTINUOUS LIP-FREE CURVED LOWER BROW (p = 38..41, Y = +2..+26, Z = -780..-720, directly on 67759 top studs!)
+    #    3-stud curved slopes (24309 / 50950) start flush at Y=+2 with ZERO vertical plate lip and ZERO flat shelf,
+    #    sweeping continuously into the 93606 forehead above and matching the twin 3039 Trans-Black eyebrow panes!
+    _ps(model, "24309", COL_UPPER,  0.0, y_plate(38), -750.0, N_UP, N_PZ, "m1_roof")
     for sx in (-1.0, 1.0):
-        _ps(model, "3039",  COL_TINT,   40.0 * sx, y_plate(38), -750.0, N_UP, N_PZ,  "m1_glass")
-        _ps(model, "3039",  COL_TINT,   80.0 * sx, y_plate(38), -750.0, N_UP, N_PZ,  "m1_glass")
-        _ps(model, "3040b", COL_UPPER, 110.0 * sx, y_plate(38), -750.0, N_UP, N_PZ,  "m1_roof")
-        zh_in = N_NX if sx > 0 else N_PX
-        _ps(model, "54200", COL_UPPER, 130.0 * sx, y_plate(38), -770.0, N_UP, zh_in, "m1_roof")
+        # Twin pilot eyebrow windows (X=±20..±60 -> aligned directly below upper 3039 skylight!)
+        _ps(model, "3039",  COL_TINT,   40.0 * sx, y_plate(38), -750.0, N_UP, N_PZ, "m1_glass")
+        # Outer continuous curved brow cheeks (X=±60..±100 -> 24309) & A-pillar brow cap (X=±100..±120 -> 50950)
+        _ps(model, "24309", COL_UPPER,  80.0 * sx, y_plate(38), -750.0, N_UP, N_PZ, "m1_roof")
+        _ps(model, "50950", COL_UPPER, 110.0 * sx, y_plate(38), -750.0, N_UP, N_PZ, "m1_roof")
 
-    # Sleek 45-deg Pitch-Black CENTER MULLION (X=0) & TWIN CORNER MULLIONS (X=±90) inside 67759
-    _ps(model, "3039", COL_GLASS, 0.0, y_plate(26), -810.0, N_UP, N_PZ, "m1_core")
-    _ps(model, "3004", COL_GLASS, 0.0, y_plate(26), -790.0, N_UP, N_PZ, "m1_core")
-    _ps(model, "3004", COL_GLASS, 0.0, y_plate(26), -770.0, N_UP, N_PZ, "m1_core")
-    _ps(model, "3004", COL_GLASS, 0.0, y_plate(29), -790.0, N_UP, N_PZ, "m1_core")
-    _ps(model, "3004", COL_GLASS, 0.0, y_plate(29), -770.0, N_UP, N_PZ, "m1_core")
+    # 2) SLEEK 45-DEG INTERNAL MULLIONS (Center rises cleanly from pedestal p=29 at Z=-770 clear of 67759; Corner A-pillars at X=±90)
+    _ps(model, "3039", COL_GLASS, 0.0, y_plate(29), -770.0, N_UP, N_PZ, "m1_core")
     _ps(model, "3004", COL_GLASS, 0.0, y_plate(32), -770.0, N_UP, N_PZ, "m1_core")
     _ps(model, "3023", COL_GLASS, 0.0, y_plate(35), -770.0, N_UP, N_PZ, "m1_core")
     _ps(model, "3023", COL_GLASS, 0.0, y_plate(36), -770.0, N_UP, N_PZ, "m1_core")
@@ -705,41 +712,99 @@ def _build_conical_wraparound_canopy(model: LDrawModel):
         _ps(model, "3024",  COL_GLASS, xc, y_plate(35), -770.0, N_UP, N_PZ, "m1_core")
         _ps(model, "3024",  COL_GLASS, xc, y_plate(36), -770.0, N_UP, N_PZ, "m1_core")
 
-    # 100% Pitch-Black MFD Glare-Shield, Twin Pilot Seats & Aft Cockpit Bulkhead (p=26..40)
-    for sx in (-1.0, 1.0):
-        _ps(model, "3004",  COL_GLASS, 40.0 * sx, y_plate(26), -830.0, N_UP, N_PZ, "m1_core")
-        _ps(model, "3069b", COL_GLASS, 40.0 * sx, y_plate(29), -830.0, N_UP, N_PZ, "m1_core")
-        _ps(model, "3003",  COL_GLASS, 40.0 * sx, y_plate(26), -740.0, N_UP, N_PZ, "m1_core")
-        _ps(model, "3004",  COL_GLASS, 40.0 * sx, y_plate(29), -730.0, N_UP, N_PZ, "m1_core")
-        _ps(model, "3004",  COL_GLASS, 40.0 * sx, y_plate(32), -730.0, N_UP, N_PZ, "m1_core")
-        _ps(model, "85984", COL_GLASS, 40.0 * sx, y_plate(35), -730.0, N_UP, N_PZ, "m1_core")
+    # 3) MV-22B GLASS-COCKPIT INSTRUMENT PANEL, 4 GLOWING COLOR MFDs & GLARE-SHIELD (Z = -840..-820, X = -80..+80)
+    #    6x 87087 SNOT bricks facing +Z (toward pilots!) with glowing color MFD tiles + center black pillar!
+    _ps(model, "3004", COL_GLASS, 0.0, y_plate(26), -830.0, N_UP, N_PZ, "m1_interior")
+    mfd_spec = [
+        (-70.0, COL_MFD_GRN),   # Co-Pilot Outer PFD (Trans-Green)
+        (-50.0, COL_MFD_BLU),   # Co-Pilot Inner Nav/Map (Trans-Light-Blue)
+        (-30.0, COL_YEL),       # Co-Pilot Caution / Master Warn
+        ( 30.0, COL_MFD_BLU),   # Pilot Inner Nav/Map (Trans-Light-Blue)
+        ( 50.0, COL_MFD_GRN),   # Pilot Outer PFD / Tilt HUD (Trans-Green)
+        ( 70.0, COL_LOWER),     # Standby Flight Instrument
+    ]
+    for xm, mfd_col in mfd_spec:
+        _ps(model, "87087", COL_GLASS, xm, y_plate(26), -830.0, N_UP, N_NZ, "m1_interior")
+        _ps(model, "3070b", mfd_col,   xm, y_plate(26) + 14.0, -820.0, N_PZ, N_UP, "m1_interior")
+    # Smooth Continuous Black Glare-Shield Coaming across full cockpit width X=-80..+80 (p=29)
+    _ps(model, "63864", COL_GLASS, -50.0, y_plate(29), -830.0, N_UP, N_PZ, "m1_interior")
+    _ps(model, "3069b", COL_GLASS,   0.0, y_plate(29), -830.0, N_UP, N_PZ, "m1_interior")
+    _ps(model, "63864", COL_GLASS,  50.0, y_plate(29), -830.0, N_UP, N_PZ, "m1_interior")
 
+    # 4) CENTER PEDESTAL AVIONICS CONSOLE & DUAL V-22 TCL THROTTLES (X = -20..+20, Z = -820..-700)
+    #    Seats directly underneath the 45-deg center mullion at Z=-800..-760 and carries EICAS + radios + Pilot TCL!
+    _fill_rect(model, -20.0, 20.0, -820.0, -700.0, y_plate(26), COL_GLASS, False, "m1_interior", z_strips=True)
+    _fill_rect(model, -20.0, 20.0, -820.0, -700.0, y_plate(27), COL_GLASS, False, "m1_interior", z_strips=False)
+    _fill_rect(model, -20.0, 20.0, -820.0, -760.0, y_plate(28), COL_GLASS, False, "m1_interior", z_strips=False)
+    # Center Pedestal Avionics Deck aft of center mullion (Z=-760..-700, p=28):
+    _ps(model, "3069b", COL_MFD_EIC,  0.0, y_plate(28), -750.0, N_UP, N_PZ, "m1_interior")  # Center EICAS screen
+    _ps(model, "2412b", COL_LOWER,    0.0, y_plate(28), -730.0, N_UP, N_PZ, "m1_interior")  # Radio / CDU keypad
+    _ps(model, "3070b", COL_GRN,    -10.0, y_plate(28), -710.0, N_UP, N_PZ, "m1_interior")  # Status annunciator
+    # Pilot's Left-Hand TCL (Thrust Control Lever — V-22 sliding throttle on right edge of center pedestal!)
+    _ps(model, "3024",  COL_GLASS,   10.0, y_plate(28), -710.0, N_UP, N_PZ, "m1_interior")
+    _ps(model, "54200", COL_GLASS,   10.0, y_plate(29), -710.0, N_UP, N_NZ, "m1_interior")
+    # Co-Pilot's Left-Hand TCL & Side Console (X=-90, Z=-760..-720 -> on-grid & +14 LDU clear of 11.5-deg hinged wall!)
+    _ps(model, "3004",  COL_GLASS,  -90.0, y_plate(26), -740.0, N_UP, N_PX, "m1_interior")
+    _ps(model, "54200", COL_GLASS,  -90.0, y_plate(29), -750.0, N_UP, N_NZ, "m1_interior")
+    _ps(model, "6141",  COL_RED,    -90.0, y_plate(29), -730.0, N_UP, N_PZ, "m1_interior")  # Nacelle-tilt thumbwheel!
+    # Right-side auxiliary avionics console (X=+90, Z=-760..-720) for visual symmetry
+    _ps(model, "3004",  COL_GLASS,   90.0, y_plate(26), -740.0, N_UP, N_PX, "m1_interior")
+    _ps(model, "2412b", COL_UPPER,   90.0, y_plate(29), -740.0, N_UP, N_PX, "m1_interior")
+
+    # 5) DUAL ANTI-TORQUE RUDDER PEDALS & ARTICULATED TECHNIC CYCLIC STICKS (X = ±50, Z = -800..-760)
+    #    Each cyclic stick pivots fore/aft on a real 2780 friction pin (6541 -> 2780 -> 6536 -> 4519 3L axle + 32123b grip!)
+    #    R_AXLE_Y: local +X -> world +Y_up (LDraw -Y), det=+1; R_BUSH_Y: local +Z -> world +Y_up (LDraw -Y), det=+1
+    R_AXLE_Y = (0.0, 1.0, 0.0,  -1.0, 0.0, 0.0,  0.0, 0.0, 1.0)
+    R_BUSH_Y = (1.0, 0.0, 0.0,   0.0, 0.0, -1.0, 0.0, 1.0, 0.0)
+    for side in (-1, 1):
+        # Footwell rudder pedals at Z=-790, X=±40 (spans X=±20..±60, clear of pedestal ±20 & cyclic anchor 6541 ±60..±80!)
+        _ps(model, "2412b", COL_LOWER, 40.0 * side, y_plate(26), -790.0, N_UP, N_PZ, "m1_interior")
+        # Cyclic stick pivot anchor 6541 at X=±70, Z=-790 (clears pilot knees at X=±50!)
+        _ps(model, "6541",  COL_GLASS, 70.0 * side, y_plate(26), -790.0, N_UP, N_PZ, "m1_interior")
+        model.place_ldu("2780", COL_GLASS, 70.0 * side, y_plate(26) + 14.0, -780.0, R_PIN_Z, custom_shape="m1_interior")
+        # 6536 perpendicular connector: axlehole at (50*side, -80, -770) vertical (+Y_up), peghole at (70*side, -80, -770) along Z!
+        # LDraw columns: col0(X_loc)->(0,-1,0) [+Y_up], col1(Y_loc)->(side,0,0), col2(Z_loc)->(0,0,side) -> det = +1!
+        r_6536 = (0.0, float(side), 0.0,  -1.0, 0.0, 0.0,  0.0, 0.0, float(side))
+        model.place_ldu("6536",   COL_GLASS, 50.0 * side, y_plate(26) + 14.0, -770.0, r_6536,   custom_shape="m1_interior")
+        model.place_ldu("4519",   COL_GLASS, 50.0 * side, y_plate(26) + 38.0, -770.0, R_AXLE_Y, custom_shape="m1_interior")
+        model.place_ldu("32123b", COL_YEL,   50.0 * side, y_plate(26) + 63.0, -770.0, R_BUSH_Y, custom_shape="m1_interior")
+
+    # 6) TWIN DETAILED ARMORED MV-22B CRASHWORTHY CREW SEATS (X = ±60, Z = -760..-700, p = 26..37)
+    #    Dark Bluish Gray armored bucket frame + smooth Dark Tan (28) seat cushion, backrest pad & sculpted headrest!
+    for side in (-1, 1):
+        xc = 60.0 * side
+        # Crash-attenuation pedestal & seat pan (p=26..28, Z=-760..-700, X=±40..±80 on exact 20-LDU floor studs!)
+        _ps(model, "3022",  COL_UPPER,    xc, y_plate(26), -720.0, N_UP, N_PZ, "m1_interior")
+        _ps(model, "3021",  COL_GLASS,    xc, y_plate(27), -730.0, N_UP, N_PX, "m1_interior")  # 2x3 Z=-760..-700
+        # Smooth Dark Tan (28) seat cushion (Z=-760..-720, p=28)
+        _ps(model, "3068b", COL_SEAT_PAD, xc, y_plate(28), -740.0, N_UP, N_PZ, "m1_interior")
+        # Tall armored backrest (Z=-720..-700, p=28..35) with DBG armored shell & Dark Tan headrest!
+        _ps(model, "3004",  COL_UPPER,    xc, y_plate(28), -710.0, N_UP, N_PZ, "m1_interior")
+        _ps(model, "3004",  COL_UPPER,    xc, y_plate(31), -710.0, N_UP, N_PZ, "m1_interior")
+        _ps(model, "3023",  COL_SEAT_PAD, xc, y_plate(34), -710.0, N_UP, N_PZ, "m1_interior")
+        _ps(model, "85984", COL_SEAT_PAD, xc, y_plate(35), -710.0, N_UP, N_NZ, "m1_interior")  # Sculpted headrest!
+
+    # 7) OPEN CENTRAL COCKPIT-TO-CABIN COMPANIONWAY BULKHEAD (Z = -660..-640) & TILED AFT DECK (Z = -640..-560)
+    #    4-stud-wide (80 LDU = 3.2 cm) OPEN CENTRAL WALKWAY connecting flight deck to M2 cargo bay!
     for pb in (26, 29, 32, 35):
-        _fill_rect(model, -100.0, 100.0, -660.0, -640.0, y_plate(pb), COL_GLASS, True, "m1_core", z_strips=False)
+        _fill_rect(model, -100.0, -40.0, -660.0, -640.0, y_plate(pb), COL_GLASS, True, "m1_core", z_strips=False)
+        _fill_rect(model,   40.0, 100.0, -660.0, -640.0, y_plate(pb), COL_GLASS, True, "m1_core", z_strips=False)
+    # Overhead doorway lintel beam spanning across X=-100..+100 at p=38..40 (clears 4-stud walkway underneath!)
     _fill_rect(model, -100.0, 100.0, -660.0, -640.0, y_plate(38), COL_GLASS, False, "m1_core", z_strips=False)
     _fill_rect(model, -100.0, 100.0, -660.0, -640.0, y_plate(39), COL_GLASS, False, "m1_core", z_strips=False)
+    # Smooth LBG non-slip tiled aft companionway floor (Z=-640..-560, X=-80..+80, p=26) + center aisle tile!
+    _fill_tiles(model, -80.0, 80.0, -640.0, -560.0, y_plate(26), COL_LOWER, "m1_interior")
+    _ps(model, "3068b", COL_UPPER, 0.0, y_plate(26), -680.0, N_UP, N_PZ, "m1_interior")
 
 
 # =============================================================================
 # 3. HINGED 11.5-DEG SMOOTH MACRO-TILE TUMBLEHOME UPPER CABIN WALLS (METHOD D!)
 # =============================================================================
 def _build_hinged_tumblehome_walls(model: LDrawModel):
-    """Build Brick-Veteran-grade smooth 11.5-deg hinged tumblehome upper cabin walls (Z = -760..-540).
-
-    Exact mesh-calibrated fit against v22_real_oml_nose.obj (Z=-750..-540):
-      - Pivot axis: X_piv = ±130.0 LDU, Y_piv = -72.0 LDU (p=27 Technic Brick 6541 on 1x1 plate spacer).
-      - Tilt angle: theta* = 11.5 deg inward -> outer tile surface at u=+34.0 matches OML to <2 LDU
-        from Y=-94 (X=169) up to Y=+23 (X=145), sealing flush beneath the p=41 24309 curved roof shoulder!
-      - 4 coaxial 2780 friction-pin hinges per side (Z_fixed -> 2780 -> sideways tilted 6541):
-          (-750/-740/-730), (-690/-680/-670), (-610/-600/-590), (-570/-560/-550).
-      - Outer skin (100% studless, spanning v = -30..+90 = 6 studs tall, Z = -760..-540 = 11 studs long):
-          * Z=-660..-540 (6x6 studs): ONE monolithic 10202 Tile 6x6 (0 seams!).
-          * Z=-760..-660 (5x6 studs): 2 recessed smoked Trans-Black (40) crew windows (3069b over Black)
-            framed cleanly in DBG smooth tiles (87079 / 63864 / 2431 / 3069b / 3070b).
-    """
+    """Build Brick-Veteran-grade smooth 11.5-deg hinged tumblehome upper cabin walls (Z = -760..-540)."""
     theta = math.radians(11.5)
     ct, st = math.cos(theta), math.sin(theta)
-    y_piv = y_plate(27) + 14.0  # -72.0 LDU (raised 1 plate so top edge Y=+23.0 seals flush under p=41 roof!)
+    y_piv = y_plate(27) + 14.0  # -72.0 LDU
 
     hinge_triplets = [
         (-750.0, -740.0, -730.0),
@@ -765,21 +830,20 @@ def _build_hinged_tumblehome_walls(model: LDrawModel):
             model.place_ldu("2780", COL_GLASS, x_piv, y_piv, z_pin, R_PIN_Z, custom_shape="m1_cockpit")
             _pt("6541", COL_CORE, -14.0, 0.0, z_tlt, N_PZ, "m1_cockpit")
 
-        # 2) Layer 1 Backing Plates (u = +10..+18):
-        #    1x1 spacer plates (3024) ONLY on the 4 tilted 6541 bricks (+5.6 LDU clearance from fixed 6541!)
+        # 2) Layer 1 Backing Plates (u = +10..+18)
         for _, _, z_tlt in hinge_triplets:
             _pt("3024", COL_UPPER, 10.0, 0.0, z_tlt, u_up, "m1_cockpit")
-        _pt("3031", COL_GLASS, 10.0,  50.0, -720.0, u_up, "m1_cockpit")   # 4x4 Black Z=-760..-680, v=+10..+90
-        _pt("3710", COL_GLASS, 10.0,  50.0, -670.0, N_PZ, "m1_cockpit")   # 1x4 Black Z=-680..-660, v=+10..+90
-        _pt("3032", COL_UPPER, 10.0,  50.0, -600.0, u_up, "m1_cockpit")   # 4x6 DBG Z=-660..-540, v=+10..+90
+        _pt("3031", COL_GLASS, 10.0,  50.0, -720.0, u_up, "m1_cockpit")
+        _pt("3710", COL_GLASS, 10.0,  50.0, -670.0, N_PZ, "m1_cockpit")
+        _pt("3032", COL_UPPER, 10.0,  50.0, -600.0, u_up, "m1_cockpit")
 
-        # 3) Layer 2 Cross-Laminated Structural Plates (u = +18..+26) + Recessed Trans-Black Crew Windows!
-        _pt("3032", COL_UPPER, 18.0,  30.0, -600.0, u_up, "m1_cockpit")   # 4x6 DBG v=-10..+70, Z=-660..-540
-        _pt("3460", COL_UPPER, 18.0,  80.0, -680.0, u_up, "m1_cockpit")   # 1x8 header bridging Z=-760..-600
-        _pt("3623", COL_UPPER, 18.0,  80.0, -570.0, u_up, "m1_cockpit")   # 1x3 header Z=-600..-540
-        _pt("3023", COL_UPPER, 18.0,   0.0, -740.0, u_up, "m1_cockpit")   # 1x2 sill Z=-760..-720
-        _pt("3710", COL_UPPER, 18.0,  30.0, -710.0, N_PZ, "m1_cockpit")   # 1x4 vertical mullion v=-10..+70!
-        _pt("3023", COL_UPPER, 18.0,   0.0, -680.0, u_up, "m1_cockpit")   # 1x2 sill Z=-700..-660
+        # 3) Layer 2 Cross-Laminated Structural Plates (u = +18..+26) + Recessed Trans-Black Crew Windows
+        _pt("3032", COL_UPPER, 18.0,  30.0, -600.0, u_up, "m1_cockpit")
+        _pt("3460", COL_UPPER, 18.0,  80.0, -680.0, u_up, "m1_cockpit")
+        _pt("3623", COL_UPPER, 18.0,  80.0, -570.0, u_up, "m1_cockpit")
+        _pt("3023", COL_UPPER, 18.0,   0.0, -740.0, u_up, "m1_cockpit")
+        _pt("3710", COL_UPPER, 18.0,  30.0, -710.0, N_PZ, "m1_cockpit")
+        _pt("3023", COL_UPPER, 18.0,   0.0, -680.0, u_up, "m1_cockpit")
         for z_win in (-740.0, -680.0):
             for v_win in (20.0, 40.0, 60.0):
                 _pt("3069b", COL_TINT, 18.0, v_win, z_win, u_up, "m1_glass")
@@ -805,12 +869,11 @@ def _build_hinged_tumblehome_walls(model: LDrawModel):
 
 def build_m1_nose_cockpit() -> LDrawModel:
     model = LDrawModel(
-        "V-22 Osprey M1 v12 — Method D Smooth Hybrid (11.5-deg Hinged Tumblehome, SNOT Radome & 67759 Canopy, 1:17.03)"
+        "V-22 Osprey M1 v13 — Smooth Curved Forehead, Full MV-22B Cockpit Interior & 11.5-deg Hinged Tumblehome (1:17.03)"
     )
 
     # =========================================================================
     # PART A: RAISED LBG SMOOTH BOAT-HULL BELLY, V1 DOCKING & ±164 MACRO-TILE FLANKS
-    # (Z = -760 .. -540, Y = -278 [p=3] .. +50 [p=44])
     # =========================================================================
     _ps(model, "3894", COL_LOWER,    0.0, y_plate(3), -550.0, N_UP, N_PZ, "m1_dock")
     _ps(model, "3700", COL_LOWER,   80.0, y_plate(3), -550.0, N_UP, N_PZ, "m1_dock")
@@ -819,15 +882,13 @@ def build_m1_nose_cockpit() -> LDrawModel:
     _ps(model, "3005", COL_LOWER, -110.0, y_plate(3), -550.0, N_UP, N_PZ, "m1_dock")
     _fill_rect(model, -120.0, 120.0, -760.0, -560.0, y_plate(3), COL_LOWER, False, "m1_belly", z_strips=True)
     _fill_rect(model, -120.0, 120.0, -760.0, -560.0, y_plate(4), COL_LOWER, False, "m1_belly", z_strips=False)
-    # Continuous smooth inverted-curved LBG lower boat-hull chine at p=3..5 (Y=-278..-262, X=±120..±160!)
     for sx in (-1, 1):
         _place_inv_curved_chine_strip(model, sx, 160.0 * sx, -760.0, -540.0, 3, COL_LOWER, "m1_belly")
-    # p=5 bridge deck (Z=-760..-560 full-width X=-160..+160; at Z=-560..-540 X=±120..±160 flanking 3894/3700!)
     _fill_rect(model, -160.0, 160.0, -760.0, -560.0, y_plate(5), COL_LOWER, False, "m1_belly", z_strips=True)
     _fill_rect(model, -160.0,-120.0, -560.0, -540.0, y_plate(5), COL_LOWER, False, "m1_belly", z_strips=False)
     _fill_rect(model,  120.0, 160.0, -560.0, -540.0, y_plate(5), COL_LOWER, False, "m1_belly", z_strips=False)
 
-    # Smooth SNOT Macro-Tile LBG Lower Hull Belt (p=6..9, Y=-254..-230, X=±168 -> ZERO exposed horizontal plate edges!)
+    # Smooth SNOT Macro-Tile LBG Lower Hull Belt (p=6..9, Y=-254..-230, X=±168)
     _fill_rect(model, -140.0, 140.0, -760.0, -540.0, y_plate(6), COL_LOWER, False, "m1_belly", z_strips=False)
     _fill_rect(model, -140.0, 140.0, -760.0, -540.0, y_plate(7), COL_LOWER, False, "m1_belly", z_strips=True)
     for side in (-1, 1):
@@ -836,11 +897,10 @@ def build_m1_nose_cockpit() -> LDrawModel:
         for zc in (-740.0, -700.0, -660.0, -620.0, -580.0):
             _ps(model, "11211", COL_LOWER, 150.0 * side, y_plate(6), zc, N_UP, zh_brick, "m1_belly")
         _ps(model, "87087", COL_LOWER, 150.0 * side, y_plate(6), -550.0, N_UP, zh_brick, "m1_belly")
-        # Monolithic smooth LBG tiles (4162 1x8 + 63864 1x3 -> outer face X=±168.0, Y=-250..-230 flush with ±164 flank!)
         _ps(model, "4162",  COL_LOWER, 160.0 * side, y_plate(6) + 14.0, -680.0, n_face, N_UP, "m1_belly")
         _ps(model, "63864", COL_LOWER, 160.0 * side, y_plate(6) + 14.0, -570.0, n_face, N_UP, "m1_belly")
 
-    # Full-Beam Counter-Shaded Waterline Deck p=8 BRIDGING Z = -980..-540 (LBG 71, trimmed clear of p=6..9 SNOT belt!)
+    # Full-Beam Counter-Shaded Waterline Deck p=8 BRIDGING Z = -980..-540
     _fill_rect(model,  -40.0,  40.0, -960.0, -540.0, y_plate(8), COL_LOWER, False, "m1_belly", z_strips=True)
     for sx in (-1.0, 1.0):
         x0, x1 = (40.0, 80.0) if sx > 0 else (-80.0, -40.0)
@@ -852,14 +912,14 @@ def build_m1_nose_cockpit() -> LDrawModel:
         x0, x1 = (120.0, 140.0) if sx > 0 else (-140.0, -120.0)
         _fill_rect(model, x0, x1, -800.0, -540.0, y_plate(8), COL_LOWER, False, "m1_belly", z_strips=True)
 
-    # Glass-Smooth ±164 LDU MACRO-TILE SNOT Aft Cabin Flanks (Z = -760..-540 -> 10202 6x6 + 69729 2x6!)
+    # Glass-Smooth ±164 LDU MACRO-TILE SNOT Aft Cabin Flanks
     for side in (-1, 1):
         _build_smooth_aft_snot_flank_164(model, side, -760.0, -540.0, 9, 3, "m1_flank")
     for pb in (9, 12, 15, 18, 21):
         _fill_rect(model, -120.0, 120.0, -560.0, -540.0, y_plate(pb), COL_UPPER, True, "m1_dock", z_strips=False)
         _fill_rect(model, -120.0, 120.0, -740.0, -720.0, y_plate(pb), COL_CORE,  True, "m1_core", z_strips=False)
 
-    # Continuous Main Cockpit Floor Decks p=24 (transverse X-tie across ALL X=-160..+160!) & p=25!
+    # Continuous Main Cockpit Floor Decks p=24 & p=25
     _fill_rect(model, -140.0, 140.0, -880.0, -840.0, y_plate(24), COL_UPPER, False, "m1_cockpit", z_strips=False)
     _fill_rect(model, -160.0, 160.0, -840.0, -540.0, y_plate(24), COL_UPPER, False, "m1_cockpit", z_strips=False)
 
@@ -880,18 +940,25 @@ def build_m1_nose_cockpit() -> LDrawModel:
     _build_smooth_snot_curved_nose(model)
 
     # =========================================================================
-    # PART C: 67759 CANOPY + HINGED 11.5-DEG SMOOTH TUMBLEHOME CABIN WALLS
+    # PART C: 67759 CANOPY + FULL MV-22B COCKPIT INTERIOR + 11.5-DEG HINGED WALLS
     # =========================================================================
     _build_conical_wraparound_canopy(model)
     _build_hinged_tumblehome_walls(model)
 
     # =========================================================================
-    # PART D: LOWERED FLUSH SKYLIGHT ROOF (EXACT Y_top = +50.0!) + 24309 CURVED SHOULDERS
+    # PART D: CONTINUOUS SWEPT-CURVE FOREHEAD (93606), FLUSH SMOKED SKYLIGHTS & ROOF
+    #   Replaces choppy 2-step brow/skylight cliff with ONE continuous sweeping forehead:
+    #     - Center & Outer Forehead (X=0, X=±80): 4-stud sweeping 93606 curved slopes (Z=-760..-680)!
+    #     - Twin Pilot Skylights (X=±20..±60): flush 3039 (p=38..41) -> 3039 (p=41..44) -> 2431 tiles!
+    #     - Outer Roof Shoulders (X=±80..±140): smooth 11477/15068 forward curve -> 24309/50950 ribbon!
     # =========================================================================
-    _fill_rect(model,  -20.0,   20.0, -740.0, -680.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=True)
-    _fill_rect(model, -120.0,  -80.0, -740.0, -680.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=True)
-    _fill_rect(model,   80.0,  120.0, -740.0, -680.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=True)
-    _fill_rect(model, -120.0,  120.0, -680.0, -560.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=False)
+    # Continuous longitudinal ceiling beams at p=40 (Y=+18..+26) spanning Z=-720..-560 (clear of 24309/50950 at Z=-780..-720)
+    # to rigidly cantilever 93606 forehead across Z=-660 lintel while leaving real open skylight shafts at X=±20..±60, Z=-740..-680!
+    _fill_rect(model,  -20.0,   20.0, -720.0, -560.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=True)
+    _fill_rect(model, -120.0,  -60.0, -720.0, -560.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=True)
+    _fill_rect(model,   60.0,  120.0, -720.0, -560.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=True)
+    _fill_rect(model,  -60.0,  -20.0, -680.0, -560.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=True)
+    _fill_rect(model,   20.0,   60.0, -680.0, -560.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=True)
     # Aft V1 Docking Roof Beam (p=40..43, Z=-550, X=-80..+80)
     _ps(model, "3894", COL_UPPER,   0.0, y_plate(40), -550.0, N_UP, N_PZ, "m1_dock")
     _ps(model, "6541", COL_UPPER,  70.0, y_plate(40), -550.0, N_UP, N_PZ, "m1_dock")
@@ -899,37 +966,44 @@ def build_m1_nose_cockpit() -> LDrawModel:
     _fill_rect(model, -120.0,  -80.0, -560.0, -540.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=False)
     _fill_rect(model,   80.0,  120.0, -560.0, -540.0, y_plate(40), COL_UPPER, False, "m1_roof", z_strips=False)
 
-    # Forehead Center Curved Spine (X=-20..+20) + Aerodynamic Curved Corners (X=±80..±120) at p=41..44 (top = EXACT Y=+50.0!)
-    _ps(model, "24309", COL_UPPER,    0.0, y_plate(41), -730.0, N_UP, N_PZ, "m1_roof")
-    _ps(model, "80178", COL_UPPER, -100.0, y_plate(41), -730.0, N_UP, N_PZ, "m1_roof")
-    _ps(model, "80177", COL_UPPER,  100.0, y_plate(41), -730.0, N_UP, N_PZ, "m1_roof")
+    # Sweeping 4-Stud Curved Forehead Ribs (93606: Z=-760..-680, p=41..44 -> exact Y=+50.0, ZERO step over 24309!)
+    _ps(model, "93606", COL_UPPER,   0.0, y_plate(41), -720.0, N_UP, N_PZ, "m1_roof")
+    _ps(model, "93606", COL_UPPER, -80.0, y_plate(41), -720.0, N_UP, N_PZ, "m1_roof")
+    _ps(model, "93606", COL_UPPER,  80.0, y_plate(41), -720.0, N_UP, N_PZ, "m1_roof")
 
-    # TWIN TRANSPARENT OVERHEAD COCKPIT SKYLIGHTS (Trans-Black 40, X=±20..±80, Z=-760..-640, top = EXACT Y=+50.0, ZERO STUDS!)
+    # Twin Continuous Flush Smoked Overhead Skylights (Trans-Black 40, X=±20..±60, Z=-760..-640, top EXACT Y=+50.0!)
+    # Lower 3039 (Z=-780..-740, p=38..41) -> Upper 3039 (Z=-760..-720, p=41..44) -> 2431 flat panes (Z=-720..-640, p=43)!
     for sx in (-1.0, 1.0):
-        for x_abs in (30.0, 50.0, 70.0):
-            _ps(model, "3023",  COL_TINT, x_abs * sx, y_plate(41), -740.0, N_UP, N_PX, "m1_glass")
-            _ps(model, "54200", COL_TINT, x_abs * sx, y_plate(42), -750.0, N_UP, N_PZ, "m1_glass")
-            _ps(model, "3024",  COL_TINT, x_abs * sx, y_plate(42), -730.0, N_UP, N_PZ, "m1_glass")
-            _ps(model, "3070b", COL_TINT, x_abs * sx, y_plate(43), -730.0, N_UP, N_PZ, "m1_glass")
-        for x_abs in (30.0, 50.0, 70.0):
+        _ps(model, "3039", COL_TINT, 40.0 * sx, y_plate(41), -730.0, N_UP, N_PZ, "m1_glass")
+        for x_abs in (30.0, 50.0):
             _ps(model, "2431", COL_TINT, x_abs * sx, y_plate(43), -680.0, N_UP, N_PX, "m1_glass")
 
-    # Center Roof Spine & Solid Aft Roof Core (X=-80..+80, p=41..42, Y=+26..+42)
-    _fill_rect(model, -20.0, 20.0, -700.0, -680.0, y_plate(41), COL_UPPER, False, "m1_roof", z_strips=False)
-    _fill_rect(model, -20.0, 20.0, -700.0, -680.0, y_plate(42), COL_UPPER, False, "m1_roof", z_strips=False)
+    # Unbroken Flush Outer Forehead Shoulder Blend (X=±100..±140, Z=-740..-680 -> ALL flush at Y=+50.0, ZERO notch!)
+    for sx in (-1.0, 1.0):
+        zh_in = N_NX if sx > 0 else N_PX
+        # 2x3 cantilevered base plate (p=41, Z=-740..-680, anchored on p=40 at Z=-720..-680, clears 50950 below!)
+        _ps(model, "3021",  COL_UPPER, 120.0 * sx, y_plate(41), -710.0, N_UP, N_PX,  "m1_roof")
+        # Flush Y=+50 curved outer shoulder (p=42..44): 11477 (Z=-730) + 15068 (Z=-700) flowing into 24309 ribbon!
+        _ps(model, "11477", COL_UPPER, 120.0 * sx, y_plate(42), -730.0, N_UP, zh_in, "m1_roof")
+        _ps(model, "15068", COL_UPPER, 120.0 * sx, y_plate(42), -700.0, N_UP, zh_in, "m1_roof")
+
+    # Solid Aft Roof Core (X=-80..+80, Z=-680..-560, p=41..42)
     _fill_rect(model, -80.0, 80.0, -680.0, -560.0, y_plate(41), COL_UPPER, False, "m1_roof", z_strips=False)
     _fill_rect(model, -80.0, 80.0, -680.0, -560.0, y_plate(42), COL_UPPER, False, "m1_roof", z_strips=True)
 
-    # UNBROKEN LONGITUDINAL 24309 CURVED ROOF SHOULDER RIBBON (Z=-700..-540, X=±80..±140, p=41..44 -> top Y=+50.0!)
+    # UNBROKEN LONGITUDINAL CURVED ROOF SHOULDER RIBBON (Z=-680..-540, X=±80..±140 -> 3x 24309 + 1x 50950!)
     for sx in (-1.0, 1.0):
         zh_in = N_NX if sx > 0 else N_PX
-        for zc in (-680.0, -640.0, -600.0, -560.0):
+        for zc in (-660.0, -620.0, -580.0):
             _ps(model, "24309", COL_UPPER, 110.0 * sx, y_plate(41), zc, N_UP, zh_in, "m1_roof")
+        _ps(model, "50950", COL_UPPER, 110.0 * sx, y_plate(41), -550.0, N_UP, zh_in, "m1_roof")
 
-    # Center DBG Roof Mullion Strip between the 2 Skylights (X=-20..+20, Z=-700..-640, p=43)
-    _ps(model, "26603", COL_UPPER, 0.0, y_plate(43), -670.0, N_UP, N_PX, "m1_roof")
+    # Flush Roof Tiles Flanking Skylights (Z=-680..-640, p=43, top EXACT Y=+50.0!)
+    _ps(model, "3068b", COL_UPPER,   0.0, y_plate(43), -660.0, N_UP, N_PZ, "m1_roof")
+    _ps(model, "3069b", COL_UPPER, -70.0, y_plate(43), -660.0, N_UP, N_PX, "m1_roof")
+    _ps(model, "3069b", COL_UPPER,  70.0, y_plate(43), -660.0, N_UP, N_PX, "m1_roof")
 
-    # Monolithic MACRO-TILED Dorsal Roof Aft of Skylights (Z=-640..-540, p=43, top EXACT Y=+50.0!) + Orange Beacon at Z=-590!
+    # Monolithic MACRO-TILED Dorsal Roof Aft of Skylights (Z=-640..-540, p=43, top EXACT Y=+50.0!) + Orange Beacon!
     _fill_tiles(model, -80.0, 80.0, -640.0, -600.0, y_plate(43), COL_UPPER, "m1_roof")
     _ps(model, "63864", COL_UPPER,  -50.0, y_plate(43), -590.0, N_UP, N_PZ, "m1_roof")
     _ps(model, "3024",  COL_UPPER,  -10.0, y_plate(43), -590.0, N_UP, N_PZ, "m1_roof")
@@ -948,6 +1022,8 @@ def _classify(pp) -> str:
         return "belly_chin_flir"
     if "greeble" in tag:
         return "functional_greebling"
+    if "interior" in tag:
+        return "cockpit_interior"
     if "nose" in tag or "cheek" in tag or "radar" in tag:
         return "sculpted_nose_cone"
     if "glass" in tag:
@@ -966,13 +1042,14 @@ def main():
 
     submodel_defs = [
         ("aft_docking_bulkhead",    "Aft V1 Docking Bulkhead (Z=-540)"),
-        ("internal_core",           "Internal Monocoque Core, Pitch-Black Cockpit, 45-deg Mullions & Seats"),
-        ("belly_chin_flir",         "LBG Smooth 32803 Inverted-Curved Lower Hull, Chin & Swiveling FLIR"),
+        ("internal_core",           "Internal Monocoque Core, 45-deg Mullions & Companionway Bulkhead"),
+        ("belly_chin_flir",         "LBG Smooth 32803 Inverted-Curved Lower Hull, SNOT Belt & Swiveling FLIR"),
         ("sculpted_nose_cone",      "DBG Full-Volume Dual-88930 Radome & Smooth 24309 SNOT Cheek Ribbons"),
-        ("cockpit_shell_flanks",    "Macro-Tile ±164 Lower Flanks & 13.7-deg Hinged Tumblehome Upper Cabin Walls"),
+        ("cockpit_shell_flanks",    "Macro-Tile ±164 Lower Flanks & 11.5-deg Hinged Tumblehome Upper Cabin Walls"),
+        ("cockpit_interior",        "Detailed MV-22B Flight Deck: 4 Color MFDs, Center Pedestal, Dual TCLs, Cyclic Sticks & Armored Seats"),
         ("conical_canopy",          "Blueprint-Calibrated Monolithic LEGO 67759 Conical Canopy"),
-        ("cockpit_glazing",         "Trans-Black Eyebrow, Overhead Skylights, Recessed Hinged Crew & Lower Windows"),
-        ("curved_brow_roof",        "Flush Y=+50 Dorsal Roof, Open Skylight Frame & Unbroken 24309 Roof Shoulders"),
+        ("cockpit_glazing",         "Continuous Flush 3039->2431 Smoked Overhead Skylights, Recessed Side & Lower Windows"),
+        ("curved_brow_roof",        "Sweeping 93606 Curved Forehead, 24309/50950 Roof Shoulders & Modular Macro-Tiled Roof"),
         ("functional_greebling",    "Authentic V-22 Beacon, Refueling Probe, Louvers, Sensors & Light"),
     ]
 
@@ -989,17 +1066,17 @@ def main():
         prefix="v22_m1_nose_cockpit",
         submodel_defs=submodel_defs,
         classify_fn=_classify,
-        open_exclude_groups={"curved_brow_roof"},
+        open_exclude_groups={"curved_brow_roof", "cockpit_glazing"},
         meta={
-            "title": "V-22 Osprey M1 v12 — Method D Smooth Hybrid (13.7-deg Hinged Tumblehome, SNOT Radome & 67759 Canopy)",
+            "title": "V-22 Osprey M1 v13 — Smooth Curved Forehead, Full MV-22B Cockpit Interior & 11.5-deg Hinged Tumblehome",
             "scale": "1:17.03",
             "docking_z": -540.0,
         },
     )
 
-    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M1 v12) ===")
+    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M1 v13) ===")
     ja = audit_mechanical_joints(model)
-    print(f"M1 v12 Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
+    print(f"M1 v13 Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
           f"components={ja['num_components']}, floating={len(ja['floating_parts'])}, "
           f"zero_joint={len(ja['zero_joint_parts'])}, panels<2={len(ja['under_constrained_panels'])}")
     if ja["floating_parts"]:
@@ -1007,9 +1084,10 @@ def main():
     if ja["zero_joint_parts"]:
         print("  ZERO_JOINT SAMPLE:", ja["zero_joint_parts"][:15])
     assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0 and len(ja["zero_joint_parts"]) == 0, \
-        "M1 v12 mechanical joint audit failed!"
+        "M1 v13 mechanical joint audit failed!"
 
 
 if __name__ == "__main__":
     main()
+
 
