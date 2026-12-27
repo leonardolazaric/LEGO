@@ -517,13 +517,13 @@ def _build_smooth_snot_curved_nose(model: LDrawModel):
     # -------------------------------------------------------------------------
     # B. CROSS-LAMINATED 5-PLATE-ALIGNED INTERNAL MONOCOQUE CORE (p=9..24)
     # -------------------------------------------------------------------------
-    # Tier 0 Core (p = 9..14)
-    _fill_rect(model, -120.0, 120.0, -840.0, -760.0, y_plate(9),  COL_CORE, True,  "m1_core", z_strips=False)
-    _fill_rect(model, -100.0, 100.0, -900.0, -840.0, y_plate(9),  COL_CORE, True,  "m1_core", z_strips=False)
+    # Tier 0 Core (p = 9..14, cheek step shifted to Z=-820 for sleeker S3/S4/B5 taper!)
+    _fill_rect(model, -120.0, 120.0, -820.0, -760.0, y_plate(9),  COL_CORE, True,  "m1_core", z_strips=False)
+    _fill_rect(model, -100.0, 100.0, -900.0, -820.0, y_plate(9),  COL_CORE, True,  "m1_core", z_strips=False)
     _fill_rect(model,  -80.0,  80.0, -940.0, -900.0, y_plate(9),  COL_CORE, True,  "m1_core", z_strips=False)
     _fill_rect(model,  -40.0,  40.0, -980.0, -940.0, y_plate(9),  COL_CORE, True,  "m1_core", z_strips=False)
-    _fill_rect(model, -120.0, 120.0, -840.0, -740.0, y_plate(12), COL_CORE, False, "m1_core", z_strips=False)
-    _fill_rect(model, -100.0, 100.0, -900.0, -840.0, y_plate(12), COL_CORE, False, "m1_core", z_strips=False)
+    _fill_rect(model, -120.0, 120.0, -820.0, -740.0, y_plate(12), COL_CORE, False, "m1_core", z_strips=False)
+    _fill_rect(model, -100.0, 100.0, -900.0, -820.0, y_plate(12), COL_CORE, False, "m1_core", z_strips=False)
     _fill_rect(model,  -80.0,  80.0, -940.0, -900.0, y_plate(12), COL_CORE, False, "m1_core", z_strips=False)
     _fill_rect(model,  -40.0,  40.0, -980.0, -940.0, y_plate(12), COL_CORE, False, "m1_core", z_strips=False)
     _fill_rect(model,  -40.0,  40.0, -980.0, -740.0, y_plate(13), COL_CORE, False, "m1_core", z_strips=True)
@@ -533,15 +533,15 @@ def _build_smooth_snot_curved_nose(model: LDrawModel):
         x0, x1 = (80.0, 100.0) if sx > 0 else (-100.0, -80.0)
         _fill_rect(model, x0, x1, -900.0, -740.0, y_plate(13), COL_CORE, False, "m1_core", z_strips=True)
         x0, x1 = (100.0, 120.0) if sx > 0 else (-120.0, -100.0)
-        _fill_rect(model, x0, x1, -840.0, -740.0, y_plate(13), COL_CORE, False, "m1_core", z_strips=True)
+        _fill_rect(model, x0, x1, -820.0, -740.0, y_plate(13), COL_CORE, False, "m1_core", z_strips=True)
 
     # Tier 1 Core (p = 14..19)
-    _fill_rect(model, -120.0, 120.0, -840.0, -760.0, y_plate(14), COL_CORE, True,  "m1_core", z_strips=False)
-    _fill_rect(model, -100.0, 100.0, -900.0, -840.0, y_plate(14), COL_CORE, True,  "m1_core", z_strips=False)
+    _fill_rect(model, -120.0, 120.0, -820.0, -760.0, y_plate(14), COL_CORE, True,  "m1_core", z_strips=False)
+    _fill_rect(model, -100.0, 100.0, -900.0, -820.0, y_plate(14), COL_CORE, True,  "m1_core", z_strips=False)
     _fill_rect(model,  -80.0,  80.0, -940.0, -900.0, y_plate(14), COL_CORE, True,  "m1_core", z_strips=False)
     _fill_rect(model,  -40.0,  40.0, -980.0, -940.0, y_plate(14), COL_CORE, True,  "m1_core", z_strips=False)
-    _fill_rect(model, -120.0, 120.0, -840.0, -740.0, y_plate(17), COL_CORE, False, "m1_core", z_strips=False)
-    _fill_rect(model, -100.0, 100.0, -900.0, -840.0, y_plate(17), COL_CORE, False, "m1_core", z_strips=False)
+    _fill_rect(model, -120.0, 120.0, -820.0, -740.0, y_plate(17), COL_CORE, False, "m1_core", z_strips=False)
+    _fill_rect(model, -100.0, 100.0, -900.0, -820.0, y_plate(17), COL_CORE, False, "m1_core", z_strips=False)
     _fill_rect(model,  -80.0,  80.0, -940.0, -900.0, y_plate(17), COL_CORE, False, "m1_core", z_strips=False)
     _fill_rect(model,  -40.0,  40.0, -980.0, -940.0, y_plate(17), COL_CORE, False, "m1_core", z_strips=False)
     _fill_rect(model,  -40.0,  40.0, -980.0, -740.0, y_plate(18), COL_CORE, False, "m1_core", z_strips=True)
@@ -551,21 +551,24 @@ def _build_smooth_snot_curved_nose(model: LDrawModel):
         x0, x1 = (80.0, 100.0) if sx > 0 else (-100.0, -80.0)
         _fill_rect(model, x0, x1, -900.0, -740.0, y_plate(18), COL_CORE, False, "m1_core", z_strips=True)
         x0, x1 = (100.0, 120.0) if sx > 0 else (-120.0, -100.0)
-        _fill_rect(model, x0, x1, -840.0, -740.0, y_plate(18), COL_CORE, False, "m1_core", z_strips=True)
+        _fill_rect(model, x0, x1, -820.0, -740.0, y_plate(18), COL_CORE, False, "m1_core", z_strips=True)
 
-    # Tier 2 Core (p = 19..24 for Z=-940..-760; p = 19 single base plate for Z=-1000..-940 under sweeping 24309/80177!)
-    _fill_rect(model, -120.0, 120.0, -840.0, -760.0, y_plate(19), COL_CORE, True,  "m1_core", z_strips=False)
-    _fill_rect(model, -100.0, 100.0, -900.0, -840.0, y_plate(19), COL_CORE, True,  "m1_core", z_strips=False)
+    # Tier 2 Core (p = 19..24 for Z=-940..-760; p = 19 sealed under 80178/80177 at X=±70 to eliminate B3 red pocket!)
+    _fill_rect(model, -120.0, 120.0, -820.0, -760.0, y_plate(19), COL_CORE, True,  "m1_core", z_strips=False)
+    _fill_rect(model, -100.0, 100.0, -900.0, -820.0, y_plate(19), COL_CORE, True,  "m1_core", z_strips=False)
     _fill_rect(model,  -80.0,  80.0, -940.0, -900.0, y_plate(19), COL_CORE, True,  "m1_core", z_strips=False)
     _fill_rect(model,  -60.0,  60.0, -1000.0, -940.0, y_plate(19), COL_UPPER, False, "m1_nose", z_strips=True)
-    _fill_rect(model, -120.0, 120.0, -840.0, -740.0, y_plate(22), COL_CORE, False, "m1_core", z_strips=False)
-    _fill_rect(model, -100.0, 100.0, -900.0, -840.0, y_plate(22), COL_CORE, False, "m1_core", z_strips=False)
+    for sx in (-1.0, 1.0):
+        # Seals underside of tapered 80178/80177 wedge at X=±60..±80, Z=-980..-940 (eliminates B3 red cavity!)
+        _ps(model, "3023", COL_UPPER, 70.0 * sx, y_plate(19), -960.0, N_UP, N_PX, "m1_nose")
+    _fill_rect(model, -120.0, 120.0, -820.0, -740.0, y_plate(22), COL_CORE, False, "m1_core", z_strips=False)
+    _fill_rect(model, -100.0, 100.0, -900.0, -820.0, y_plate(22), COL_CORE, False, "m1_core", z_strips=False)
     _fill_rect(model,  -80.0,  80.0, -940.0, -900.0, y_plate(22), COL_CORE, False, "m1_core", z_strips=False)
     _fill_rect(model,  -80.0,  80.0, -940.0, -740.0, y_plate(23), COL_CORE, False, "m1_core", z_strips=True)
     _fill_rect(model, -100.0, -80.0, -900.0, -740.0, y_plate(23), COL_CORE, False, "m1_core", z_strips=True)
     _fill_rect(model,   80.0, 100.0, -900.0, -740.0, y_plate(23), COL_CORE, False, "m1_core", z_strips=True)
-    _fill_rect(model, -120.0,-100.0, -840.0, -740.0, y_plate(23), COL_CORE, False, "m1_core", z_strips=True)
-    _fill_rect(model,  100.0, 120.0, -840.0, -740.0, y_plate(23), COL_CORE, False, "m1_core", z_strips=True)
+    _fill_rect(model, -120.0,-100.0, -820.0, -740.0, y_plate(23), COL_CORE, False, "m1_core", z_strips=True)
+    _fill_rect(model,  100.0, 120.0, -820.0, -740.0, y_plate(23), COL_CORE, False, "m1_core", z_strips=True)
 
     # -------------------------------------------------------------------------
     # C. THREE GLASS-SMOOTH SIDEWAYS SNOT CURVED-SLOPE CHEEK RIBBONS (p = 9..24)
@@ -575,13 +578,12 @@ def _build_smooth_snot_curved_nose(model: LDrawModel):
 
         # --- TIER 0 (p = 9..14, Y = -230..-190, yc = -210.0) ---
         yc0 = y_plate(9) + 20.0
-        _place_22885_row(model, 140.0 * side, side, -840.0, -760.0, 9, COL_CORE, "m1_nose")
-        _ps(model, "93606", COL_UPPER, 140.0 * side, yc0, -800.0, n_face, N_PZ, "m1_nose")
-        _place_22885_row(model, 120.0 * side, side, -900.0, -840.0, 9, COL_CORE, "m1_nose")
-        _ps(model, "24309", COL_UPPER, 120.0 * side, yc0, -870.0, n_face, N_PZ, "m1_nose")
+        _place_22885_row(model, 140.0 * side, side, -820.0, -760.0, 9, COL_CORE, "m1_nose")
+        _ps(model, "24309", COL_UPPER, 140.0 * side, yc0, -790.0, n_face, N_PZ, "m1_nose")
+        _place_22885_row(model, 120.0 * side, side, -900.0, -820.0, 9, COL_CORE, "m1_nose")
+        _ps(model, "93606", COL_UPPER, 120.0 * side, yc0, -860.0, n_face, N_PZ, "m1_nose")
         _place_22885_row(model, 100.0 * side, side, -940.0, -900.0, 9, COL_CORE, "m1_nose")
         _ps(model, "15068", COL_UPPER, 100.0 * side, yc0, -920.0, n_face, N_PZ, "m1_nose")
-        # Slimmed forward curved cheek ribbon (24309 directly on x_face=±60 -> X=±84, eliminates B3/S1/S2 bulge!)
         _place_22885_row(model,  60.0 * side, side, -980.0, -940.0, 9, COL_CORE, "m1_nose")
         _ps(model, "24309", COL_UPPER,  60.0 * side, yc0, -970.0, n_face, N_PZ, "m1_nose")
 
@@ -601,22 +603,21 @@ def _build_smooth_snot_curved_nose(model: LDrawModel):
 
         # --- TIER 1 (p = 14..19, Y = -190..-150, yc = -170.0) ---
         yc1 = y_plate(14) + 20.0
-        _place_22885_row(model, 140.0 * side, side, -840.0, -760.0, 14, COL_CORE, "m1_nose")
-        _ps(model, "93606", COL_UPPER, 140.0 * side, yc1, -800.0, n_face, N_PZ, "m1_nose")
+        _place_22885_row(model, 140.0 * side, side, -820.0, -760.0, 14, COL_CORE, "m1_nose")
+        _ps(model, "24309", COL_UPPER, 140.0 * side, yc1, -790.0, n_face, N_PZ, "m1_nose")
+        # Flush aft frame right behind recessed smoked window (Z=-840..-820, X=±136 -> shaves B5/S4!)
+        _place_snot_1stud_tier(model, 110.0 * side, side, -830.0, 14, COL_CORE, "m1_nose")
+        _ps(model, "3023",  COL_UPPER, 120.0 * side, yc1, -830.0, n_face, N_PZ, "m1_nose")
+        _ps(model, "3069b", COL_UPPER, 128.0 * side, yc1, -830.0, n_face, N_PZ, "m1_nose")
         _place_22885_row(model, 120.0 * side, side, -880.0, -840.0, 14, COL_GLASS, "m1_glass")
-        _ps(model, "3022",  COL_GLASS, 120.0 * side, yc1,        -860.0, n_face, N_UP, "m1_glass")
-        _ps(model, "3069b", COL_TINT,  128.0 * side, yc1 + 10.0, -860.0, n_face, N_UP, "m1_glass")
-        _ps(model, "3069b", COL_TINT,  128.0 * side, yc1 - 10.0, -860.0, n_face, N_UP, "m1_glass")
+        _ps(model, "3069b", COL_TINT,  120.0 * side, yc1 + 10.0, -860.0, n_face, N_UP, "m1_glass")
+        _ps(model, "3069b", COL_TINT,  120.0 * side, yc1 - 10.0, -860.0, n_face, N_UP, "m1_glass")
         _place_snot_1stud_tier(model, 110.0 * side, side, -890.0, 14, COL_CORE, "m1_nose")
-        _ps(model, "3023",  COL_UPPER, 120.0 * side, yc1,        -890.0, n_face, N_PZ, "m1_nose")
-        _ps(model, "3070b", COL_UPPER, 128.0 * side, yc1 + 10.0, -890.0, n_face, N_PZ, "m1_nose")
-        _ps(model, "54200", COL_LOWER, 128.0 * side, yc1 - 10.0, -890.0, n_face, N_PZ, "m1_greeble")
+        _ps(model, "3069b", COL_UPPER, 120.0 * side, yc1,        -890.0, n_face, N_PZ, "m1_nose")
         _place_22885_row(model, 100.0 * side, side, -940.0, -900.0, 14, COL_CORE, "m1_nose")
         _ps(model, "15068", COL_UPPER, 100.0 * side, yc1, -920.0, n_face, N_PZ, "m1_nose")
-        # Slimmed forward curved cheek ribbon (24309 directly on x_face=±60 -> X=±84!)
         _place_22885_row(model,  60.0 * side, side, -980.0, -940.0, 14, COL_CORE, "m1_nose")
         _ps(model, "24309", COL_UPPER,  60.0 * side, yc1, -970.0, n_face, N_PZ, "m1_nose")
-        # Flush forward radome corner SNOT tile at X=±50, Z=-990 (eliminates B2 front red cliff!)
         _ps(model, "3024",  COL_UPPER,  50.0 * side, y_plate(14), -990.0, N_UP, N_PZ, "m1_nose")
         _ps(model, "87087", COL_UPPER,  50.0 * side, y_plate(15), -990.0, N_UP, N_PZ, "m1_nose")
         _ps(model, "3070b", COL_UPPER,  50.0 * side, y_plate(15) + 14.0, -1000.0, N_NZ, N_UP, "m1_nose")
@@ -624,12 +625,11 @@ def _build_smooth_snot_curved_nose(model: LDrawModel):
 
         # --- TIER 2 (p = 19..24, Y = -150..-110, yc = -130.0) ---
         yc2 = y_plate(19) + 20.0
-        _place_22885_row(model, 140.0 * side, side, -840.0, -760.0, 19, COL_CORE, "m1_nose")
-        _ps(model, "93606", COL_UPPER, 140.0 * side, yc2, -800.0, n_face, N_PZ, "m1_nose")
-        _place_22885_row(model, 120.0 * side, side, -900.0, -840.0, 19, COL_CORE, "m1_nose")
-        _ps(model, "15068", COL_UPPER, 120.0 * side, yc2, -860.0, n_face, N_PZ, "m1_nose")
+        _place_22885_row(model, 140.0 * side, side, -820.0, -760.0, 19, COL_CORE, "m1_nose")
+        _ps(model, "24309", COL_UPPER, 140.0 * side, yc2, -790.0, n_face, N_PZ, "m1_nose")
+        _place_22885_row(model, 120.0 * side, side, -900.0, -820.0, 19, COL_CORE, "m1_nose")
+        _ps(model, "24309", COL_UPPER, 120.0 * side, yc2, -850.0, n_face, N_PZ, "m1_nose")  # Curves ±120->±144 (-880..-820)!
         _ps(model, "3069b", COL_UPPER, 120.0 * side, yc2, -890.0, n_face, N_PZ, "m1_nose")
-        # Slimmed 1-stud lateral bevel shoulder on top of Tier 1 (Z=-940..-900, X=±80..±100 -> removes S2 cyan ear!)
         zh_in = N_NX if side == 1 else N_PX
         _ps(model, "3023",  COL_UPPER,  90.0 * side, y_plate(19), -920.0, N_UP, N_PX,  "m1_nose")
         _ps(model, "3023",  COL_UPPER,  90.0 * side, y_plate(20), -920.0, N_UP, N_PX,  "m1_nose")
@@ -841,7 +841,7 @@ def _build_hinged_tumblehome_walls(model: LDrawModel):
 
 def build_m1_nose_cockpit() -> LDrawModel:
     model = LDrawModel(
-        "V-22 Osprey M1 v15 — Zero-Underfill OML Fit, Smooth Curved Forehead & Full MV-22B Cockpit (1:17.03)"
+        "V-22 Osprey M1 v16 — Zero-Underfill OML Fit, Smooth Curved Forehead & Full MV-22B Cockpit (1:17.03)"
     )
 
     # =========================================================================
@@ -897,10 +897,10 @@ def build_m1_nose_cockpit() -> LDrawModel:
         _fill_rect(model, -120.0, 120.0, -560.0, -540.0, y_plate(pb), COL_UPPER, True, "m1_dock", z_strips=False)
         _fill_rect(model, -120.0, 120.0, -740.0, -720.0, y_plate(pb), COL_CORE,  True, "m1_core", z_strips=False)
 
-    # Tapered Main Cockpit Floor Decks p=24 & p=25 (trimmed to ±140 on Z=-840..-780 -> eliminates B5/B6/S4 cyan ears!)
+    # Tapered Main Cockpit Floor Decks p=24 & p=25 (aligned to Z=-820 cheek step -> razor-clean S4 & B5!)
     _fill_rect(model, -100.0, 100.0, -900.0, -880.0, y_plate(24), COL_UPPER, False, "m1_cockpit", z_strips=False)
-    _fill_rect(model, -120.0, 120.0, -880.0, -840.0, y_plate(24), COL_UPPER, False, "m1_cockpit", z_strips=False)
-    _fill_rect(model, -140.0, 140.0, -840.0, -780.0, y_plate(24), COL_UPPER, False, "m1_cockpit", z_strips=False)
+    _fill_rect(model, -120.0, 120.0, -880.0, -820.0, y_plate(24), COL_UPPER, False, "m1_cockpit", z_strips=False)
+    _fill_rect(model, -140.0, 140.0, -820.0, -780.0, y_plate(24), COL_UPPER, False, "m1_cockpit", z_strips=False)
     _fill_rect(model, -160.0, 160.0, -780.0, -540.0, y_plate(24), COL_UPPER, False, "m1_cockpit", z_strips=False)
 
     _fill_rect(model, -100.0, 100.0, -900.0, -880.0, y_plate(25), COL_UPPER, False, "m1_cockpit", z_strips=False)
@@ -910,7 +910,7 @@ def build_m1_nose_cockpit() -> LDrawModel:
         x0, x1 = (100.0, 120.0) if sx > 0 else (-120.0, -100.0)
         _fill_rect(model, x0, x1, -880.0, -540.0, y_plate(25), COL_UPPER, False, "m1_cockpit", z_strips=True)
         x0, x1 = (120.0, 140.0) if sx > 0 else (-140.0, -120.0)
-        _fill_rect(model, x0, x1, -840.0, -540.0, y_plate(25), COL_UPPER, False, "m1_cockpit", z_strips=True)
+        _fill_rect(model, x0, x1, -820.0, -540.0, y_plate(25), COL_UPPER, False, "m1_cockpit", z_strips=True)
         x0, x1 = (140.0, 160.0) if sx > 0 else (-160.0, -140.0)
         _fill_rect(model, x0, x1, -780.0, -540.0, y_plate(25), COL_UPPER, False, "m1_cockpit", z_strips=True)
 
@@ -952,11 +952,11 @@ def build_m1_nose_cockpit() -> LDrawModel:
         for x_abs in (30.0, 50.0):
             _ps(model, "2431", COL_TINT, x_abs * sx, y_plate(43), -700.0, N_UP, N_PX, "m1_glass")
 
-    # Flush Outer Forehead Shoulder Blend (X=±100..±140, Z=-740..-700 -> ZERO floating hook on B4/B5!)
+    # Tight Seated Outer Forehead Shoulder Blend (3023+85984 at X=±110, Z=-740..-700 -> seals W8 & ZERO overhang on B5!)
     for sx in (-1.0, 1.0):
         zh_in = N_NX if sx > 0 else N_PX
-        _ps(model, "3022",  COL_UPPER, 120.0 * sx, y_plate(41), -720.0, N_UP, N_PZ,  "m1_roof")
-        _ps(model, "15068", COL_UPPER, 120.0 * sx, y_plate(42), -720.0, N_UP, zh_in, "m1_roof")
+        _ps(model, "3023",  COL_UPPER, 110.0 * sx, y_plate(41), -720.0, N_UP, N_PX,  "m1_roof")
+        _ps(model, "85984", COL_UPPER, 110.0 * sx, y_plate(42), -720.0, N_UP, zh_in, "m1_roof")
 
     # Solid Aft Roof Core (X=-80..+80, Z=-700..-560, p=41..42)
     _fill_rect(model, -80.0, 80.0, -700.0, -560.0, y_plate(41), COL_UPPER, False, "m1_roof", z_strips=False)
@@ -1038,15 +1038,15 @@ def main():
         classify_fn=_classify,
         open_exclude_groups={"curved_brow_roof", "cockpit_glazing"},
         meta={
-            "title": "V-22 Osprey M1 v15 — Smooth Curved Forehead, Full MV-22B Cockpit Interior & 11.5-deg Hinged Tumblehome",
+            "title": "V-22 Osprey M1 v16 — Smooth Curved Forehead, Full MV-22B Cockpit Interior & 11.5-deg Hinged Tumblehome",
             "scale": "1:17.03",
             "docking_z": -540.0,
         },
     )
 
-    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M1 v15) ===")
+    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M1 v16) ===")
     ja = audit_mechanical_joints(model)
-    print(f"M1 v15 Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
+    print(f"M1 v16 Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
           f"components={ja['num_components']}, floating={len(ja['floating_parts'])}, "
           f"zero_joint={len(ja['zero_joint_parts'])}, panels<2={len(ja['under_constrained_panels'])}")
     if ja["floating_parts"]:
@@ -1054,7 +1054,7 @@ def main():
     if ja["zero_joint_parts"]:
         print("  ZERO_JOINT SAMPLE:", ja["zero_joint_parts"][:15])
     assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0 and len(ja["zero_joint_parts"]) == 0, \
-        "M1 v15 mechanical joint audit failed!"
+        "M1 v16 mechanical joint audit failed!"
 
 
 if __name__ == "__main__":
