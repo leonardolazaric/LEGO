@@ -470,16 +470,16 @@ def build_m4_wing() -> LDrawModel:
         x0_s, x1_s = (-100.0, -60.0) if sx < 0 else (60.0, 100.0)
         _fill_rect_orth(model, x0_s, x1_s, -240.0, 240.0, y_plate(46), COL_LOWER, True, "m4_centerbox", z_strips=True)
 
-    # Full-width Centerbox Floor Deck @ p=49 (Y=+90..+98, clears M2 lateral carousel fairings Y<=+90!)
+    # Centerbox Bay Deck @ p=49 (Y=+90..+98, strictly inside X=[-100..+100] to clear M2's lateral carousel 24309 slopes Y<=+98!)
     # Open central motor/gear trough at X=[-60..+60], Z=[+40..+240] for 22172 XL motor + 3648b 24T gear!
-    _fill_rect_orth(model, -180.0,  180.0, -240.0,  40.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=False)
-    _fill_rect_orth(model, -180.0,  -60.0,   40.0, 240.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
-    _fill_rect_orth(model,   60.0,  180.0,   40.0, 240.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
-    # Second floor layer p=50 (Y=+98..+106) staggered at Z=-40 & Z=+160 so plates cross BOTH Z=0 and Z=+40 seams!
+    _fill_rect_orth(model, -100.0,  100.0, -240.0,  40.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model, -100.0,  -60.0,   40.0, 240.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model,   60.0,  100.0,   40.0, 240.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
+    # Full-width Centerbox Floor Deck @ p=50 (Y=+98..+106, sitting flush atop M2's lateral fairings Y=+98 & straddling Z=-40/+40!)
     for x_s0, x_s1 in ((-180.0, -60.0), (60.0, 180.0)):
-        _fill_rect_orth(model, x_s0, x_s1, -240.0,  -40.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=True)
-        _fill_rect_orth(model, x_s0, x_s1,  -40.0,  160.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=True)
-        _fill_rect_orth(model, x_s0, x_s1,  160.0,  240.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=True)
+        _fill_rect_orth(model, x_s0, x_s1, -240.0, -100.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
+        _fill_rect_orth(model, x_s0, x_s1, -100.0,  100.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
+        _fill_rect_orth(model, x_s0, x_s1,  100.0,  240.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
     _fill_rect_orth(model,  -60.0,   60.0, -240.0,   40.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
 
     # Forward & Aft Centerbox Structural Walls (p=51..58 -> Y=+106..+170, 8 plates = 2 bricks + 2 plates!)
@@ -629,14 +629,12 @@ def build_m4_wing() -> LDrawModel:
         model.place_ldu("32316", DBG,   side * X_TIP_PIV, 120.0, Z_TILT, R_BEAM_Z_HY, custom_shape="m4_wingtip_tt")
         model.place_ldu("2780",  BLACK, side * X_TIP_PIV, 130.0, Z_TILT, R_PIN_Y,     custom_shape="m4_wingtip_tt")  # TIP PIVOT PIN!
 
-        # 4716 Tilt Worm Gear Cage @ (X_TT, Y_TILT=160, Z=0.0) engaging M3's 18938 60T teeth!
-        model.place_ldu("32525", DBG,   side * X_STAT_F, 220.0, -50.0, R_BEAM_Z_HY, custom_shape="m4_wingtip_tt")
-        model.place_ldu("2780",  BLACK, side * X_STAT_F, 210.0, -130.0, R_PIN_Y,    custom_shape="m4_wingtip_tt")
-        model.place_ldu("2780",  BLACK, side * X_STAT_F, 210.0,  -50.0, R_PIN_Y,    custom_shape="m4_wingtip_tt")
-        model.place_ldu("32523", DBG,   side * X_STAT_F, 200.0,   0.0, R_BEAM_X_HY, custom_shape="m4_wingtip_tt")
-        model.place_ldu("2780",  BLACK, side * X_STAT_F, 210.0,   0.0, R_PIN_Y,     custom_shape="m4_wingtip_tt")
-        model.place_ldu("3706",  BLACK, side * X_TT,     160.0,   0.0, R_PIN_Y,     custom_shape="m4_wingtip_tt")
-        model.place_ldu("4716",  BLACK, side * X_TT,     160.0,   0.0, R_GEAR_Y,    custom_shape="m4_wingtip_tt")
+        # 4716 Tilt Worm Gear Drive @ (X_STAT_F=±965.89, Y_TILT=160, Z=+10.0): exact 32525 ODD-10 hole & clears M3 shell!
+        model.place_ldu("32525", DBG,   side * X_STAT_F, 220.0,  -50.0, R_BEAM_Z_HY, custom_shape="m4_wingtip_tt")
+        model.place_ldu("2780",  BLACK, side * X_STAT_F, 210.0, -130.0, R_PIN_Y,     custom_shape="m4_wingtip_tt")
+        model.place_ldu("2780",  BLACK, side * X_STAT_F, 210.0,  -50.0, R_PIN_Y,     custom_shape="m4_wingtip_tt")
+        model.place_ldu("3706",  BLACK, side * X_STAT_F, 160.0,   10.0, R_PIN_Y,     custom_shape="m4_wingtip_tt")
+        model.place_ldu("4716",  BLACK, side * X_STAT_F, 160.0,   10.0, R_GEAR_Y,    custom_shape="m4_wingtip_tt")
 
         # D) Method D Glass-Smooth Swept Airfoil Shell on ODD-10 boundaries (u = 30..690, w = -150..+250 -> 400 LDU chord!)
         #    ODD-10 boundaries put ALL System stud centers on EVEN 20s (40,60,...,680; w=-140,-120,...,-60,...,+60,...,+240),
