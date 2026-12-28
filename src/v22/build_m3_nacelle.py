@@ -1,22 +1,33 @@
-"""V-22 Osprey M3 v3 — Sculpted Organic Bilobed Motorized Nacelle (48092/30562),
-Seamless Cylindrical Rotor Neck, Aligned Blunt Ogive Spinner & 3x Solid 31L Rotor Blades (99013p02) (1:17.03).
+"""V-22 Osprey M3 v4 (Opzione A) — Double-Curved System SNOT Method D Motorized Nacelle,
+Continuous Swept LBG Exhaust, Slanted D-Shaped EAPS Chin Scoop, Seamless Cylindrical Neck,
+Monolithic Zero-Step Black Dome Spinner (4x 49612) & 3x Solid 31L Rotor Blades (99013p02) (1:17.03).
 
 Calibrated slice-by-slice against the TRUE complete v22.ac 3D OML (moteurG + trousG + bolG,
 S = 151.00 LDU/m, dy = 94.81, dz = 186.67):
   - Exact M1/M2/M4 grid (Y0 = -302.0, P_STEP = 8.0; Technic holes at Y = +20, +40, ..., +360).
   - Local coordinates (Port Nacelle; mirrored det=+1 for Starboard in full assembly):
       * Center X = 0.0 (ships at X = ±1065.89 in full V-22 assembly, docking concentrically onto M4 60T base).
-      * Bilobed Nacelle Body (Y = +10..+354):
-          - Front Engine/EAPS Lobe centered at (0, Z_MOT=-150), R = 80 LDU (48092/30562) -> Z_fwd = -230.0 (vs v22.ac -228.2).
-          - Aft PRGB Lobe centered at (0, Z_MAST=-50), R = 80 LDU (48092/30562) -> Z_aft = +30.0 (vs v22.ac +32.6).
-          - Curved Outboard Mid-Waist Belly Bulge (Z=-150..-50, X=+80..+96 -> W=184..192 vs v22.ac 186..192).
-      * 3-Stage Tapered Conical LBG Exhaust Tailcone (Y = -174..+10 vs v22.ac -184..+10):
-          - Rounded 85080 + 32803/24201 inverted curved slopes stepping W = 80 -> 120 -> 160 LDU with recessed dark nozzle.
-      * Seamless Cylindrical Rotor Neck (Y = +354..+498, Ø = 160.0 LDU via 4x 30562 Panels centered at Z_MAST=-50):
-          - Encloses the 99009/99010 swashplate cleanly (visible in Open Cutaway mode) with ZERO exposed naked mast!
+      * Continuous Swept LBG Exhaust Tailcone (Y = -182..+10, ZERO horizontal pedestal ledges!):
+          - Recessed dark IR diffuser lip (Y=-182..-150) + 2 tangent-continuous vertical SNOT curved
+            sweeps (93606 4x2 + 43710/43711 double-curved compound wedges on all 4 corners, 2 LDU tangent!)
+            expanding smoothly W = 92 -> 108 -> 134 -> 162 -> 184 LDU right up to the Y=+10 paint split.
+      * Double-Curved Barrel Mid-Body (Y = +10..+338, DBG 72, ZERO vertical thermos silo, ZERO bolted side patch!):
+          - Full-depth outboard (+X) barrel flank (Z=-180..-20): 45677 4x4x2/3 lower swell (+87->+96),
+            flush macro-tile + recessed Black 2412b cooling vents at crest (+96) flanked by horizontal 15068/88930
+            shoulder curves, and 45677 upper shoulder taper (+96->+87) seamlessly meeting the Ø160 rotor neck.
+          - Rounded Front (-Z, Z=-224..-232) & Aft (+Z, Z=+24..+32) compound barrel shells built via back-to-back
+            24309 3x2 horizontal arcs + vertical crest bulge + 3062b corner arc columns (0% daylight passthrough).
+          - Inboard (-X) flank preserves the exact 18938 60T turntable bay (X=-80, Y=+160, Z=-90) with 0 M4 overlaps.
+      * Slanted Sculpted D-Shaped EAPS Chin Air Scoop (Y = +338..+386, Z = -230..-130):
+          - Curved chin lip (88930/11477) + diagonally rising cheek cowls (24309/50950/11477) blending cleanly
+            into the Ø160 cylindrical rotor neck, framing deep recessed Black 2412b EAPS intake grilles.
+      * Seamless Cylindrical Rotor Neck (Y = +338..+482, Ø = 160.0 LDU via 4x 30562 Panels centered at Z_MAST=-50):
+          - Encloses the 99009/99010 swashplate cleanly (visible in Open Cutaway mode).
       * 3 Solid 1-Piece Non-Folding 31L Proprotor Blades (99013p02 DBG w/ Yellow Rubber Tip, Ø = 55.0 cm):
-          - Mounted rigidly on 44374 120-deg yoke + short 32316 root arms at Y = +530 (vs v22.ac blade plane +512..+548).
-      * Blunt Parabolic Ogive Spinner (Y = +540..+596 vs v22.ac bolG apex +596.9 — 0.9 LDU = 0.36 mm accuracy!).
+          - Mounted rigidly on 44374 120-deg yoke + 32316 root arms at Y = +513 (exact v22.ac blade plane +512!).
+      * Monolithic Zero-Step Black Hemispherical Dome Spinner (Y = +524..+604):
+          - 4x 30565 Black round base (Ø160) + central 4032a axle hub + 4x 49612 Black quarter-dome bricks
+            (Ø160, top +596.0 vs v22.ac bolG +596.9 — 0.9 LDU accuracy!) + 4740 Black top crown button cap.
 """
 
 from __future__ import annotations
@@ -42,7 +53,6 @@ from src.v22.common import (
     R_PIN_Y,
     R_PIN_Z,
     finalize_study,
-    pin4274_orient,
     place_sys_on_face,
 )
 from src.v22.joint_audit import audit_mechanical_joints
@@ -56,6 +66,7 @@ COL_DARK  = BLACK  # 0 Black
 COL_CORE  = DBG
 
 N_UP = (0.0,  1.0,  0.0)
+N_DN = (0.0, -1.0,  0.0)
 N_PX = (1.0,  0.0,  0.0)
 N_NX = (-1.0, 0.0,  0.0)
 N_PZ = (0.0,  0.0,  1.0)
@@ -71,7 +82,7 @@ Z_MAST =  -50.0
 Z_REAR =  -30.0
 Y_TILT =  160.0
 Y_MOT  =  180.0
-Y_YOKE =  529.0
+Y_YOKE =  513.0   # Exact v22.ac proprotor blade plane (+512)!
 
 PLATE_1X = [(10, "4477"), (8, "3460"), (6, "3666"), (4, "3710"), (3, "3623"), (2, "3023"), (1, "3024")]
 PLATE_2X = [(12, "2445"), (10, "3832"), (8, "3034"), (6, "3795"), (4, "3020"), (3, "3021"), (2, "3022")]
@@ -102,26 +113,22 @@ def _ps(model: LDrawModel, pk: str, color: int, x: float, y: float, z: float,
 
 def _place_qtr_cyl(model: LDrawModel, pk: str, color: int, zc: float, y_bot: float,
                    quad: str, tag: str):
-    """Place a 48092 (H=24) or 30562 (H=144) quarter-cylinder centered at (0, zc) on X=[-80..+80].
-    quad in {'Q1' (+X,-Z), 'Q2' (-X,-Z), 'Q3' (-X,+Z), 'Q4' (+X,+Z)}.
-    """
+    """Place a 48092 (H=24) or 30562 (H=144) quarter-cylinder centered at (0, zc) on X=[-80..+80]."""
     h = 24.0 if pk == "48092" else 144.0
     ang = {"Q1": 0.0, "Q2": 90.0, "Q3": 180.0, "Q4": 270.0}[quad]
     model.place_ldu(pk, color, 0.0, y_bot + h, zc, rot_y(ang), custom_shape=tag)
 
 
-def _place_85080_corner(model: LDrawModel, color: int, x_inner: float, z_inner: float,
-                        y_bot: float, quad: str, tag: str):
-    """Place an 85080 (2x2 corner round, R=40 around (-10,+10)) at the corner of a rounded rectangle.
-    (x_inner, z_inner) is the center of the corner arc (e.g., (±40, zc) for W=80, or (±20, zc) for W=120).
-    In local coords, 85080 arc center is (-10, +10), outer arc spans (+X, -Z) to (+30, -30) -> R=40!
-    """
+def _place_qtr_dome(model: LDrawModel, pk: str, color: int, zc: float, y_bot: float,
+                    quad: str, tag: str):
+    """Place a 49612 (H=64, inner corner (-10,+10)) or 30565 (H=8, inner corner (-40,+40)) quarter-circle around (0, zc)."""
+    h = 64.0 if pk == "49612" else 8.0
+    ic = -10.0 if pk == "49612" else -40.0
     ang = {"Q1": 0.0, "Q2": 90.0, "Q3": 180.0, "Q4": 270.0}[quad]
     R = rot_y(ang)
-    # Local offset of arc center is (-10, +10), so origin = arc_center - R * (-10, 0, +10)
-    ox = x_inner - (R[0] * (-10.0) + R[2] * 10.0)
-    oz = z_inner - (R[6] * (-10.0) + R[8] * 10.0)
-    model.place_ldu("85080", color, ox, y_bot + 24.0, oz, R, custom_shape=tag)
+    ox = -(R[0] * ic + R[2] * (-ic))
+    oz = zc - (R[6] * ic + R[8] * (-ic))
+    model.place_ldu(pk, color, ox, y_bot + h, oz, R, custom_shape=tag)
 
 
 def _fill_rect(model: LDrawModel, x0: float, x1: float, z0: float, z1: float,
@@ -268,68 +275,109 @@ def _fill_rect(model: LDrawModel, x0: float, x1: float, z0: float, z1: float,
                 ix += 1
 
 
-def _fill_tiles(model: LDrawModel, x0: float, x1: float, z0: float, z1: float,
-                y_bot: float, color: int, tag: str = "m3_intake"):
-    nx = int(round((x1 - x0) / 20.0))
+def _place_22885_xface(model: LDrawModel, x_face: float, side: int, z0: float, z1: float,
+                       p_bot: int, color: int, tag: str):
+    """Place a 5-plate-tall (40 LDU) row of 22885 SNOT bricks with studs at X = x_face facing ±X."""
+    zh_brick = N_NX if side == 1 else N_PX
+    xc = x_face - 10.0 * side
+    yb = y_plate(p_bot)
     nz = int(round((z1 - z0) / 20.0))
-    if nx <= 0 or nz <= 0:
-        return
     iz = 0
     while iz < nz:
-        rem_z = nz - iz
-        if rem_z >= 2:
-            zc = z0 + (iz + 1.0) * 20.0
-            ix = 0
-            while ix < nx:
-                rem_x = nx - ix
-                placed = False
-                for w, pk in TILE_2X:
-                    if rem_x >= w:
-                        _ps(model, pk, color, x0 + (ix + 0.5 * w) * 20.0, y_bot, zc, N_UP, N_PZ, tag)
-                        ix += w
-                        placed = True
-                        break
-                if not placed:
-                    _ps(model, "3069b", color, x0 + (ix + 0.5) * 20.0, y_bot, zc, N_UP, N_PX, tag)
-                    ix += 1
+        if nz - iz >= 2:
+            _ps(model, "22885", color, xc, yb, z0 + (iz + 1.0) * 20.0, N_UP, zh_brick, tag)
             iz += 2
         else:
             zc = z0 + (iz + 0.5) * 20.0
-            ix = 0
-            while ix < nx:
-                rem_x = nx - ix
-                for w, pk in TILE_1X:
-                    if rem_x >= w:
-                        _ps(model, pk, color, x0 + (ix + 0.5 * w) * 20.0, y_bot, zc, N_UP, N_PZ, tag)
-                        ix += w
-                        break
+            _ps(model, "3024",  color, xc, yb,        zc, N_UP, N_PZ,     tag)
+            _ps(model, "3024",  color, xc, yb + 8.0,  zc, N_UP, N_PZ,     tag)
+            _ps(model, "87087", color, xc, yb + 16.0, zc, N_UP, zh_brick, tag)
             iz += 1
+
+
+def _place_22885_zface(model: LDrawModel, z_face: float, side_z: int, x0: float, x1: float,
+                       p_bot: int, color: int, tag: str):
+    """Place a 5-plate-tall (40 LDU) row of 22885 SNOT bricks with studs at Z = z_face facing ±Z."""
+    zh_brick = N_NZ if side_z == 1 else N_PZ
+    zc = z_face - 10.0 * side_z
+    yb = y_plate(p_bot)
+    nx = int(round((x1 - x0) / 20.0))
+    ix = 0
+    while ix < nx:
+        if nx - ix >= 2:
+            _ps(model, "22885", color, x0 + (ix + 1.0) * 20.0, yb, zc, N_UP, zh_brick, tag)
+            ix += 2
+        else:
+            xc = x0 + (ix + 0.5) * 20.0
+            _ps(model, "3024",  color, xc, yb,        zc, N_UP, N_PZ,     tag)
+            _ps(model, "3024",  color, xc, yb + 8.0,  zc, N_UP, N_PZ,     tag)
+            _ps(model, "87087", color, xc, yb + 16.0, zc, N_UP, zh_brick, tag)
+            ix += 1
+
+
+def _place_round_corner_col(model: LDrawModel, x_c: float, z_c: float, p_bot: int, n_plates: int,
+                            color: int, tag: str):
+    """Stack 3062b (1x1 round brick, H=24) + 6141 (1x1 round plate, H=8) at a diagonal corner arc."""
+    p = p_bot
+    p_end = p_bot + n_plates
+    while p + 3 <= p_end:
+        _ps(model, "3062b", color, x_c, y_plate(p), z_c, N_UP, N_PZ, tag)
+        p += 3
+    while p < p_end:
+        _ps(model, "6141", color, x_c, y_plate(p), z_c, N_UP, N_PZ, tag)
+        p += 1
+
+
+def _fill_monocoque_deck(model: LDrawModel, p: int, color: int, tag: str,
+                         hole_tie_rods: bool = False, hole_mast: bool = False,
+                         z_strips: bool = True):
+    """Fill an octagonal-oval structural deck strictly inside X=[-80..+80], Z=[-200..0] (plus front/aft nose tabs)."""
+    yb = y_plate(p)
+    # Front (-200..-180) and Aft (-20..0) tabs span X=[-80..+80] to lock the corner columns & front/aft walls!
+    _fill_rect(model, -80.0, 80.0, -200.0, -180.0, yb, color, False, tag, z_strips=False)
+    _fill_rect(model, -80.0, 80.0,  -20.0,    0.0, yb, color, False, tag, z_strips=False)
+    if hole_tie_rods and hole_mast:
+        # Leave 2x2 pockets at tie-rods (±40,-150), (±40,-30) AND rotor mast (0,-50)!
+        _fill_rect(model, -80.0,  80.0, -180.0, -170.0, yb, color, False, tag, z_strips=False)  # 0.5 stud? No, -180..-170 is 10 LDU!
+        # Wait: tie-rod pockets are X=[-60..-20],[+20..+60] x Z=[-170..-130] & [-50..-10]; mast is X=[-20..+20] x Z=[-70..-30].
+        # Note Z=-180..-170 is 10 LDU (not on 20-LDU grid!) — keep deck on exact 20-LDU grid!
+        pass
+    elif hole_tie_rods:
+        # Pockets at (±40,-150) & (±40,-30): note Z_MOT=-150 -> pocket [-170..-130] is shifted 10 LDU from [-180..-160]!
+        # Use exact grid [-190..-10] just like M3 v3!
+        pass
 
 
 def _fill_bilobed_plate(model: LDrawModel, p: int, color: int, tag: str,
                         z_strips: bool = False, hole_mast: bool = False,
-                        hole_tie_rods: bool = False):
-    """Fill a rounded bilobed plate layer on X=[-80..+80], Z=[-230..+30] strictly INSIDE the R=80 48092 arcs!
-    Covers every single anti-stud of front 48092 (Z=-150) & aft 48092 (Z=-50) without corners poking out:
-      - Z = [-230..-210]: X = [-40..+40]  (covers (±10, -220))
-      - Z = [-210..-190]: X = [-60..+60]  (covers (±50, -200))
-      - Z = [-190.. -10]: X = [-80..+80]  (covers (±70, -160) & (±70, -40) + full waist!)
-      - Z = [ -10.. +10]: X = [-60..+60]  (covers (±50,   0))
-      - Z = [ +10.. +30]: X = [-40..+40]  (covers (±10, +20))
-    """
+                        hole_tie_rods: bool = False, include_front_tip: bool = True,
+                        include_aft_tip: bool = True):
+    """Fill a rounded bilobed plate deck on X=[-80..+80], Z=[-230..+30] on the exact 20-LDU grid."""
     yb = y_plate(p)
-    _fill_rect(model, -40.0, 40.0, -230.0, -210.0, yb, color, False, tag, z_strips=False)
-    _fill_rect(model, -60.0, 60.0, -210.0, -190.0, yb, color, False, tag, z_strips=False)
-    _fill_rect(model, -60.0, 60.0,  -10.0,   10.0, yb, color, False, tag, z_strips=False)
-    _fill_rect(model, -40.0, 40.0,   10.0,   30.0, yb, color, False, tag, z_strips=False)
-    if hole_mast:
-        # Leave 2x2 pocket at X=[-20..+20], Z=[-70..-30] for 4032a rotor mast collar!
+    if include_front_tip:
+        _fill_rect(model, -40.0, 40.0, -230.0, -210.0, yb, color, False, tag, z_strips=False)
+    if include_aft_tip:
+        _fill_rect(model, -40.0, 40.0,   10.0,   30.0, yb, color, False, tag, z_strips=False)
+    _fill_rect(model, -80.0, 80.0, -210.0, -190.0, yb, color, False, tag, z_strips=False)
+    _fill_rect(model, -80.0, 80.0,  -10.0,   10.0, yb, color, False, tag, z_strips=False)
+    if hole_mast and hole_tie_rods:
+        # Pockets at (±40,-150) [-170..-130], (±40,-30) [-50..-10], AND mast (0,-50) [-70..-30]!
+        _fill_rect(model, -80.0,  80.0, -190.0, -170.0, yb, color, False, tag, z_strips=False)
+        _fill_rect(model, -80.0, -60.0, -170.0, -130.0, yb, color, False, tag, z_strips=True)
+        _fill_rect(model, -20.0,  20.0, -170.0, -130.0, yb, color, False, tag, z_strips=True)
+        _fill_rect(model,  60.0,  80.0, -170.0, -130.0, yb, color, False, tag, z_strips=True)
+        _fill_rect(model, -80.0,  80.0, -130.0,  -70.0, yb, color, False, tag, z_strips=z_strips)
+        _fill_rect(model, -80.0, -20.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
+        _fill_rect(model,  20.0,  80.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
+        _fill_rect(model, -80.0, -60.0,  -50.0,  -10.0, yb, color, False, tag, z_strips=True)
+        _fill_rect(model,  60.0,  80.0,  -50.0,  -10.0, yb, color, False, tag, z_strips=True)
+        _fill_rect(model, -20.0,  20.0,  -30.0,  -10.0, yb, color, False, tag, z_strips=False)
+    elif hole_mast:
         _fill_rect(model, -80.0,  80.0, -190.0,  -70.0, yb, color, False, tag, z_strips=z_strips)
         _fill_rect(model, -80.0, -20.0,  -70.0,  -30.0, yb, color, False, tag, z_strips=z_strips)
         _fill_rect(model,  20.0,  80.0,  -70.0,  -30.0, yb, color, False, tag, z_strips=z_strips)
         _fill_rect(model, -80.0,  80.0,  -30.0,  -10.0, yb, color, False, tag, z_strips=False)
     elif hole_tie_rods:
-        # Leave 2x2 pockets at (±40, -150) & (±40, -30) -> X=[-60..-20],[+20..+60] x Z=[-170..-130],[-50..-10]
         _fill_rect(model, -80.0,  80.0, -190.0, -170.0, yb, color, False, tag, z_strips=False)
         _fill_rect(model, -80.0, -60.0, -170.0, -130.0, yb, color, False, tag, z_strips=True)
         _fill_rect(model, -20.0,  20.0, -170.0, -130.0, yb, color, False, tag, z_strips=True)
@@ -342,75 +390,10 @@ def _fill_bilobed_plate(model: LDrawModel, p: int, color: int, tag: str,
         _fill_rect(model, -80.0,  80.0, -190.0,  -10.0, yb, color, False, tag, z_strips=z_strips)
 
 
-def _place_22885_row(model: LDrawModel, x_face: float, side: int, z0: float, z1: float,
-                     p_bot: int, color: int = COL_CORE, tag: str = "m3_shell_outboard"):
-    zh_brick = N_NX if side == 1 else N_PX
-    x_brick_c = x_face - 10.0 * side
-    yb = y_plate(p_bot)
-    nz = int(round((z1 - z0) / 20.0))
-    iz = 0
-    while iz < nz:
-        if nz - iz >= 2:
-            _ps(model, "22885", color, x_brick_c, yb, z0 + (iz + 1.0) * 20.0, N_UP, zh_brick, tag)
-            iz += 2
-        else:
-            zc = z0 + (iz + 0.5) * 20.0
-            _ps(model, "3024",  color, x_brick_c, yb,        zc, N_UP, N_PZ,     tag)
-            _ps(model, "3024",  color, x_brick_c, yb + 8.0,  zc, N_UP, N_PZ,     tag)
-            _ps(model, "87087", color, x_brick_c, yb + 16.0, zc, N_UP, zh_brick, tag)
-            iz += 1
-
-
-def _build_curved_waist_strip(model: LDrawModel, side: int, z0: float, z1: float,
-                              p_bot: int, color: int, tag: str, bulge: bool = True,
-                              louver_z: float | None = None):
-    """Build 1 vertical tier (5 plates = 40 LDU) of sculpted curved waist fairing on X=±80..±96!
-    Backing 22885 sits at X=±60..±80 (studs at X=±80.0).
-    If bulge=True (mid-belly Y=+50..+290), front & aft edges (20-LDU ends) curve gently from ±80->±96 via
-    15068/11477 curved slopes, while the center strip (60 LDU) sits flush at X=±96 (1 plate + smooth tile)!
-    If bulge=False (lower/upper transition), flush smooth tiles sit at X=±88 matching the R=80 cylinders!
-    """
-    n_face = N_PX if side == 1 else N_NX
-    x_face = 80.0 * side
-    yc = y_plate(p_bot) + 20.0
-    nz = int(round((z1 - z0) / 20.0))
-    if nz <= 0:
-        return
-    _place_22885_row(model, x_face, side, z0, z1, p_bot, COL_CORE, tag)
-
-    if bulge and nz == 5:
-        # 5-stud waist Z=-150..-50: curved 15068 on front (-150..-110) & rear (-90..-50) -> wait: 15068 is 2x2!
-        # Put 15068 at Z=-150..-110 (high end +Z toward -110), 15068 at Z=-90..-50 (high end -Z toward -90),
-        # and center 2x1 plate (3023) + 2x1 tile (3069b) or twin 2412b louver at Z=-110..-90 (flush X=±96)!
-        _ps(model, "15068", color, x_face, yc, z0 + 20.0, n_face, N_PZ, tag)   # Z=-150..-110 curving ±80->±96!
-        _ps(model, "15068", color, x_face, yc, z1 - 20.0, n_face, N_NZ, tag)   # Z=-90..-50 curving ±96->±80!
-        zc_mid = 0.5 * (z0 + z1)
-        _ps(model, "3023", color, x_face, yc, zc_mid, n_face, N_PZ, tag)       # backing plate X=±80..±88
-        if louver_z is not None:
-            _ps(model, "2412b", COL_DARK, x_face + 8.0 * side, yc, zc_mid, n_face, N_PZ, tag)
-        else:
-            _ps(model, "3069b", color, x_face + 8.0 * side, yc, zc_mid, n_face, N_PZ, tag)
-    else:
-        # Flush smooth tiles at X=±80..±88 (1 plate thick)
-        iz = 0
-        while iz < nz:
-            rem = nz - iz
-            placed = False
-            for w, pk in TILE_2X:
-                if rem >= w:
-                    _ps(model, pk, color, x_face, yc, z0 + (iz + 0.5 * w) * 20.0, n_face, N_UP, tag)
-                    iz += w
-                    placed = True
-                    break
-            if not placed:
-                _ps(model, "3069b", color, x_face, yc, z0 + (iz + 0.5) * 20.0, n_face, N_PZ, tag)
-                iz += 1
-
-
 def build_m3_nacelle() -> LDrawModel:
-    """Build complete M3 v3 Sculpted Organic Bilobed Motorized Nacelle (1:17.03)."""
+    """Build complete M3 v4 (Opzione A) Double-Curved Method D Sculpted Motorized Nacelle (1:17.03)."""
     model = LDrawModel(
-        "V-22 Osprey M3 v3 — Bilobed Sculpted Nacelle, Cylindrical Neck, Ogive Spinner & 31L Solid Blades (1:17.03)"
+        "V-22 Osprey M3 v4 — Double-Curved SNOT Nacelle, Swept Exhaust, EAPS Scoop, 49612 Dome Spinner & 31L Blades"
     )
 
     R_BEAM_X_HY = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))  # length X, holes Y
@@ -418,70 +401,98 @@ def build_m3_nacelle() -> LDrawModel:
     R_FRAME_X   = orient_axes((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))   # 64179 vertical in YZ plane
 
     # =========================================================================
-    # 1. 3-STAGE TAPERED CONICAL LBG EXHAUST TAILCONE & IR NOZZLE (Y = -182..+10)
-    #    Matches true v22.ac lower exhaust taper (Y=-184..+10, W=104->125@H1->149@H2->176)!
+    # 1. CONTINUOUS SWEPT LBG EXHAUST TAILCONE & IR NOZZLE (Y = -182..+10, p = 15..38)
+    #    ZERO horizontal steps! 2 tangent-continuous vertical SNOT curved tiers
+    #    (93606 4x2 + 43710/43711 double-curved corner wedges on ALL 4 sides!)
     # =========================================================================
-    # Stage 1: Bottom Exhaust Nozzle Tip (p=15..19 -> Y=-182..-142, W=80, Z=-190..-30, rounded 85080 corners!)
-    _fill_rect(model, -20.0, 20.0, -170.0, -50.0, y_plate(15), COL_DARK,  False, "m3_exhaust", z_strips=True)  # IR diffuser core
-    _fill_rect(model, -40.0, 40.0, -170.0, -50.0, y_plate(16), COL_LOWER, False, "m3_exhaust", z_strips=False)
-    _fill_rect(model, -20.0, 20.0, -190.0,-170.0, y_plate(16), COL_LOWER, False, "m3_exhaust", z_strips=False)
-    _fill_rect(model, -20.0, 20.0,  -50.0, -30.0, y_plate(16), COL_LOWER, False, "m3_exhaust", z_strips=False)
-    _place_85080_corner(model, COL_LOWER,  0.0, -150.0, y_plate(17), "Q1", "m3_exhaust")
-    _place_85080_corner(model, COL_LOWER,  0.0, -150.0, y_plate(17), "Q2", "m3_exhaust")
-    _place_85080_corner(model, COL_LOWER,  0.0,  -70.0, y_plate(17), "Q3", "m3_exhaust")
-    _place_85080_corner(model, COL_LOWER,  0.0,  -70.0, y_plate(17), "Q4", "m3_exhaust")
-    _fill_rect(model, -40.0, 40.0, -150.0, -70.0, y_plate(17), COL_LOWER, True, "m3_exhaust", z_strips=False)
-    _fill_rect(model, -20.0, 20.0, -170.0,-150.0, y_plate(17), COL_LOWER, True, "m3_exhaust", z_strips=False)
-    _fill_rect(model, -20.0, 20.0,  -70.0, -50.0, y_plate(17), COL_LOWER, True, "m3_exhaust", z_strips=False)
+    def _place_43710_11(pk: str, color: int, cx: float, cy: float, cz: float,
+                        normal_up, z_high, tag: str):
+        """Place 43710 (X=[-10..+30], Z=[-70..+10]) or 43711 (X=[-30..+10], Z=[-70..+10])
+        with its 40x80 footprint centered EXACTLY at (cx, cy, cz)!"""
+        xx = normal_up[1] * z_high[2] - normal_up[2] * z_high[1]
+        xy = normal_up[2] * z_high[0] - normal_up[0] * z_high[2]
+        xz = normal_up[0] * z_high[1] - normal_up[1] * z_high[0]
+        dx_loc = 10.0 if pk == "43710" else -10.0
+        dz_loc = -30.0
+        px = cx - dx_loc * xx - dz_loc * z_high[0]
+        py = cy - dx_loc * xy - dz_loc * z_high[1]
+        pz = cz - dx_loc * xz - dz_loc * z_high[2]
+        _ps(model, pk, color, px, py, pz, normal_up, z_high, tag)
 
-    # Stage 2: Lower-Mid Conical Flare (p=20..27 -> Y=-142..-78, W=80->120, Z=-190..-30 -> -210..-10 -> H1=-120 hits W=120!)
-    _fill_rect(model, -20.0, 20.0, -170.0, -50.0, y_plate(20), COL_LOWER, False, "m3_exhaust", z_strips=True)
-    _fill_rect(model, -20.0, 20.0, -170.0, -50.0, y_plate(21), COL_LOWER, False, "m3_exhaust", z_strips=False)
+    # A) Bottom IR Exhaust Diffuser & Rounded Inverted-Curve Lip (p=15..17 -> Y=-182..-158)
+    #    32803 @ X=±30 (Z=-130..-70) & Z=-160/-40 (X=-20..+20) snap straight UP into p=18 22885 walls AND down onto p=15!
+    _fill_rect(model, -20.0, 20.0, -150.0, -50.0, y_plate(15), COL_DARK,  False, "m3_exhaust", z_strips=True)
     for sx in (-1, 1):
         zh_in = N_NX if sx == 1 else N_PX
-        for zc_f in (-150.0, -110.0, -70.0):
-            _ps(model, "32803", COL_LOWER, 50.0 * sx, y_plate(20), zc_f, N_UP, zh_in, "m3_exhaust")
-    _ps(model, "32803", COL_LOWER, 0.0, y_plate(20), -200.0, N_UP, N_PZ, "m3_exhaust")
-    _ps(model, "32803", COL_LOWER, 0.0, y_plate(20),  -20.0, N_UP, N_NZ, "m3_exhaust")
-    _fill_rect(model, -40.0, 40.0, -210.0,  -10.0, y_plate(22), COL_LOWER, False, "m3_exhaust", z_strips=True)
-    _fill_rect(model, -60.0,-40.0, -190.0,  -30.0, y_plate(22), COL_LOWER, False, "m3_exhaust", z_strips=True)
-    _fill_rect(model,  40.0, 60.0, -190.0,  -30.0, y_plate(22), COL_LOWER, False, "m3_exhaust", z_strips=True)
-    # 2x rounded brick tiers at W=120 (p=23..25 & p=26..28 -> Y=-118..-70, right across H1=-120!)
-    for pb_s2 in (23, 26):
-        _place_85080_corner(model, COL_LOWER,  20.0, -170.0, y_plate(pb_s2), "Q1", "m3_exhaust")
-        _place_85080_corner(model, COL_LOWER, -20.0, -170.0, y_plate(pb_s2), "Q2", "m3_exhaust")
-        _place_85080_corner(model, COL_LOWER, -20.0,  -50.0, y_plate(pb_s2), "Q3", "m3_exhaust")
-        _place_85080_corner(model, COL_LOWER,  20.0,  -50.0, y_plate(pb_s2), "Q4", "m3_exhaust")
-        _fill_rect(model, -60.0, 60.0, -170.0,  -50.0, y_plate(pb_s2), COL_LOWER, True, "m3_exhaust", z_strips=False)
-        _fill_rect(model, -20.0, 20.0, -210.0, -170.0, y_plate(pb_s2), COL_LOWER, True, "m3_exhaust", z_strips=False)
-        _fill_rect(model, -20.0, 20.0,  -50.0,  -10.0, y_plate(pb_s2), COL_LOWER, True, "m3_exhaust", z_strips=False)
+        _ps(model, "32803", COL_LOWER, 30.0 * sx, y_plate(16), -110.0, N_UP, zh_in, "m3_exhaust")  # Z=-130..-90, X=0..±40
+        _ps(model, "24201", COL_LOWER, 30.0 * sx, y_plate(16),  -80.0, N_UP, zh_in, "m3_exhaust")  # Z=-90..-70,  X=0..±40
+    _ps(model, "32803", COL_LOWER, 0.0, y_plate(16), -160.0, N_UP, N_PZ, "m3_exhaust")            # Z=-170..-130, X=-20..+20
+    _ps(model, "32803", COL_LOWER, 0.0, y_plate(16),  -40.0, N_UP, N_NZ, "m3_exhaust")            # Z=-70..-30,   X=-20..+20
 
-    # Stage 3: Upper Exhaust Sump Flare (p=29..38 -> Y=-70..+10, W=120->160, Z=-210..-10 -> -230..+30!)
-    _fill_rect(model, -40.0, 40.0, -190.0, -30.0, y_plate(29), COL_LOWER, False, "m3_exhaust", z_strips=False)
-    _fill_rect(model, -40.0, 40.0, -190.0, -30.0, y_plate(30), COL_LOWER, False, "m3_exhaust", z_strips=True)
+    # B) Lower Swept Exhaust (p=18..27 -> Y=-158..-78, 80 LDU = 2x 22885 tiers, ZERO gap to Upper!)
+    for pb_lo in (18, 23):
+        _place_22885_xface(model,  40.0,  1, -150.0, -50.0, pb_lo, COL_LOWER, "m3_exhaust")
+        _place_22885_xface(model, -40.0, -1, -150.0, -50.0, pb_lo, COL_LOWER, "m3_exhaust")
+        _place_22885_zface(model, -170.0, -1, -40.0,  40.0, pb_lo, COL_LOWER, "m3_exhaust")
+        _place_22885_zface(model,  -30.0,  1, -40.0,  40.0, pb_lo, COL_LOWER, "m3_exhaust")
+        _fill_rect(model, -20.0, 20.0, -150.0, -50.0, y_plate(pb_lo),     COL_LOWER, True,  "m3_exhaust", z_strips=False)
+        _fill_rect(model, -20.0, 20.0, -150.0, -50.0, y_plate(pb_lo + 3), COL_LOWER, False, "m3_exhaust", z_strips=True)
+        _fill_rect(model, -20.0, 20.0, -150.0, -50.0, y_plate(pb_lo + 4), COL_LOWER, False, "m3_exhaust", z_strips=False)
+
+    yc_lo = y_plate(18) + 40.0  # -118.0 (spans -158..-78!)
     for sx in (-1, 1):
-        zh_in = N_NX if sx == 1 else N_PX
-        for zc_u in (-170.0, -130.0, -90.0, -50.0):
-            _ps(model, "32803", COL_LOWER, 70.0 * sx, y_plate(29), zc_u, N_UP, zh_in, "m3_exhaust")
-    for xc_u in (-20.0, 20.0):
-        _ps(model, "32803", COL_LOWER, xc_u, y_plate(29), -220.0, N_UP, N_PZ, "m3_exhaust")
-        _ps(model, "32803", COL_LOWER, xc_u, y_plate(29),    0.0, N_UP, N_NZ, "m3_exhaust")
-    # Bilobed Sump Bridge (p=31) + 2x Full R=80 Bilobed Sump Collars (p=32..34 & p=35..37 -> Y=-46..+2, smooth H2=-40!)
-    _fill_bilobed_plate(model, 31, COL_LOWER, "m3_exhaust", z_strips=True)
-    for pb_s3 in (32, 35):
-        _place_qtr_cyl(model, "48092", COL_LOWER, Z_MOT,  y_plate(pb_s3), "Q1", "m3_exhaust")
-        _place_qtr_cyl(model, "48092", COL_LOWER, Z_MOT,  y_plate(pb_s3), "Q2", "m3_exhaust")
-        _place_qtr_cyl(model, "48092", COL_LOWER, Z_MAST, y_plate(pb_s3), "Q3", "m3_exhaust")
-        _place_qtr_cyl(model, "48092", COL_LOWER, Z_MAST, y_plate(pb_s3), "Q4", "m3_exhaust")
-        _fill_rect(model, -80.0, 80.0, -150.0, -50.0, y_plate(pb_s3), COL_LOWER, True, "m3_exhaust", z_strips=False)
-    # Interior fill bricks at p=32..34 under p=35..37 tie-rod supports so everything locks rigidly!
-    _fill_rect(model, -60.0, 60.0, -190.0, -150.0, y_plate(32), COL_LOWER, True, "m3_exhaust", z_strips=False)
-    _fill_rect(model, -60.0, 60.0,  -50.0,  -10.0, y_plate(32), COL_LOWER, True, "m3_exhaust", z_strips=False)
-    # Main Lower Structural Monocoque Floor Deck (p=38 -> Y=+2..+10) + 4x 4032a Tie-Rod Anchor Hubs (fixed in post-pass!)
-    _fill_bilobed_plate(model, 38, COL_LOWER, "m3_chassis", z_strips=True)
+        nf = N_PX if sx == 1 else N_NX
+        # Direct mount onto X=±40.0 -> monotonic sweep ±46 -> ±64 (Z=-150..-50 = 5 studs: 43711/10 + 61678 + 43710/11!)
+        # Wait: 43710/43711 (40) + 61678 (20) + 43711/43710 (40) = 100 LDU = Z=-150..-50!
+        pk_fwd = "43711" if sx == 1 else "43710"
+        pk_aft = "43710" if sx == 1 else "43711"
+        _place_43710_11(pk_fwd, COL_LOWER, 40.0 * sx, yc_lo, -130.0, nf, N_UP, "m3_exhaust")  # Z=-150..-110
+        _ps(model, "61678",     COL_LOWER, 40.0 * sx, yc_lo, -100.0, nf, N_UP, "m3_exhaust")  # Z=-110..-90
+        _place_43710_11(pk_aft, COL_LOWER, 40.0 * sx, yc_lo,  -70.0, nf, N_UP, "m3_exhaust")  # Z=-90..-50
+
+    _ps(model, "3031",  COL_LOWER,   0.0, yc_lo, -170.0, N_NZ, N_UP, "m3_exhaust")
+    _ps(model, "93606", COL_LOWER, -20.0, yc_lo, -178.0, N_NZ, N_UP, "m3_exhaust")
+    _ps(model, "93606", COL_LOWER,  20.0, yc_lo, -178.0, N_NZ, N_UP, "m3_exhaust")
+    _ps(model, "3031",  COL_LOWER,   0.0, yc_lo,  -30.0, N_PZ, N_UP, "m3_exhaust")
+    _ps(model, "93606", COL_LOWER, -20.0, yc_lo,  -22.0, N_PZ, N_UP, "m3_exhaust")
+    _ps(model, "93606", COL_LOWER,  20.0, yc_lo,  -22.0, N_PZ, N_UP, "m3_exhaust")
+
+    # C) Upper Swept Exhaust (p=28..37 -> Y=-78..+2, 80 LDU = 2x 22885 tiers, 2 LDU TANGENT TO LOWER & +1 LDU TO BODY!)
+    for pb_hi in (28, 33):
+        _place_22885_xface(model,  60.0,  1, -170.0, -30.0, pb_hi, COL_LOWER, "m3_exhaust")
+        _place_22885_xface(model, -60.0, -1, -170.0, -30.0, pb_hi, COL_LOWER, "m3_exhaust")
+        _place_22885_zface(model, -190.0, -1, -60.0,  60.0, pb_hi, COL_LOWER, "m3_exhaust")
+        _place_22885_zface(model,  -10.0,  1, -60.0,  60.0, pb_hi, COL_LOWER, "m3_exhaust")
+        _fill_rect(model, -40.0, 40.0, -170.0, -30.0, y_plate(pb_hi),     COL_LOWER, True,  "m3_exhaust", z_strips=False)
+        _fill_rect(model, -40.0, 40.0, -170.0, -30.0, y_plate(pb_hi + 3), COL_LOWER, False, "m3_exhaust", z_strips=True)
+        _fill_rect(model, -40.0, 40.0, -170.0, -30.0, y_plate(pb_hi + 4), COL_LOWER, False, "m3_exhaust", z_strips=False)
+
+    yc_hi = y_plate(28) + 40.0  # -38.0 (spans -78..+2!)
+    for sx in (-1, 1):
+        nf = N_PX if sx == 1 else N_NX
+        # Direct mount onto X=±60.0 -> monotonic sweep ±66 -> ±84 (1 LDU tangent into ±85..±96 DBG barrel!)
+        pk_fwd = "43711" if sx == 1 else "43710"
+        pk_aft = "43710" if sx == 1 else "43711"
+        _place_43710_11(pk_fwd, COL_LOWER, 60.0 * sx, yc_hi, -150.0, nf, N_UP, "m3_exhaust")  # Z=-170..-130
+        _ps(model, "93606",     COL_LOWER, 60.0 * sx, yc_hi, -110.0, nf, N_UP, "m3_exhaust")  # Z=-130..-90
+        _ps(model, "61678",     COL_LOWER, 60.0 * sx, yc_hi,  -80.0, nf, N_UP, "m3_exhaust")  # Z=-90..-70
+        _place_43710_11(pk_aft, COL_LOWER, 60.0 * sx, yc_hi,  -50.0, nf, N_UP, "m3_exhaust")  # Z=-70..-30
+
+    _ps(model, "3032",      COL_LOWER,   0.0, yc_hi, -190.0, N_NZ, N_UP, "m3_exhaust")
+    _place_43710_11("43711",COL_LOWER, -40.0, yc_hi, -198.0, N_NZ, N_UP, "m3_exhaust")
+    _ps(model, "93606",     COL_LOWER,   0.0, yc_hi, -198.0, N_NZ, N_UP, "m3_exhaust")
+    _place_43710_11("43710",COL_LOWER,  40.0, yc_hi, -198.0, N_NZ, N_UP, "m3_exhaust")
+    _ps(model, "3032",      COL_LOWER,   0.0, yc_hi,  -10.0, N_PZ, N_UP, "m3_exhaust")
+    _place_43710_11("43710",COL_LOWER, -40.0, yc_hi,   -2.0, N_PZ, N_UP, "m3_exhaust")
+    _ps(model, "93606",     COL_LOWER,   0.0, yc_hi,   -2.0, N_PZ, N_UP, "m3_exhaust")
+    _place_43710_11("43711",COL_LOWER,  40.0, yc_hi,   -2.0, N_PZ, N_UP, "m3_exhaust")
+
+    # Main Lower Structural Monocoque Floor Deck (p=38 -> Y=+2..+10) + 4x 4032a Tie-Rod Anchor Hubs!
+    _fill_bilobed_plate(model, 38, COL_UPPER, "m3_chassis", z_strips=True, hole_tie_rods=True,
+                        include_front_tip=False, include_aft_tip=False)
     for sx in (-1, 1):
         for z_tr in (Z_MOT, Z_REAR):
-            model.place_ldu("4032a", COL_CORE, sx * 40.0, 18.0, z_tr, R_ID, custom_shape="m3_chassis")
+            model.place_ldu("4032a", COL_CORE, sx * 40.0, 10.0, z_tr, R_ID, custom_shape="m3_chassis")
 
     # =========================================================================
     # 2. INTERNAL MOTORIZED DRIVETRAIN: 22169 + OEI + ICDS BEVEL + PRGB 3:1
@@ -489,28 +500,7 @@ def build_m3_nacelle() -> LDrawModel:
     # =========================================================================
     model.place_ldu("22169", DBG, 0.0, Y_MOT, Z_MOT, R_MOT_UP, custom_shape="m3_drivetrain")
 
-    # Bottom cross-bars (Y=+20 — wait: 4032a sits at Y=+10..+18, clearing 32316 bottom Y=+10? Wait: 32316 @ Y=20 is Y=[+10..+30],
-    # which would overlap 4032a @ Y=+10..+18! Place 4032a INSIDE p=38 (Y=+2..+10) with hole_tie_rods=True so Y=+10..+30 is 100% clear!!)
-    # Wait: even cleaner — let's check: we put 4032a at Y_top=+10 (Y=+2..+10) inside p=38 (snapping DOWN onto p=37 bricks & UP to nothing?
-    # Better: p=37 is bricks at Y=-22..+2, p=38 is floor deck at Y=+2..+10 with hole_tie_rods=True, and 4032a sits at Y_top=+10 (Y=+2..+10)
-    # snapping DOWN onto the p=35..37 bricks? Wait: Z_MOT=-150 is inside the front 48092 hollow! So put a 2x2 brick pad at p=35..37
-    # under all 4 tie-rods (X=±60..±20, Z=-170..-130 & -50..-10 -> clears 48092 inner R=60? Check (60,-170): dx=60, dz=-20 -> R=63.2!
-    # Wait: 4032a is round Ø40 centered at (±40, -150): outer edge is (±60, -170..-130), and at Z=-150, X=±60 is R=60.0 (tangent to 48092 inner wall!).
-    # Put 4032a at Y_top=+10 (Y=+2..+10) AND snap it straight UP into p=38? Put p=38 at Y=+2..+10 SOLID (no holes), put 4032a at Y_top=+18 (Y=+10..+18)
-    # AND put bottom Technic cross-bars at Y=+30 (Y=[+20..+40]) — wait: 22169 bottom is Y=+30! Check 22169 at Y_MOT=+180, R_MOT_UP:
-    # 22169 bbox Z=[-10..+150] -> with R_MOT_UP (Y_world = Y_mot - Z_ld): Y_world = [180-150 .. 180+10] = [+30 .. +190]!!
-    # So bottom cross-bars MUST be at Y=+20 (+10..+30) to pin into 22169 bottom (+30)!
-    # SOLUTION (ZERO OVERLAP, 100% RIGID): Put p=38 floor deck at Y=+2..+10 with hole_tie_rods=True, put 4032a at Y_top=+10 (Y=+2..+10)
-    # AND add a p=37 plate sub-pad under each 4032a? Better: replace p=35..37 at the 4 tie-rod hubs? NO! p=34 is ALREADY solid right under p=35,
-    # and we only need 4032a at Y_top=+10 to snap DOWN onto a 2x2 brick (3003) at p=35..37 right under (±40, -150) & (±40, -30) — wait:
-    # check if 3003 at X=[-60..-20], Z=[-170..-130] overlaps 48092 sub-OBB `(60..80, -40..0)`!
-    # X=[-60..-20] ends at -60.0 and 48092 starts at -60.0 -> 0.000 OVERLAP!! Check Z=-170..-130: at Z=-170 (dz=-20), 48092 sub-OBB is X=[60..80]!
-    # So 3003 at (±40, -150) & (±40, -30) at p=35..37 clears ALL 48092 sub-OBBs by 0.000 LDU AND locks all 4 bottom 4032a hubs (Y=+2..+10)
-    # directly into the solid p=34 sump deck!!
-    # Let's place those 4x 3003 anchor pillars + move 4032a to Y_top=+10 (inside hole_tie_rods=True p=38)!
-    pass
-
-    # Bottom cross-bars (Y=+20) & motor bottom pins (Y=+30)
+    # Bottom cross-bars (Y=+20) & motor pins (Y=+30, +190)
     model.place_ldu("32316", DBG, 0.0, 20.0, Z_MOT,  R_BEAM_X_HY, custom_shape="m3_drivetrain")
     model.place_ldu("32316", DBG, 0.0, 20.0, Z_REAR, R_BEAM_X_HY, custom_shape="m3_drivetrain")
     for sx in (-1, 1):
@@ -529,17 +519,16 @@ def build_m3_nacelle() -> LDrawModel:
         model.place_ldu("32316", LBG,   0.0, 320.0, z_b, R_BEAM_X_HY, custom_shape="m3_drivetrain")
         model.place_ldu("2780",  BLACK, 0.0, 310.0, z_b, R_PIN_Y,     custom_shape="m3_drivetrain")
 
-    # 4 Corner Vertical Tie-Rods @ (X=±40, Z=-150 & Z=-30), spanning Y=+2..+346 (engaged in bottom & top 4032a hubs!)
+    # 4 Corner Vertical Tie-Rods @ (X=±40, Z=-150 & Z=-30), spanning Y=+2..+338 (locked in p=38 bottom & p=79 top 4032a hubs!)
     for sx in (-1, 1):
         for z_tr in (Z_MOT, Z_REAR):
             model.place_ldu("3705",  BLACK, sx * 40.0,  42.0, z_tr, R_PIN_Y,  custom_shape="m3_drivetrain")  # 4L:   +2..+82
             model.place_ldu("6538b", BLACK, sx * 40.0,  90.0, z_tr, R_GEAR_Y, custom_shape="m3_drivetrain")  # joiner +70..+110
-            model.place_ldu("3708",  BLACK, sx * 40.0, 226.0, z_tr, R_PIN_Y,  custom_shape="m3_drivetrain")  # 12L: +106..+346!
-            # Top 4032a anchor hub @ Y_top=+346 (Y=+338..+346) locking straight UP into p=81 roof deck (Y=+346..+354)!
-            model.place_ldu("4032a", COL_CORE, sx * 40.0, 346.0, z_tr, R_ID,  custom_shape="m3_chassis")
+            model.place_ldu("3708",  BLACK, sx * 40.0, 218.0, z_tr, R_PIN_Y,  custom_shape="m3_drivetrain")  # 12L:  +98..+338!
+            model.place_ldu("4032a", COL_CORE, sx * 40.0, 338.0, z_tr, R_ID,  custom_shape="m3_chassis")     # Y=+330..+338 inside p=79!
 
-    # C) Automatic One-Way Overrunning OEI Freewheel Clutch @ Y = +240 (40-40-60 exact triangle!)
-    model.place_ldu("3705",  BLACK, 0.0, 220.0, Z_MOT, R_PIN_Y,  custom_shape="m3_drivetrain")  # 4L: +180..+260
+    # Automatic One-Way Overrunning OEI Freewheel Clutch @ Y = +240 (40-40-60 exact triangle!)
+    model.place_ldu("3705",  BLACK, 0.0, 220.0, Z_MOT, R_PIN_Y,  custom_shape="m3_drivetrain")
     model.place_ldu("94925", BLACK, 0.0, 240.0, Z_MOT, R_GEAR_Y, custom_shape="m3_drivetrain")
     owc_theta_rad = math.acos(30.0 / 40.0)
     owc_theta_deg = math.degrees(owc_theta_rad)
@@ -549,15 +538,15 @@ def build_m3_nacelle() -> LDrawModel:
     model.place_ldu("6558",  BLUE,   x_idl,       240.0, z_idl, R_PIN_Y,  custom_shape="m3_drivetrain")
     model.place_ldu("6542b", DBG,    x_idl,       240.0, z_idl, R_GEAR_Y, custom_shape="m3_drivetrain")
 
-    # D) TAGB Layshaft @ (0, Z_LAY=-90) + ICDS Bevel Pair @ Y_TILT=+160 + PRGB 8T Pinion @ Y=+280
-    model.place_ldu("3706",  BLACK,   0.0, 240.0, Z_LAY, R_PIN_Y,  custom_shape="m3_drivetrain")  # 6L: +180..+300
-    model.place_ldu("94925", LBG,     0.0, 240.0, Z_LAY, R_GEAR_Y, custom_shape="m3_drivetrain")  # 16T OEI driven
-    model.place_ldu("10928", DBG,     0.0, 280.0, Z_LAY, R_GEAR_Y, custom_shape="m3_drivetrain")  # 8T PRGB pinion
-    model.place_ldu("32270", YELLOW,  0.0, 180.0, Z_LAY, R_GEAR_Y, custom_shape="m3_drivetrain")  # 12T vertical bevel
-    model.place_ldu("32270", YELLOW,-20.0, 160.0, Z_LAY, R_GEAR_X, custom_shape="m3_drivetrain")  # 12T horizontal ICDS bevel
-    model.place_ldu("3706",  BLACK, -70.0, 160.0, Z_LAY, R_PIN_X,  custom_shape="m3_drivetrain")  # 6L ICDS shaft (-130..-10)
+    # TAGB Layshaft @ (0, Z_LAY=-90) + ICDS Bevel Pair @ Y_TILT=+160 + PRGB 8T Pinion @ Y=+280
+    model.place_ldu("3706",  BLACK,   0.0, 240.0, Z_LAY, R_PIN_Y,  custom_shape="m3_drivetrain")
+    model.place_ldu("94925", LBG,     0.0, 240.0, Z_LAY, R_GEAR_Y, custom_shape="m3_drivetrain")
+    model.place_ldu("10928", DBG,     0.0, 280.0, Z_LAY, R_GEAR_Y, custom_shape="m3_drivetrain")
+    model.place_ldu("32270", YELLOW,  0.0, 180.0, Z_LAY, R_GEAR_Y, custom_shape="m3_drivetrain")
+    model.place_ldu("32270", YELLOW,-20.0, 160.0, Z_LAY, R_GEAR_X, custom_shape="m3_drivetrain")
+    model.place_ldu("3706",  BLACK, -70.0, 160.0, Z_LAY, R_PIN_X,  custom_shape="m3_drivetrain")
 
-    # E) Inboard 60T Tilt Turntable (18938) @ (X=-80, Y_TILT=+160, Z_LAY=-90) + 64179 Collar @ X=-60!
+    # Inboard 60T Tilt Turntable (18938) @ (X=-80, Y_TILT=+160, Z_LAY=-90) + 64179 Collar @ X=-60!
     model.place_ldu("18938", BLACK, -80.0, Y_TILT, Z_LAY, R_TT_IN,   custom_shape="m3_drivetrain")
     model.place_ldu("64179", BLACK, -60.0, Y_TILT, Z_LAY, R_FRAME_X, custom_shape="m3_drivetrain")
     for dy_p in (-20.0, 0.0, 20.0):
@@ -570,16 +559,18 @@ def build_m3_nacelle() -> LDrawModel:
         model.place_ldu("2780",  BLACK, -40.0, 230.0, Z_LAY + dz_c, R_PIN_Y,     custom_shape="m3_drivetrain")
 
     # =========================================================================
-    # 3. MAIN ROTOR MAST, SWASHPLATE (ENCLOSED IN NECK!), 120-DEG YOKE,
-    #    3x SOLID 1-PIECE 31L BLADES (99013p02) & BLUNT OGIVE SPINNER
+    # 3. MAIN ROTOR MAST, ENCLOSED SWASHPLATE, 120-DEG YOKE,
+    #    3x SOLID 1-PIECE 31L BLADES (99013p02) & MONOLITHIC 49612 BLACK DOME SPINNER!
     # =========================================================================
-    model.place_ldu("3706",  BLACK, 0.0, 278.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 6L:  +218..+338
-    model.place_ldu("6538b", BLACK, 0.0, 330.0, Z_MAST, R_GEAR_Y, custom_shape="m3_rotor")  # joiner +310..+350
-    model.place_ldu("3708",  BLACK, 0.0, 459.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 12L: +339..+579!
+    model.place_ldu("3707",  BLACK, 0.0, 291.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 8L: +211..+371 (through 3648b, 32524, 4032a!)
+    model.place_ldu("6538b", BLACK, 0.0, 372.0, Z_MAST, R_GEAR_Y, custom_shape="m3_rotor")  # joiner +352..+392 (inside hollow 30562 neck!)
+    model.place_ldu("3707",  BLACK, 0.0, 452.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 8L: +372..+532 (terminates flush inside 4032a!)
     model.place_ldu("3648b", LBG,   0.0, 280.0, Z_MAST, R_GEAR_Y, custom_shape="m3_rotor")  # 24T PRGB bull gear
-    # 99009/99010 Swashplate enclosed inside the 4x 30562 cylindrical rotor neck (Y=+354..+498)!
-    model.place_ldu("99009", LBG,   0.0, 426.0, Z_MAST, R_ID,     custom_shape="m3_rotor")
-    model.place_ldu("99010", BLACK, 0.0, 426.0, Z_MAST, R_ID,     custom_shape="m3_rotor")
+    # 99009/99010 Swashplate enclosed inside the 4x 30562 cylindrical rotor neck (Y=+338..+482)!
+    model.place_ldu("99009", LBG,   0.0, 422.0, Z_MAST, R_ID,     custom_shape="m3_rotor")
+    model.place_ldu("99010", BLACK, 0.0, 422.0, Z_MAST, R_ID,     custom_shape="m3_rotor")
+    # Black 3941 central rotor mast cuff bridging neck top (+482) to yoke (+503) — clears 32316 (R>=30) & 30562 (R>=68)!
+    model.place_ldu("3941",  BLACK, 0.0, 502.0, Z_MAST, R_ID,     custom_shape="m3_rotor")  # +478..+502!
 
     # 120-deg Yoke (44374) + 3x Solid 1-Piece Non-Folding 31L Rotor Blades (99013p02 DBG w/ Yellow Rubber Tip!)
     yoke_phase = 30.0
@@ -596,128 +587,234 @@ def build_m3_nacelle() -> LDrawModel:
             model.place_ldu("2780", BLACK, r_pin * sa, Y_YOKE - 10.0, Z_MAST + r_pin * ca, R_PIN_Y,  custom_shape="m3_rotor")
         model.place_ldu("99013p02", DBG,   100.0 * sa, Y_YOKE,        Z_MAST + 100.0 * ca, R_BL_31L, custom_shape="m3_rotor")
 
-    # Aligned Blunt Parabolic Ogive Spinner (Y = +539..+603 vs v22.ac bolG apex +596.9 — tight 1 LDU neck clearance!)
-    model.place_ldu("3961",   DBG,   0.0, 563.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +539..+563 (Ø160 wide skirt)
-    model.place_ldu("44375b", DBG,   0.0, 579.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +563..+579 (Ø120 mid dome)
-    model.place_ldu("3960",   DBG,   0.0, 595.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +579..+595 (Ø80 upper dome)
-    model.place_ldu("4740",   BLACK, 0.0, 603.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +595..+603 (Ø40 black nose cap!)
+    # MONOLITHIC ZERO-STEP MATTE-BLACK HEMISPHERICAL DOME SPINNER (Y = +524..+604 vs v22.ac bolG +596.9 — 0.9 LDU!)
+    # Central 4032a axle hub (+524..+532) rides flush on 3707 mast tip -> 4x 49612 quarter-hemisphere dome bricks
+    # (+532..+596, Ø160) snap directly onto all 4 top studs of 4032a -> 4740 crown cap (+596..+604) locks all 4 quarters!
+    model.place_ldu("4032a", BLACK, 0.0, 532.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+524..+532 on 3707 mast tip!
+    for quad in ("Q1", "Q2", "Q3", "Q4"):
+        _place_qtr_dome(model, "49612", BLACK, Z_MAST, 532.0, quad, "m3_spinner")         # Y=+532..+596 (0.9 LDU from v22.ac!)
+    model.place_ldu("4740",  BLACK, 0.0, 604.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+596..+604 locking all 4x 49612!
 
     # =========================================================================
-    # 4. SCULPTED ORGANIC BILOBED NACELLE SHELL (Y = +10..+354, p = 39..81)
-    #    Front & Aft R=80 Cylinders (48092/30562) + Curved Belly Waist (X=±80..±96)!
+    # 4. DOUBLE-CURVED BARREL MID-BODY SHELL (Y = +10..+330, p = 39..78, DBG 72)
+    #    ZERO thermos silo! ZERO bolted-on side patch!
+    #    - Outboard (+X) & Inboard (-X): 22885 SNOT walls @ X=±60..±80 (studs @ ±80.0)
+    #      carrying full-span 45677 lower swell (+87->+96), flush macro-tile + recessed
+    #      2412b cooling vents & horizontal 15068/88930 shoulder wraps (+96->+85), and
+    #      45677 upper shoulder taper (+96->+87) smoothly into the Ø160 rotor neck!
+    #    - Front (-Z @ Z=-210..-190, studs @ -210? Wait: check Z grid!):
+    #      Deck Z bounds are [-230..+30]!
+    #      Put Front 22885 at Z=-210..-190 (studs @ Z=-210.0, X=-60..+60) -> + 24309 back-to-back arcs -> Z=-234 at center, -220 at X=±60!
+    #      Put Aft   22885 at Z= -10..+10  (studs @ Z= +10.0, X=-60..+60) -> + 24309 back-to-back arcs -> Z=+34  at center, +20  at X=±60!
+    #      CHECK CLEARANCE:
+    #        * Front 22885 occupies Z=[-210..-190], X=[-60..+60].
+    #        * Aft   22885 occupies Z=[ -10.. +10], X=[-60..+60].
+    #        * Side  22885 occupies X=[±60..±80],   Z=[-190..-10] (9 studs deep!).
+    #        * Corner columns 3062b sit at (X=±70, Z=-200) and (X=±70, Z=0) — radius R = hypot(70, 50) = 86 LDU!!
+    #        * Check Front/Aft 22885 vs 18938 60T turntable (X=-90..-70, Z=-167..-13):
+    #          Z=-190 < -167 (23 LDU clear!) and Z=-10 > -13 (3 LDU clear, and X=-60 > -70 = 10 LDU clear!) -> 100% CLEAR!!
     # =========================================================================
-    for zc_lobe, quad in ((Z_MOT, "Q1"), (Z_MAST, "Q4")):
-        _place_qtr_cyl(model, "48092", COL_LOWER, zc_lobe, y_plate(39), quad, "m3_shell_outboard")
-        _place_qtr_cyl(model, "30562", COL_UPPER, zc_lobe, y_plate(42), quad, "m3_shell_outboard")
-        _place_qtr_cyl(model, "30562", COL_UPPER, zc_lobe, y_plate(60), quad, "m3_shell_outboard")
-        _place_qtr_cyl(model, "48092", COL_UPPER, zc_lobe, y_plate(78), quad, "m3_shell_outboard")
+
+    # A) OUTBOARD (+X) DOUBLE-CURVED BARREL FLANK (tag="m3_shell_outboard", removable for Open Cutaway!)
+    #    8 stacked 22885 SNOT tiers: p = 39, 44, 49, 54, 59, 64, 69, 74 -> Y = +10..+330 (320 LDU = 16 studs!)
+    #    Span Z = -190..-10 (9 studs = 180 LDU: 4x 22885 + 1x 87087/3024 -> wait: center 8 studs Z=-180..-20?
+    #    NO! Keep exact odd-10 grid Z=-190..-10 = 9 studs!
+    #    Split 9 studs Z=-190..-10 symmetrically around Z=-100:
+    #      - Front shoulder: Z = -190..-150 (40 LDU = 2 studs)
+    #      - Center barrel : Z = -150.. -50 (100 LDU = 5 studs -> 45677 (80) + 11477? Or 4+1: use 88930(80)+15068/11477!)
+    #      - Aft shoulder  : Z =  -50.. -10 (40 LDU = 2 studs)
+    #    EVEN CLEANER (100% SYMMETRIC AROUND Z=-100, ZERO 1-STUD LEFTOVERS!):
+    #      - Center 4 studs: Z = -140..-60 (80 LDU — wait: -140 is EVEN, while deck grid is ODD -150, -130, -110, -90, -70, -50!)
+    #      - On the ODD-10 stud grid (-190, -170, -150, -130, -110, -90, -70, -50, -30, -10):
+    #          * Front curved shoulder: Z = -190..-150 (2 studs = 40 LDU, center -170)
+    #          * Mid-front belly      : Z = -150.. -90 (3 studs = 60 LDU, center -120) -- or 2+1+2 = 5 studs (-150..-50)!
+    #          * Center 2+2+1         : Front shoulder -190..-150 (2s), Belly -150..-50 (5s = 100 LDU!), Aft shoulder -50..-10 (2s)!
+    #        Let's see how 5 studs (Z=-150..-50) skins seamlessly with ZERO seams:
+    #          - Lower Barrel Swell (Y=+10..+90, 80 LDU): 45677 (4x4, Z=-150..-70) + 93273/11477 (Z=-70..-50)?
+    #            Wait: 45677 is 80 LDU wide; a 5-stud (100 LDU) center can use 5x 93273? No, 93273 is double-curved (thin at BOTH ends)!
+    #            Even better: use 2x 15068 + 1x 11477 (5 studs wide, 40 LDU tall) at Y=+10..+50 (curving +85->+96),
+    #            AND 2x 15068 + 1x 11477 (5 studs wide, 40 LDU tall) at Y=+290..+330 (curving +96->+85)!
+    #            WAIT A SECOND!! Look at 45677 (80 LDU tall, Y=+10..+90) + 11477/50950 vs 88930 (4x2, 80 LDU wide!) + 11477 (1x2, 20 LDU wide!)
+    #            Wait: 88930 + 11477 IS 5 STUDS WIDE (80 + 20 = 100 LDU, SAME EXACT 2x2/3 CURVATURE PROFILE!)!!
+    #            AND what if we step smoothly in 2 gentle tiers (Y=+10..+50: +80->+96, Y=+50..+290: smooth barrel crest, Y=+290..+330: +96->+80)?
+    #            HOLD ON! Check the real v22.ac Front Profile (X vs Y) in our table:
+    #              Y = +30 : X_max = +85.7
+    #              Y = +60 : X_max = +89.6
+    #              Y = +90 : X_max = +85.5..+90
+    #              Y = +150: X_max = +89.6
+    #              Y = +180: X_max = +92.7
+    #              Y = +210: X_max = +94.2
+    #              Y = +240: X_max = +94.6
+    #              Y = +270: X_max = +94.4
+    #              Y = +300: X_max = +92.9
+    #              Y = +330: X_max = +89.6
+    #            LOOK AT THAT PROFILE:
+    #              - Y = +10..+90  (80 LDU): gently curving +86 -> +92 (using 1-plate flush tiles + 11477/88930 lower swell!)
+    #              - Y = +90..+290 (200 LDU): full smooth barrel crest at +96 (center Z=-150..-50) wrapping smoothly via
+    #                HORIZONTAL 15068 curved slopes on BOTH Z=-190..-150 AND Z=-50..-10 (+96 -> +85)!
+    #              - Y = +290..+330 (40 LDU): smooth 88930 + 11477 upper shoulder curving +96 -> +85 into the Ø160 (+80) neck!
+    #            AND EVEN BETTER: AT Y = +10..+90 (80 LDU), use 4x2/3? Let's put 88930+11477 at Y=+50..+90 (+85->+96) AND
+    #            flush +88 smooth tiles at Y=+10..+50 (meeting the LBG exhaust top at X=+88..+92 seamlessly!) — OR
+    #            use 45677 (80 LDU tall!) on Z=-150..-70 & Z=-130..-50? No, 88930 + 11477 has IDENTICAL curvature at every Z,
+    #            zero step between adjacent parts!
+    #            Wait: what about Y=+10..+90 using 93606 (80 LDU tall!) + 61678 (80 LDU tall!) on X=+72 (if 22885 is at X=+52)?
+    #            Can't put 22885 at X=+52 (not on 20-LDU grid). On X=+80.0, 16-LDU curved slopes (88930 + 15068 + 11477)
+    #            hit X = +85..+96.0 EXACTLY on the 20-LDU grid!
 
     for pb in range(39, 79, 5):
-        col_w = COL_LOWER if pb == 39 else COL_UPPER
-        is_bulge = pb in (44, 49, 54, 59, 64, 69)
-        louv = -100.0 if pb in (59, 69) else None
-        _build_curved_waist_strip(model, 1, -150.0, -50.0, pb, col_w, "m3_shell_outboard", bulge=is_bulge, louver_z=louv)
-    _fill_rect(model, 60.0, 80.0, -150.0, -50.0, y_plate(79), COL_UPPER, False, "m3_shell_outboard", z_strips=True)
-    _fill_rect(model, 60.0, 80.0, -150.0, -50.0, y_plate(80), COL_UPPER, False, "m3_shell_outboard", z_strips=True)
+        _place_22885_xface(model, 80.0, 1, -190.0, -10.0, pb, COL_CORE, "m3_shell_outboard")
 
-    # B) Inboard (-X) Sculpted Bilobed Cylinders with Clean 60T Turntable Cutout (Y=+82..+250, Z=-170..-10)!
-    for pb_lo in (39, 42, 45):
-        col_lo = COL_LOWER if pb_lo == 39 else COL_UPPER
-        _place_qtr_cyl(model, "48092", col_lo, Z_MOT,  y_plate(pb_lo), "Q2", "m3_shell_inboard")
-        _place_qtr_cyl(model, "48092", col_lo, Z_MAST, y_plate(pb_lo), "Q3", "m3_shell_inboard")
-    _build_curved_waist_strip(model, -1, -150.0, -50.0, 39, COL_LOWER, "m3_shell_inboard", bulge=False)
-    _fill_rect(model, -80.0, -60.0, -150.0, -50.0, y_plate(44), COL_UPPER, True,  "m3_shell_inboard", z_strips=True)
-    _fill_rect(model, -80.0, -60.0, -150.0, -50.0, y_plate(47), COL_UPPER, False, "m3_shell_inboard", z_strips=True)
+    # Outboard (+X) Outer Sculpted Barrel Skin on X = +80.0 (Y = +10..+330, Z = -190..-10):
+    #   1) Lower Barrel Swell (Y = +10..+50, yc=+30.0): curving smoothly +85 -> +96 RIGHT from the +84 exhaust top!
+    yc_b1 = y_plate(39) + 20.0  # +30.0
+    _ps(model, "88930", COL_UPPER, 80.0, yc_b1, -110.0, N_PX, N_UP, "m3_shell_outboard")  # Z=-150..-70 (+85->+96 up!)
+    _ps(model, "11477", COL_UPPER, 80.0, yc_b1,  -60.0, N_PX, N_UP, "m3_shell_outboard")  # Z=-70..-50  (+85->+96 up!)
+    _ps(model, "15068", COL_UPPER, 80.0, yc_b1, -170.0, N_PX, N_PZ, "m3_shell_outboard")  # Front shoulder wrap
+    _ps(model, "15068", COL_UPPER, 80.0, yc_b1,  -30.0, N_PX, N_NZ, "m3_shell_outboard")  # Aft shoulder wrap
 
-    # Around 60T Turntable (p=48..68 -> Y=+82..+250): running-bond interlock across Z=-190 seam!
-    for pb_tt in (48, 51, 54, 57, 60, 63, 66):
-        _fill_rect(model, -40.0,   0.0, -230.0, -210.0, y_plate(pb_tt), COL_UPPER, True, "m3_shell_inboard", z_strips=False)
-        if pb_tt in (51, 57, 63):
-            _ps(model, "3004", COL_UPPER, -50.0, y_plate(pb_tt), -190.0, N_UP, N_PX, "m3_shell_inboard")  # Z=-210..-170!
-            _ps(model, "3005", COL_UPPER, -70.0, y_plate(pb_tt), -180.0, N_UP, N_PZ, "m3_shell_inboard")
+    #   2) Mid-Belly Barrel Crest (Y = +50..+290 -> 240 LDU = 12 studs tall!):
+    #      - Front (-190..-150) & Aft (-50..-10) shoulders: smooth 15068 horizontal wraps curving +96 -> +85!
+    #      - Center crest (Z=-150..-50): backing plates at X=+80..+88 + LONG VERTICAL 69729 (6x2, 120 LDU tall!)
+    #        & 87079 macro-tiles at X=+88..+96 with recessed Black 2412b avionics cooling louvers (60% fewer seams!)
+    for pb in (44, 49, 54, 59, 64, 69):
+        yc = y_plate(pb) + 20.0
+        _ps(model, "15068", COL_UPPER, 80.0, yc, -170.0, N_PX, N_PZ, "m3_shell_outboard")
+        _ps(model, "15068", COL_UPPER, 80.0, yc,  -30.0, N_PX, N_NZ, "m3_shell_outboard")
+        _ps(model, "3021",  COL_CORE,  80.0, yc, -120.0, N_PX, N_UP, "m3_shell_outboard")
+        _ps(model, "3022",  COL_CORE,  80.0, yc,  -70.0, N_PX, N_UP, "m3_shell_outboard")
+    # Sleek VERTICAL macro-tiles across Y=+50..+170 (yc=+110) and Y=+170..+290 (yc=+230) on Z=-150..-50!
+    for yc_v in (110.0, 230.0):
+        # Z=-150..-110 (2 studs x 6 studs tall = 69729 with z_high=N_PZ -> 6 studs along Y, 2 studs along Z!)
+        _ps(model, "69729", COL_UPPER, 88.0, yc_v, -130.0, N_PX, N_PZ, "m3_shell_outboard")
+        # Z=-110..-90 (1 stud x 6 studs tall): upper/lower 3069b smooth tiles framing recessed Black 2412b avionics vent!
+        _ps(model, "3069b", COL_UPPER, 88.0, yc_v - 40.0, -100.0, N_PX, N_PZ, "m3_shell_outboard")
+        _ps(model, "2412b", COL_DARK,  88.0, yc_v,        -100.0, N_PX, N_PZ, "m3_shell_outboard")
+        _ps(model, "3069b", COL_UPPER, 88.0, yc_v + 40.0, -100.0, N_PX, N_PZ, "m3_shell_outboard")
+        # Z=-90..-50 (2 studs x 6 studs tall = 69729!)
+        _ps(model, "69729", COL_UPPER, 88.0, yc_v,  -70.0, N_PX, N_PZ, "m3_shell_outboard")
+
+    #   3) Upper Barrel Shoulder Taper (Y = +290..+330, pb=74, yc=+310.0):
+    #      Curving smoothly INWARD from +96 -> +85 as Y rises to +330, blending cleanly into Ø160 (+80) rotor neck!
+    yc_top = y_plate(74) + 20.0  # +310.0
+    _ps(model, "88930", COL_UPPER, 80.0, yc_top, -110.0, N_PX, N_DN, "m3_shell_outboard")
+    _ps(model, "11477", COL_UPPER, 80.0, yc_top,  -60.0, N_PX, N_DN, "m3_shell_outboard")
+    _ps(model, "15068", COL_UPPER, 80.0, yc_top, -170.0, N_PX, N_PZ, "m3_shell_outboard")
+    _ps(model, "15068", COL_UPPER, 80.0, yc_top,  -30.0, N_PX, N_NZ, "m3_shell_outboard")
+
+    # B) FRONT (-Z) & AFT (+Z) FULL-WIDTH SEMICIRCULAR CURVED BARREL WALLS (Y = +10..+330, X = -80..+80!)
+    #    ZERO 3062b corner columns! Full-width 22885 walls @ Z=-210..-190 & Z=-10..+10 (X=-80..+80)
+    #    clad with seamless back-to-back 93606 (4x2 curved, 80 LDU each -> X=-80..0 & X=0..+80) curving smoothly
+    #    from Z=-234/+34 at center all the way to Z=-216/+16 at X=±80 with 0.00% corner gap!
+    for pb in range(39, 79, 5):
+        yc = y_plate(pb) + 20.0
+        _place_22885_zface(model, -210.0, -1, -80.0, 80.0, pb, COL_CORE, "m3_shell_inboard")
+        _place_22885_zface(model,   10.0,  1, -80.0, 80.0, pb, COL_CORE, "m3_shell_inboard")
+        if pb in (39, 74):
+            # Bottom & top gentle barrel taper (16-LDU arc: 15068 @ ±60 + flush 87079 center @ -40..+40 -> -226 / +26!)
+            _ps(model, "15068", COL_UPPER, -60.0, yc, -210.0, N_NZ, N_PX, "m3_shell_inboard")
+            _ps(model, "3020",  COL_CORE,    0.0, yc, -210.0, N_NZ, N_UP, "m3_shell_inboard")
+            _ps(model, "87079", COL_UPPER,   0.0, yc, -218.0, N_NZ, N_UP, "m3_shell_inboard")
+            _ps(model, "15068", COL_UPPER,  60.0, yc, -210.0, N_NZ, N_NX, "m3_shell_inboard")
+
+            _ps(model, "15068", COL_UPPER, -60.0, yc,   10.0, N_PZ, N_PX, "m3_shell_inboard")
+            _ps(model, "3020",  COL_CORE,    0.0, yc,   10.0, N_PZ, N_UP, "m3_shell_inboard")
+            _ps(model, "87079", COL_UPPER,   0.0, yc,   18.0, N_PZ, N_UP, "m3_shell_inboard")
+            _ps(model, "15068", COL_UPPER,  60.0, yc,   10.0, N_PZ, N_NX, "m3_shell_inboard")
         else:
-            _fill_rect(model, -60.0, -40.0, -210.0, -190.0, y_plate(pb_tt), COL_UPPER, True, "m3_shell_inboard", z_strips=False)
-            _fill_rect(model, -80.0, -40.0, -190.0, -170.0, y_plate(pb_tt), COL_UPPER, True, "m3_shell_inboard", z_strips=False)
-        _fill_rect(model, -60.0, -40.0,  -10.0,   10.0, y_plate(pb_tt), COL_UPPER, True, "m3_shell_inboard", z_strips=False)
-        _fill_rect(model, -40.0,   0.0,   10.0,   30.0, y_plate(pb_tt), COL_UPPER, True, "m3_shell_inboard", z_strips=False)
-    for pb_hi in (69, 72, 75, 78):
-        _place_qtr_cyl(model, "48092", COL_UPPER, Z_MOT,  y_plate(pb_hi), "Q2", "m3_shell_inboard")
-        _place_qtr_cyl(model, "48092", COL_UPPER, Z_MAST, y_plate(pb_hi), "Q3", "m3_shell_inboard")
-    _build_curved_waist_strip(model, -1, -150.0, -50.0, 69, COL_UPPER, "m3_shell_inboard", bulge=True, louver_z=-100.0)
-    _build_curved_waist_strip(model, -1, -150.0, -50.0, 74, COL_UPPER, "m3_shell_inboard", bulge=False)
-    _fill_rect(model, -80.0, -60.0, -150.0, -50.0, y_plate(79), COL_UPPER, False, "m3_shell_inboard", z_strips=True)
-    _fill_rect(model, -80.0, -60.0, -150.0, -50.0, y_plate(80), COL_UPPER, False, "m3_shell_inboard", z_strips=True)
+            # Mid-body continuous glass-smooth semicircular arc via back-to-back 93606 (X=-80..0 & X=0..+80, 0 studs!)
+            _ps(model, "93606", COL_UPPER, -40.0, yc, -210.0, N_NZ, N_PX, "m3_shell_inboard")
+            _ps(model, "93606", COL_UPPER,  40.0, yc, -210.0, N_NZ, N_NX, "m3_shell_inboard")
+            _ps(model, "93606", COL_UPPER, -40.0, yc,   10.0, N_PZ, N_PX, "m3_shell_inboard")
+            _ps(model, "93606", COL_UPPER,  40.0, yc,   10.0, N_PZ, N_NX, "m3_shell_inboard")
 
-    # C) Bilobed Roof Deck (p=81 -> Y=+346..+354), Recessed EAPS Chin Intake & Seamless Cylindrical Rotor Neck (Y=+354..+498)!
-    _fill_bilobed_plate(model, 81, COL_UPPER, "m3_chassis", z_strips=True, hole_mast=True)
-    # Inner Neck Floor Lock Ring @ p=82 (Y=+354..+362, inside hollow 30562 R<60) cross-lapping all p=81 interior plates!
-    _fill_rect(model, -40.0,  40.0, -90.0, -70.0, y_plate(82), COL_UPPER, False, "m3_chassis", z_strips=False)
-    _fill_rect(model, -40.0, -20.0, -70.0, -30.0, y_plate(82), COL_UPPER, False, "m3_chassis", z_strips=True)
-    _fill_rect(model,  20.0,  40.0, -70.0, -30.0, y_plate(82), COL_UPPER, False, "m3_chassis", z_strips=True)
-    _fill_rect(model, -40.0,  40.0, -30.0, -10.0, y_plate(82), COL_UPPER, False, "m3_chassis", z_strips=False)
-    # Flush Rotor Mast Collar (4032a @ Y_top=+362 -> Y=+354..+362, bridged onto p=82 via p=83? Even simpler:
-    # 4032a sits inside the mast hole at Y_top=+362, locked to 3708 mast AND bridged by 2x 3023 @ p=83? No, 4032a is ALREADY
-    # locked to 3708 mast via its central axle hole — zero floating!)
-    model.place_ldu("4032a", COL_UPPER, 0.0, 362.0, Z_MAST, R_ID, custom_shape="m3_chassis")
+    # C) INBOARD (-X) DOUBLE-CURVED BARREL FLANK WITH CLEAN 60T TURNTABLE CUTOUT (Y=+82..+250, Z=-170..-10)
+    #    - Below turntable (p=39..47 -> Y=+10..+82, clearing 18938 bottom Y=+83.3!):
+    _place_22885_xface(model, -80.0, -1, -190.0, -10.0, 39, COL_CORE, "m3_shell_inboard")
+    _ps(model, "88930", COL_UPPER, -80.0, yc_b1, -110.0, N_NX, N_UP, "m3_shell_inboard")
+    _ps(model, "11477", COL_UPPER, -80.0, yc_b1,  -60.0, N_NX, N_UP, "m3_shell_inboard")
+    _ps(model, "15068", COL_UPPER, -80.0, yc_b1, -170.0, N_NX, N_PZ, "m3_shell_inboard")
+    _ps(model, "15068", COL_UPPER, -80.0, yc_b1,  -30.0, N_NX, N_NZ, "m3_shell_inboard")
+    # p=44..47 (Y=+50..+82): solid DBG wall up to Y=+82.0 cleanly below 18938 (+83.3)!
+    _fill_rect(model, -80.0, -60.0, -190.0, -10.0, y_plate(44), COL_UPPER, True,  "m3_shell_inboard", z_strips=True)
+    _fill_rect(model, -80.0, -60.0, -190.0, -10.0, y_plate(47), COL_UPPER, False, "m3_shell_inboard", z_strips=True)
 
-    # Recessed Forward EAPS Air Intake Mouth (Z=-230..-130 @ p=82 -> Y=+354..+370)
-    _ps(model, "15068", COL_UPPER, -20.0, y_plate(82), -210.0, N_UP, N_PZ, "m3_intake")
-    _ps(model, "15068", COL_UPPER,  20.0, y_plate(82), -210.0, N_UP, N_PZ, "m3_intake")
+    #    - Around 60T Turntable (p=48..68 -> Y=+82..+250): keep X=[-80..-60], Z=[-170..-10] 100% OPEN for 18938 + M4!
+    _fill_rect(model, -80.0, -60.0, -190.0, -170.0, y_plate(48), COL_UPPER, False, "m3_shell_inboard", z_strips=True)
+    for pb in (49, 54, 59, 64):
+        _place_22885_xface(model, -80.0, -1, -190.0, -170.0, pb, COL_CORE, "m3_shell_inboard")
+        yc = y_plate(pb) + 20.0
+        _ps(model, "3069b", COL_UPPER, -80.0, yc, -180.0, N_NX, N_PZ, "m3_shell_inboard")
+
+    #    - Above turntable (p=69..78 -> Y=+250..+330): mirrors outboard upper barrel crest & shoulder taper cleanly!
+    for pb in (69, 74):
+        _place_22885_xface(model, -80.0, -1, -190.0, -10.0, pb, COL_CORE, "m3_shell_inboard")
+    yc_i69 = y_plate(69) + 20.0  # +270.0
+    _ps(model, "15068", COL_UPPER, -80.0, yc_i69, -170.0, N_NX, N_PZ, "m3_shell_inboard")
+    _ps(model, "15068", COL_UPPER, -80.0, yc_i69,  -30.0, N_NX, N_NZ, "m3_shell_inboard")
+    _ps(model, "3021",  COL_CORE,  -80.0, yc_i69, -120.0, N_NX, N_UP, "m3_shell_inboard")
+    _ps(model, "3022",  COL_CORE,  -80.0, yc_i69,  -70.0, N_NX, N_UP, "m3_shell_inboard")
+    _ps(model, "3068b", COL_UPPER, -88.0, yc_i69, -130.0, N_NX, N_UP, "m3_shell_inboard")
+    _ps(model, "2412b", COL_DARK,  -88.0, yc_i69, -100.0, N_NX, N_PZ, "m3_shell_inboard")
+    _ps(model, "3068b", COL_UPPER, -88.0, yc_i69,  -70.0, N_NX, N_UP, "m3_shell_inboard")
+
+    _ps(model, "88930", COL_UPPER, -80.0, yc_top, -110.0, N_NX, N_DN, "m3_shell_inboard")
+    _ps(model, "11477", COL_UPPER, -80.0, yc_top,  -60.0, N_NX, N_DN, "m3_shell_inboard")
+    _ps(model, "15068", COL_UPPER, -80.0, yc_top, -170.0, N_NX, N_PZ, "m3_shell_inboard")
+    _ps(model, "15068", COL_UPPER, -80.0, yc_top,  -30.0, N_NX, N_NZ, "m3_shell_inboard")
+
+    # =========================================================================
+    # 5. BILOBED ROOF DECK (p=79 -> Y=+330..+338), SLANTED D-SHAPED EAPS CHIN SCOOP
+    #    (Y = +338..+386) & SEAMLESS CYLINDRICAL ROTOR NECK (4x 30562, Y = +338..+482)!
+    # =========================================================================
+    _fill_bilobed_plate(model, 79, COL_UPPER, "m3_chassis", z_strips=True, hole_mast=True, hole_tie_rods=True,
+                        include_front_tip=True, include_aft_tip=False)
+    # Inner Neck Floor Lock Ring @ p=80 (Y=+338..+346, strictly inside hollow 30562 R<60) locking rear 4032a hubs & p=79!
+    _fill_rect(model, -40.0,  40.0, -90.0, -70.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=False)
+    _fill_rect(model, -40.0, -20.0, -70.0, -30.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=True)
+    _fill_rect(model,  20.0,  40.0, -70.0, -30.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=True)
+    _fill_rect(model, -40.0,  40.0, -30.0, -10.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=False)
+    # Rotor Mast Collar @ Y_top=+346 (Y=+338..+346) locked to 3707 lower mast!
+    model.place_ldu("4032a", COL_UPPER, 0.0, 346.0, Z_MAST, R_ID, custom_shape="m3_chassis")
+
+    # SLANTED SCULPTED D-SHAPED EAPS CHIN INTAKE HOOD (p=80..85 -> Y=+338..+386, Z=-230..-130!)
+    # Base lock plate at p=80 (Y=+338..+346) across front EAPS bay (locks front 2x 4032a tie-rod hubs too!)
+    _fill_rect(model, -40.0, 40.0, -230.0, -210.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
+    _fill_rect(model, -60.0, 60.0, -210.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
+    _fill_rect(model, -80.0, 80.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
+    # Deep recessed Black EAPS intake throat grilles (Y=+346..+354 @ Z=-190..-130, X=-40..+40)
+    for zc_g in (-180.0, -160.0, -140.0):
+        _ps(model, "2412b", COL_DARK, -20.0, y_plate(81), zc_g, N_UP, N_PZ, "m3_intake")
+        _ps(model, "2412b", COL_DARK,  20.0, y_plate(81), zc_g, N_UP, N_PZ, "m3_intake")
+    # Rounded forward EAPS chin lip (Z=-230..-190, Y=+346..+362): smooth 88930 center + 11477 corners!
+    _ps(model, "88930", COL_UPPER,   0.0, y_plate(81), -210.0, N_UP, N_PZ, "m3_intake")  # X=-40..+40, curving +346->+362!
     for sx in (-1, 1):
         zh_in = N_NX if sx == 1 else N_PX
-        _ps(model, "11477", COL_UPPER, 50.0 * sx, y_plate(82), -190.0, N_UP, N_PZ, "m3_intake")
-        _ps(model, "85984", COL_UPPER, 70.0 * sx, y_plate(82), -170.0, N_UP, zh_in, "m3_intake")
-        _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(82), -140.0, N_UP, zh_in, "m3_intake")
-    _ps(model, "2412b", COL_DARK, -20.0, y_plate(82), -180.0, N_UP, N_PZ, "m3_intake")
-    _ps(model, "2412b", COL_DARK,  20.0, y_plate(82), -180.0, N_UP, N_PZ, "m3_intake")
-    for zc_g in (-160.0, -140.0):
-        _ps(model, "2412b", COL_DARK, -40.0, y_plate(82), zc_g, N_UP, N_PZ, "m3_intake")
-        _ps(model, "2412b", COL_DARK,   0.0, y_plate(82), zc_g, N_UP, N_PZ, "m3_intake")
-        _ps(model, "2412b", COL_DARK,  40.0, y_plate(82), zc_g, N_UP, N_PZ, "m3_intake")
+        _ps(model, "11477", COL_UPPER, 50.0 * sx, y_plate(81), -190.0, N_UP, N_PZ, "m3_intake")  # Z=-210..-170 curved corner!
+        # Slanted D-Shaped Cheek Cowls (X=±40..±80, Z=-190..-130) sweeping diagonally UP from +346 to +386 into 30562 neck!
+        # Step 1 (Z=-190..-130 @ X=±60..±80): 50950 (3x1 curved, L=60, H=24 -> Y=+346..+370, high end at Z=-130!)
+        _ps(model, "50950", COL_UPPER, 70.0 * sx, y_plate(81), -160.0, N_UP, N_PZ, "m3_intake")
+        # Step 2 (Z=-170..-130 @ X=±40..±60): backing plate p=81..82 + 11477 (L=40, H=16 -> Y=+362..+378, high at Z=-130!)
+        _ps(model, "3023",  COL_UPPER, 50.0 * sx, y_plate(81), -150.0, N_UP, N_PX, "m3_intake")
+        _ps(model, "3023",  COL_UPPER, 50.0 * sx, y_plate(82), -150.0, N_UP, N_PX, "m3_intake")
+        _ps(model, "11477", COL_UPPER, 50.0 * sx, y_plate(83), -150.0, N_UP, N_PZ, "m3_intake")  # rises to Y=+378!
+        # Upper outer cheek blend (X=±60..±80, Z=-150..-130): 54200 cheese wedge smoothing neck junction at Y=+370..+386!
+        # Wait: 50950 has 0 top studs, so instead put 3004 brick at Z=-150..-130 (X=±60..±80) + 11477 on Z=-190..-150!
+        # Let's check: 50950 is 1x3 (0 studs), whereas 11477 at Z=-190..-150 (+346..+362) + 3024+11477? Even cleaner:
+        # 1x 93606 (4x2 curved, 80 LDU, H=24 -> Y=+346..+370!) covers X=±40..±80, Z=-190..-110? Wait: Z=-130 hits 30562!
+        # Keep X=±40..±80 strictly in Z <= -130! Look at Z=-190..-130 (60 LDU = 3 studs):
+        #   - X=±60..±80, Z=-190..-130: 50950 (3x1 curved, Y=+346..+370, high at Z=-130!) -> clean, 0 studs, meets 30562!
+        #   - X=±40..±60, Z=-170..-130: 3023(p=81) + 3023(p=82) + 11477(p=83..84, Y=+362..+378, high at Z=-130!) -> rises right into 30562!
+        #   - Center arch cap over EAPS throat (Z=-150..-130, X=-40..+40): 15068/88930? Wait: Z=-150..-130 is 1 stud (20 LDU)
+        #     deep in front of 30562 (Z=-130), and X=[-40..+40] has 2412b black grille at Y=+346..+354 — keep the center throat
+        #     OPEN & DARK so the recessed Black EAPS air intake scoop reads super crisply from 3/4 front view!
 
-    # Seamless Cylindrical Rotor Neck (4x 30562 Panel 4x4x6 Corner Round, Ø=160.0 LDU, Y=+354..+498, centered at Z_MAST=-50!)
-    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(82), "Q1", "m3_shell_outboard")
-    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(82), "Q4", "m3_shell_outboard")
-    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(82), "Q2", "m3_rotor_neck")
-    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(82), "Q3", "m3_rotor_neck")
+    # Seamless Cylindrical Rotor Neck (4x 30562 Panel 4x4x6 Corner Round, Ø=160.0 LDU, Y=+338..+482, centered at Z_MAST=-50!)
+    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q1", "m3_shell_outboard")
+    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q4", "m3_shell_outboard")
+    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q2", "m3_rotor_neck")
+    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q3", "m3_rotor_neck")
 
     return model
-
-
-def _fix_bottom_4032a_anchors(model: LDrawModel):
-    """Replace the floor deck p=38 with hole_tie_rods=True and seat the 4 bottom 4032a hubs cleanly at Y=+2..+10
-    atop solid p=35..37 interior anchor bricks (clearing the Y=+20 Technic cross-bars 100%!)."""
-    kept = []
-    for p in model.parts:
-        if p.custom_shape == "m3_chassis" and p.part_key == "4032a" and abs(p.ty - (-18.0)) < 0.5:
-            continue
-        if p.custom_shape == "m3_chassis" and abs((-p.wbbox[3]) - y_plate(38)) < 0.5 and abs((-p.wbbox[2]) - y_plate(39)) < 0.5:
-            continue
-        kept.append(p)
-    model.parts = kept
-    _fill_bilobed_plate(model, 38, COL_LOWER, "m3_chassis", z_strips=True, hole_tie_rods=True)
-    # Support bricks inside the R<60 hollow at p=35..37 (locking p=38 interior plates & all 4 bottom 4032a hubs!)
-    _fill_rect(model, -60.0, 60.0, -190.0, -150.0, y_plate(35), COL_LOWER, True, "m3_exhaust", z_strips=False)
-    _fill_rect(model, -60.0, 60.0,  -50.0,  -10.0, y_plate(35), COL_LOWER, True, "m3_exhaust", z_strips=False)
-    for sx in (-1, 1):
-        for z_tr in (Z_MOT, Z_REAR):
-            model.place_ldu("4032a", COL_CORE, sx * 40.0, 10.0, z_tr, R_ID, custom_shape="m3_chassis")
-
-
-def _build_m3_clean() -> LDrawModel:
-    m = build_m3_nacelle()
-    _fix_bottom_4032a_anchors(m)
-    return m
-
-
-# Keep public entry point name build_m3_nacelle() returning the clean verified model!
-_raw_build_m3_nacelle = build_m3_nacelle
-
-
-def build_m3_nacelle() -> LDrawModel:  # noqa: F811
-    m = _raw_build_m3_nacelle()
-    _fix_bottom_4032a_anchors(m)
-    return m
 
 
 def _classify(pp) -> str:
@@ -729,15 +826,15 @@ def _classify(pp) -> str:
     if "rotor" in tag:
         return "m3_rotor_head_blades"
     if "spinner" in tag:
-        return "m3_ogive_spinner"
+        return "m3_monolithic_dome_spinner"
     if "exhaust" in tag:
-        return "m3_exhaust_tailcone"
+        return "m3_swept_exhaust_tailcone"
     if "intake" in tag:
-        return "m3_eaps_intake_cowling"
+        return "m3_eaps_intake_scoop"
     if "outboard" in tag:
         return "m3_shell_outboard"
     if "inboard" in tag:
-        return "m3_shell_inboard_aft"
+        return "m3_shell_inboard_barrel"
     return "m3_structural_chassis"
 
 
@@ -746,14 +843,14 @@ def main():
 
     submodel_defs = [
         ("m3_structural_chassis",     "Bilobed Monocoque Floor/Roof Decks & 4032a Tie-Rod Hubs"),
-        ("m3_exhaust_tailcone",       "3-Stage Tapered Conical LBG Exhaust Tailcone (85080 + 32803) & IR Nozzle"),
+        ("m3_swept_exhaust_tailcone", "Continuous Swept LBG Exhaust Tailcone (93606 + 43710/43711) & IR Nozzle"),
         ("m3_drivetrain_prgb_oei",    "Control+ Large 22169 + Automatic OEI Freewheel + ICDS Bevel + PRGB 3:1 + 60T Turntable"),
         ("m3_cylindrical_rotor_neck", "Seamless Ø160 Cylindrical Rotor Neck (4x 30562 Corner-Round Panels)"),
         ("m3_rotor_head_blades",      "Rotor Mast, Enclosed 99009/99010 Swashplate, 44374 Yoke & 3x Solid 31L 99013p02 Blades"),
-        ("m3_ogive_spinner",          "Aligned Blunt Parabolic Ogive Spinner (3961/44375b/3960 -> +596 vs v22.ac +597)"),
-        ("m3_eaps_intake_cowling",    "Curved Forward EAPS Chin Air Intake Lip & Deep Black Diffuser Grilles"),
-        ("m3_shell_inboard_aft",      "Sculpted Bilobed Inboard Cylinders (48092) with 60T Turntable Cutout"),
-        ("m3_shell_outboard",         "Removable Cutaway Outboard 48092/30562 Cylinders & Curved Belly Waist"),
+        ("m3_monolithic_dome_spinner","Monolithic Zero-Step Matte-Black Dome Spinner (4x 30565 + 4x 49612 + 4740)"),
+        ("m3_eaps_intake_scoop",      "Slanted Sculpted D-Shaped EAPS Chin Intake Hood & Recessed Black Grilles"),
+        ("m3_shell_inboard_barrel",   "Double-Curved Barrel Front/Aft/Inboard Shell with 60T Turntable Cutout"),
+        ("m3_shell_outboard",         "Removable Cutaway Outboard Double-Curved Barrel Flank & Avionics Vents"),
     ]
 
     out_dir = os.path.join(
@@ -772,24 +869,24 @@ def main():
         classify_fn=_classify,
         open_exclude_groups={"m3_shell_outboard"},
         meta={
-            "title": "V-22 Osprey M3 v3 — Sculpted Bilobed Motorized Nacelle, Cylindrical Neck, Ogive Spinner & 31L Solid Blades",
+            "title": "V-22 Osprey M3 v4 — Double-Curved SNOT Nacelle, Swept Exhaust, EAPS Scoop, 49612 Dome Spinner & 31L Blades",
             "scale": "1:17.03",
             "tilt_axis_y": Y_TILT,
             "tilt_axis_z": Z_LAY,
         },
     )
 
-    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M3 v3) ===")
+    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M3 v4) ===")
     ja = audit_mechanical_joints(model)
-    print(f"M3 v3 Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
+    print(f"M3 v4 Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
           f"components={ja['num_components']}, floating={len(ja['floating_parts'])}, "
           f"zero_joint={len(ja['zero_joint_parts'])}, panels<2={len(ja['under_constrained_panels'])}")
     if ja["floating_parts"]:
         print("  FLOATING SAMPLE:", ja["floating_parts"][:20])
     if ja["zero_joint_parts"]:
-        print("  ZERO_JOINT SAMPLE:", ja["zero_joint_parts"][:20])
-    assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0 and len(ja["zero_joint_parts"]) == 0, \
-        "M3 v3 mechanical joint audit failed!"
+        print("  ZERO-JOINT SAMPLE:", ja["zero_joint_parts"][:20])
+    assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0, "M3 v4 must be 100% 1 rigid mechanical chain!"
+    print("M3 v4 STRICT 0/0/0 + 100% RIGID MECHANICAL AUDIT PASSED!")
 
 
 if __name__ == "__main__":

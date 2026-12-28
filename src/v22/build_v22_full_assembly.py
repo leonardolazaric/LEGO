@@ -33,13 +33,32 @@ def _clone_part_shifted(p, dx: float, mirror_x: bool = False, tag_prefix: str = 
     cat = PARTS[q.part_key]
     bx0, bx1, by0, by1, bz0, bz1 = cat.bbox
     if mirror_x:
-        if q.part_key in ("48092", "30562", "85080"):
+        _CHIRAL_X = {
+            "41747": "41748", "41748": "41747",
+            "43710": "43711", "43711": "43710",
+            "80177": "80178", "80178": "80177",
+            "29119": "29120", "29120": "29119",
+            "43722": "43723", "43723": "43722",
+            "41769": "41770", "41770": "41769",
+        }
+        if q.part_key in ("48092", "30562", "85080", "49612", "30565"):
             # Diagonal-symmetric across local x = -z: M_diag = [[0,0,-1],[0,1,0],[-1,0,0]] (det=-1)
             # -> R' = S_x * R * M_diag has det=+1 and maps Q1<->Q2, Q4<->Q3 with 0.000 LDU error!
             q.rot = (
                  r[2], -r[1],  r[0],
                 -r[5],  r[4], -r[3],
                 -r[8],  r[7], -r[6],
+            )
+            q.tx = -p.tx + dx
+        elif q.part_key in _CHIRAL_X:
+            # Chiral L/R wedges mirror across local X=0 by swapping L<->R part_key AND applying M_x (det=-1)!
+            q.part_key = _CHIRAL_X[q.part_key]
+            cat = PARTS[q.part_key]
+            bx0, bx1, by0, by1, bz0, bz1 = cat.bbox
+            q.rot = (
+                 r[0], -r[1], -r[2],
+                -r[3],  r[4],  r[5],
+                -r[6],  r[7],  r[8],
             )
             q.tx = -p.tx + dx
         else:
