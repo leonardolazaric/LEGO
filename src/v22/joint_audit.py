@@ -255,6 +255,13 @@ def extract_local_ports(part_key: str) -> dict:
             for sz in (-10.0, 10.0):
                 raw_studs.append((np.array([sx, 0.0, sz]), np.array([0.0, -1.0, 0.0])))
                 raw_antistuds.append((np.array([sx, 16.0, sz]), np.array([0.0, -1.0, 0.0])))
+    elif pk == "4032a":
+        # 2x2 round plate with axle hole: 4 real top studs at Y_ld=0, 4 bottom anti-studs at Y_ld=8, vertical center axle hole
+        raw_axleholes.append((np.array([0.0, 4.0, 0.0]), np.array([0.0, 1.0, 0.0])))
+        for sx in (-10.0, 10.0):
+            for sz in (-10.0, 10.0):
+                raw_studs.append((np.array([sx, 0.0, sz]), np.array([0.0, -1.0, 0.0])))
+                raw_antistuds.append((np.array([sx, 8.0, sz]), np.array([0.0, -1.0, 0.0])))
     elif pk == "3941":
         # 2x2 round brick with axle hole: 4 real top studs at Y_ld=0, 4 bottom anti-studs at Y_ld=24, and vertical center axle hole
         raw_axleholes.append((np.array([0.0, 12.0, 0.0]), np.array([0.0, 1.0, 0.0])))
@@ -286,6 +293,13 @@ def extract_local_ports(part_key: str) -> dict:
         for sx in (-130.0, 130.0):
             for sz in (-20.0, 0.0):
                 raw_antistuds.append((np.array([sx, 96.0, sz]), np.array([0.0, -1.0, 0.0])))
+    elif pk in ("48092", "30562"):
+        h_q = 24.0 if pk == "48092" else 144.0
+        for sx, sz in ((70.0, -10.0), (50.0, -50.0), (10.0, -70.0)):
+            raw_antistuds.append((np.array([sx, h_q, sz]), np.array([0.0, -1.0, 0.0])))
+    elif pk == "85080":
+        for sx, sz in ((20.0, 0.0), (0.0, -20.0)):
+            raw_antistuds.append((np.array([sx, 24.0, sz]), np.array([0.0, -1.0, 0.0])))
     elif pk in (
         "3700", "3701", "3702", "3894", "3703", "3895", "2730", "32000", "6541",
         "3001", "3002", "3003", "3004", "3005", "3010", "3008", "3009",
@@ -394,6 +408,8 @@ def extract_local_ports(part_key: str) -> dict:
             "24307": ((10.0,), (-10.0, 10.0), 8.0),
         }
         xs_b, zs_b, yb = _SYS_BOT_GRID[pk]
+        if pk == "4740":
+            raw_antistuds.clear()
         for sx in xs_b:
             for sz in zs_b:
                 raw_antistuds.append((np.array([sx, yb, sz]), np.array([0.0, -1.0, 0.0])))

@@ -33,19 +33,29 @@ def _clone_part_shifted(p, dx: float, mirror_x: bool = False, tag_prefix: str = 
     cat = PARTS[q.part_key]
     bx0, bx1, by0, by1, bz0, bz1 = cat.bbox
     if mirror_x:
-        # Choose local symmetry plane (det=-1) so R' = S_x * R * M_sym has det=+1 AND keeps asymmetric features aligned!
-        if abs(bx0 + bx1) < 0.5:
-            mx, my, mz = -1.0,  1.0,  1.0  # symmetric in local X (most bricks, tiles, slopes, beams)
-        elif abs(bz0 + bz1) < 0.5:
-            mx, my, mz =  1.0,  1.0, -1.0  # symmetric in local Z (e.g., 4274 pin-with-stud along local X!)
+        if q.part_key in ("48092", "30562", "85080"):
+            # Diagonal-symmetric across local x = -z: M_diag = [[0,0,-1],[0,1,0],[-1,0,0]] (det=-1)
+            # -> R' = S_x * R * M_diag has det=+1 and maps Q1<->Q2, Q4<->Q3 with 0.000 LDU error!
+            q.rot = (
+                 r[2], -r[1],  r[0],
+                -r[5],  r[4], -r[3],
+                -r[8],  r[7], -r[6],
+            )
+            q.tx = -p.tx + dx
         else:
-            mx, my, mz =  1.0, -1.0,  1.0  # symmetric in local Y
-        q.rot = (
-            -r[0]*mx, -r[1]*my, -r[2]*mz,
-             r[3]*mx,  r[4]*my,  r[5]*mz,
-             r[6]*mx,  r[7]*my,  r[8]*mz,
-        )
-        q.tx = -p.tx + dx
+            # Choose local symmetry plane (det=-1) so R' = S_x * R * M_sym has det=+1 AND keeps asymmetric features aligned!
+            if abs(bx0 + bx1) < 0.5:
+                mx, my, mz = -1.0,  1.0,  1.0  # symmetric in local X (most bricks, tiles, slopes, beams)
+            elif abs(bz0 + bz1) < 0.5:
+                mx, my, mz =  1.0,  1.0, -1.0  # symmetric in local Z (e.g., 4274, 99013p02!)
+            else:
+                mx, my, mz =  1.0, -1.0,  1.0  # symmetric in local Y
+            q.rot = (
+                -r[0]*mx, -r[1]*my, -r[2]*mz,
+                 r[3]*mx,  r[4]*my,  r[5]*mz,
+                 r[6]*mx,  r[7]*my,  r[8]*mz,
+            )
+            q.tx = -p.tx + dx
     else:
         q.tx = p.tx + dx
     if tag_prefix:

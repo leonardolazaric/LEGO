@@ -540,6 +540,19 @@ PARTS: Dict[str, PartSpec] = {
                       (-30.0, 9.0, -89.0, 10.0, -10.0, 206.0), (2, 12, 11), shape="panel_fairing", solid_voxels=False),
     "67759": PartSpec("67759.dat", "67759", "67759", "Windscreen 6 x 14 x 4 with Conical Sides",
                       (-140.0, 140.0, 0.0, 96.0, -110.0, 10.0), (14, 12, 6), shape="windscreen", solid_voxels=False),
+    # --- Sculpted Cylindrical Nacelle, Rotor Neck, Ogive Spinner & Solid 31L Blades (Rebrickable verified!) ---
+    "48310": PartSpec("48310.dat", "47543", "47543", "Cone 8 x 4 x 6 Half",
+                      (-80.0, 80.0, 0.0, 144.0, -80.0, 0.0), (8, 18, 4), shape="cone_half_8x4x6", solid_voxels=False),
+    "48092": PartSpec("48092.dat", "48092", "48092", "Brick 4 x 4 Corner Round",
+                      (0.0, 80.0, 0.0, 24.0, -80.0, 0.0), (4, 3, 4), shape="cyl_qtr_4x4", solid_voxels=False),
+    "30562": PartSpec("30562.dat", "30562", "30562", "Panel 4 x 4 x 6 Corner Round",
+                      (0.0, 80.0, 0.0, 144.0, -80.0, 0.0), (4, 18, 4), shape="cyl_qtr_4x4x6", solid_voxels=False),
+    "85080": PartSpec("85080.dat", "85080", "85080", "Brick 2 x 2 Corner Round",
+                      (-10.0, 30.0, 0.0, 24.0, -30.0, 10.0), (2, 3, 2), shape="cyl_qtr_2x2", solid_voxels=False),
+    "30357": PartSpec("30357.dat", "30357", "30357", "Plate 3 x 3 with 2 x 2 Corner Round",
+                      (-10.0, 50.0, 0.0, 8.0, -10.0, 50.0), (3, 1, 3), shape="plate_round_3x3", solid_voxels=False),
+    "99013p02": PartSpec("99013p02.dat", "99013pat0002", "99013pb02", "Technic Rotor Blade 31L with Beam 3L & Yellow Tip",
+                         (-49.3, 19.2, -587.8, 29.0, -10.0, 10.0), (4, 31, 1), shape="rotor_blade_31l", solid_voxels=False),
 }
 
 

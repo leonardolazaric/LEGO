@@ -463,37 +463,56 @@ def build_m4_wing() -> LDrawModel:
     # =========================================================================
     # 1. CENTER WINGBOX, M2 DOCKING FEET, MWGB & ELECTRIC XL TILT MOTOR (22172)
     # =========================================================================
-    # A) Docking Feet inside M2's central dorsal bay (X=-100..+100, Z=-240..+240, p=46..48 -> Y=+66..+90)
-    #    Two lateral docking shoes at X=[-100..-60] and [+60..+100] span M2's 3 rails (Z=-190,-10,+170),
-    #    leaving X=[-60..+60] open for the 22172 XL Tilt Motor (Y=+71..+169, Z=+130..+290)!
+    # A) Docking Feet inside M2's central dorsal bay (X=-100..+100, Z=-240..+320, p=46..48 -> Y=+66..+90)
+    #    Two lateral docking shoes at X=[-100..-60] and [+60..+100] span M2's 3 rails (Z=-190,-10,+170) AND extend
+    #    aft to Z=+320, leaving X=[-60..+60], Z=[+80..+260] open for the 22172 XL Tilt Motor (Y=+71..+169, Z=+100..+260)!
     for sx in (-1, 1):
         x0_s, x1_s = (-100.0, -60.0) if sx < 0 else (60.0, 100.0)
-        _fill_rect_orth(model, x0_s, x1_s, -240.0, 240.0, y_plate(46), COL_LOWER, True, "m4_centerbox", z_strips=True)
+        _fill_rect_orth(model, x0_s, x1_s, -240.0, 320.0, y_plate(46), COL_LOWER, True, "m4_centerbox", z_strips=True)
+    # Aft bay rear docking wall behind 22172 XL motor (Z=+260..+320, X=-60..+60, p=46..48 -> flush inside M2 bay!)
+    _fill_rect_orth(model, -60.0, 60.0, 260.0, 320.0, y_plate(46), COL_LOWER, True, "m4_centerbox", z_strips=False)
 
     # Centerbox Bay Deck @ p=49 (Y=+90..+98, strictly inside X=[-100..+100] to clear M2's lateral carousel 24309 slopes Y<=+98!)
-    # Open central motor/gear trough at X=[-60..+60], Z=[+40..+240] for 22172 XL motor + 3648b 24T gear!
+    # Open central motor/gear trough at X=[-60..+60], Z=[+40..+260] for 22172 XL motor + 3648b 24T gear!
     _fill_rect_orth(model, -100.0,  100.0, -240.0,  40.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
-    _fill_rect_orth(model, -100.0,  -60.0,   40.0, 240.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
-    _fill_rect_orth(model,   60.0,  100.0,   40.0, 240.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model, -100.0,  -60.0,   40.0, 320.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model,   60.0,  100.0,   40.0, 320.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model,  -60.0,   60.0,  260.0, 320.0, y_plate(49), COL_LOWER, False, "m4_centerbox", z_strips=False)
     # Full-width Centerbox Floor Deck @ p=50 (Y=+98..+106, sitting flush atop M2's lateral fairings Y=+98 & straddling Z=-40/+40!)
     for x_s0, x_s1 in ((-180.0, -60.0), (60.0, 180.0)):
         _fill_rect_orth(model, x_s0, x_s1, -240.0, -100.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
         _fill_rect_orth(model, x_s0, x_s1, -100.0,  100.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
         _fill_rect_orth(model, x_s0, x_s1,  100.0,  240.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
     _fill_rect_orth(model,  -60.0,   60.0, -240.0,   40.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
+    # Aft Carousel Enclosure Floor @ p=50 (Z=+240..+320, sitting 100% flush atop M2's p=50 lateral carousel shoulders!)
+    _fill_rect_orth(model, -140.0,  -60.0,  240.0,  280.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model,   60.0,  140.0,  240.0,  280.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model, -100.0,  -60.0,  280.0,  320.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model,   60.0,  100.0,  280.0,  320.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model,  -60.0,   60.0,  260.0,  320.0, y_plate(50), COL_LOWER, False, "m4_centerbox", z_strips=False)
 
     # Forward & Aft Centerbox Structural Walls (p=51..58 -> Y=+106..+170, 8 plates = 2 bricks + 2 plates!)
     for z_w0, z_w1, x_segs in (
         (-180.0, -140.0, [(-180.0, 180.0)]),
         ( 220.0,  240.0, [(-180.0, -60.0), (60.0, 180.0)]),
+        ( 240.0,  280.0, [(-140.0, -60.0), (60.0, 140.0)]),
+        ( 280.0,  320.0, [(-100.0, 100.0)]),
     ):
         for x_s0, x_s1 in x_segs:
-            _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(51), COL_CORE, True,  "m4_centerbox", z_strips=False)
-            _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(54), COL_CORE, True,  "m4_centerbox", z_strips=False)
-            _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(57), COL_CORE, False, "m4_centerbox", z_strips=True)
-            _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(58), COL_CORE, False, "m4_centerbox", z_strips=False)
+            _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(51), COL_UPPER, True,  "m4_centerbox", z_strips=False)
+            _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(54), COL_UPPER, True,  "m4_centerbox", z_strips=False)
+            _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(57), COL_UPPER, False, "m4_centerbox", z_strips=True)
+            _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(58), COL_UPPER, False, "m4_centerbox", z_strips=False)
 
-    # Sculpted Forward Wing-Root Dorsal Fairing (Z=-340..-180, clearing M2 roof Y<=+82 by 16 LDU!)
+    # Sculpted Forward Wing-Root Dorsal Fairing (Z=-340..-180, seated 100% FLUSH onto M2 roof p=47/p=48 — ZERO gap!)
+    # M2 roof heightmap: X=-80..+80 is p=47, X=±80..±120 is p=48 (Z=-340..-260), X=±100..±140 is p=41..44!
+    _fill_rect_orth(model,  -80.0,   80.0, -340.0, -240.0, y_plate(47), COL_UPPER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model, -120.0,  120.0, -340.0, -240.0, y_plate(48), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model, -120.0,  120.0, -340.0, -240.0, y_plate(49), COL_UPPER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model, -140.0, -120.0, -280.0, -240.0, y_plate(48), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model,  120.0,  140.0, -280.0, -240.0, y_plate(48), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model, -140.0, -120.0, -280.0, -240.0, y_plate(49), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model,  120.0,  140.0, -280.0, -240.0, y_plate(49), COL_UPPER, False, "m4_centerbox", z_strips=True)
     # Continuous p=50 (-340..-240) + p=51..53 (-280..-180) cross-lap BOTH Z=-280 and Z=-240 seams 100%!
     _fill_rect_orth(model, -120.0, 120.0, -340.0, -240.0, y_plate(50), COL_UPPER, False, "m4_centerbox", z_strips=True)
     _fill_rect_orth(model, -140.0,-120.0, -280.0, -240.0, y_plate(50), COL_UPPER, False, "m4_centerbox", z_strips=True)
@@ -559,16 +578,14 @@ def build_m4_wing() -> LDrawModel:
     model.place_ldu("3705",  BLACK,   0.0, 160.0, 50.0, R_PIN_Z,  custom_shape="m4_drivetrain")  # 4L: +10..+90 linking 8T -> MWGB bevel!
 
     # Centerbox Upper Deck (p=59 plates -> Y=+170..+178, with recessed X=[-20..+40], Z=[-40..+80] gear pocket!)
-    # PLUS Aft Carousel Tail Fairing (Z=+240..+320 @ p=59..60 -> Y>=+170, clears 22172 XL motor <=+169 & M2 roof <=+130!)
+    # PLUS Aft Carousel Tail Fairing (Z=+240..+320 @ p=59..60, fully enclosed underneath down to M2!)
     _fill_rect_orth(model, -180.0,  -20.0, -180.0, 240.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=False)
     _fill_rect_orth(model,   40.0,  180.0, -180.0, 240.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=False)
     _fill_rect_orth(model,  -20.0,   40.0, -180.0, -40.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=True)
     _fill_rect_orth(model,  -20.0,   40.0,   80.0, 240.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=True)
-    # Aft Carousel Tail Fairing sub-deck at p=59 (Z=+240..+320) bridged longitudinally across Z=+240 by p=60 tiles/slopes!
+    # Aft Carousel Tail Fairing sub-deck at p=59 (Z=+240..+320) bridged longitudinally across Z=+240 by p=60 slopes!
     _fill_rect_orth(model, -140.0, 140.0, 240.0, 280.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=False)
     _fill_rect_orth(model, -100.0, 100.0, 280.0, 320.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=False)
-    # Cross-lap lock plates at p=60 spanning Z=+220..+260 (under aft 24309 slopes? Put 93606 spanning Z=+220..+300 or Z=+240..+320!)
-    # Place 93606 curved slopes at Z=+220..+300 (bridging Z=+240 seam!) -> trim top tiles to Z=-180..+220 on X=-120..+120!
     _fill_tiles_orth(model, -180.0,  180.0, -180.0, 220.0, y_plate(60), COL_UPPER, "m4_top_skin")
     _fill_tiles_orth(model, -180.0, -140.0,  220.0, 240.0, y_plate(60), COL_UPPER, "m4_top_skin")
     _fill_tiles_orth(model,  140.0,  180.0,  220.0, 240.0, y_plate(60), COL_UPPER, "m4_top_skin")
@@ -730,6 +747,32 @@ def build_m4_wing() -> LDrawModel:
         for u_lap, p_step_lo in ((350.0, 51), (530.0, 52)):
             sw.fill_rect(model, u_lap - 20.0, u_lap,        -90.0, 150.0, y_plate(p_step_lo),     COL_LOWER, False, tag_sh, w_strips=True)
             sw.fill_rect(model, u_lap - 20.0, u_lap + 20.0, -90.0, 150.0, y_plate(p_step_lo + 1), COL_LOWER, False, tag_sh, w_strips=False)
+
+        # Inboard Stepped Swept-Wing Root Fillet (closes the 45.5 LDU V-gap between Centerbox X=±180 and Zone 1 u=30!)
+        # Step 1: u=10..30 across w=+10..+250 (X_min = 180.97 > 180.0 -> 0 OBB overlap, locked across u=30 via p=51/59!)
+        sw.fill_rect(model, 10.0, 30.0,  10.0, 210.0, y_plate(50), COL_LOWER, False, tag_sh, w_strips=True)
+        sw.fill_rect(model, 10.0, 50.0,  10.0, 150.0, y_plate(51), COL_LOWER, False, tag_sh, w_strips=False)  # cross-lap u=30!
+        sw.fill_rect(model, 10.0, 30.0, 150.0, 170.0, y_plate(51), COL_CORE,  False, tag_sh, w_strips=False)
+        sw.fill_rect(model, 10.0, 30.0, 150.0, 170.0, y_plate(52), COL_CORE,  False, tag_sh, w_strips=False)
+        sw.fill_rect(model, 10.0, 30.0, 150.0, 170.0, y_plate(53), COL_LOWER, False, tag_sh, w_strips=True)
+        sw.fill_rect(model, 10.0, 30.0, 170.0, 250.0, y_plate(53), COL_LOWER, False, tag_sh, w_strips=True)
+        sw.place_sys(model, "3004", COL_CORE, 20.0, y_plate(54), 170.0, "out", tag_sh)
+        sw.place_sys(model, "3005", COL_CORE, 20.0, y_plate(54), 200.0, "aft", tag_sh)
+        sw.fill_rect(model, 10.0, 30.0, 150.0, 170.0, y_plate(57), COL_UPPER, False, tag_sh, w_strips=False)
+        sw.fill_rect(model, 10.0, 30.0, 150.0, 170.0, y_plate(58), COL_UPPER, False, tag_sh, w_strips=False)
+        sw.fill_rect(model, 10.0, 30.0,  10.0, 170.0, y_plate(59), COL_UPPER, False, tag_sh, w_strips=True)
+        sw.fill_tiles(model, 10.0, 30.0,  10.0, 150.0, y_plate(60), COL_UPPER, tag_tp)
+        sw.place_sys(model, "3070b", COL_DARK,  20.0, y_plate(60), 160.0, "aft", tag_sh)
+        sw.place_sys(model, "11477", COL_UPPER, 20.0, y_plate(57), 210.0, "fwd", tag_sh)
+        sw.place_sys(model, "3024",  COL_UPPER, 20.0, y_plate(57), 180.0, "fwd", tag_sh)
+        sw.place_sys(model, "54200", COL_UPPER, 20.0, y_plate(54), 240.0, "fwd", tag_sh)
+        # Step 2: u=-10..+10 across w=+210..+250 (X_min = 181.59 > 180.0 -> 0 OBB overlap, cross-lapped into u=10..30!)
+        sw.fill_rect(model, -10.0, 10.0, 210.0, 250.0, y_plate(53), COL_LOWER, False, tag_sh, w_strips=True)
+        sw.fill_rect(model, -10.0, 30.0, 210.0, 230.0, y_plate(54), COL_CORE,  False, tag_sh, w_strips=False)  # cross-lap u=10!
+        sw.fill_rect(model, -10.0, 30.0, 210.0, 230.0, y_plate(55), COL_CORE,  False, tag_sh, w_strips=False)
+        sw.fill_rect(model, -10.0, 30.0, 210.0, 230.0, y_plate(56), COL_CORE,  False, tag_sh, w_strips=False)
+        sw.place_sys(model, "54200", COL_UPPER,  0.0, y_plate(57), 220.0, "fwd", tag_sh)
+        sw.place_sys(model, "54200", COL_UPPER,  0.0, y_plate(54), 240.0, "fwd", tag_sh)
 
     return model
 
