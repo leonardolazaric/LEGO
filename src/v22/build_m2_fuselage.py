@@ -525,18 +525,18 @@ def _build_keel_and_cabin_floor(model: LDrawModel):
     _fill_rect(model, -160.0,-120.0, -540.0, -520.0, y_plate(5), COL_LOWER, False, "m2_keel", z_strips=False)
     _fill_rect(model,  120.0, 160.0, -540.0, -520.0, y_plate(5), COL_LOWER, False, "m2_keel", z_strips=False)
 
-    # Smooth LBG Lower Belt ahead of Sponsons (p=6..9, Z=-540..-240, X=±168)
-    _fill_rect(model, -140.0, 140.0, -540.0, -240.0, y_plate(6), COL_LOWER, False, "m2_keel", z_strips=False)
-    _fill_rect(model, -140.0, 140.0, -540.0, -240.0, y_plate(7), COL_LOWER, False, "m2_keel", z_strips=True)
+    # Smooth LBG Lower Belt ahead of Sponsons (p=6..9, Z=-540..-280, X=±168)
+    _fill_rect(model, -140.0, 140.0, -540.0, -280.0, y_plate(6), COL_LOWER, False, "m2_keel", z_strips=False)
+    _fill_rect(model, -140.0, 140.0, -540.0, -280.0, y_plate(7), COL_LOWER, False, "m2_keel", z_strips=True)
     for side in (-1, 1):
         n_face = N_PX if side == 1 else N_NX
         zh_brick = N_NX if side == 1 else N_PX
-        for zc in range(-520, -240, 40):
+        for zc in range(-520, -280, 40):
             _ps(model, "11211", COL_LOWER, 150.0 * side, y_plate(6), float(zc), N_UP, zh_brick, "m2_keel")
-        _ps(model, "87087", COL_LOWER, 150.0 * side, y_plate(6), -250.0, N_UP, zh_brick, "m2_keel")
+        _ps(model, "87087", COL_LOWER, 150.0 * side, y_plate(6), -290.0, N_UP, zh_brick, "m2_keel")
         _ps(model, "4162",  COL_LOWER, 160.0 * side, y_plate(6) + 14.0, -460.0, n_face, N_UP, "m2_keel")
-        _ps(model, "6636",  COL_LOWER, 160.0 * side, y_plate(6) + 14.0, -320.0, n_face, N_UP, "m2_keel")
-        _ps(model, "3070b", COL_LOWER, 160.0 * side, y_plate(6) + 14.0, -250.0, n_face, N_UP, "m2_keel")
+        _ps(model, "2431",  COL_LOWER, 160.0 * side, y_plate(6) + 14.0, -340.0, n_face, N_UP, "m2_keel")
+        _ps(model, "3070b", COL_LOWER, 160.0 * side, y_plate(6) + 14.0, -290.0, n_face, N_UP, "m2_keel")
 
     # B) Center Structural Keel & Main Sponson Belly Floor (Z = -240..+560, p = 1..8)
     # Continuous double-plate hull bottom (p=1..2) + heavy Technic spine (p=3..6) + cabin floor (p=6..8)!
@@ -553,8 +553,8 @@ def _build_keel_and_cabin_floor(model: LDrawModel):
         _fill_rect(model,  120.0,  160.0, z_rib - 20.0, z_rib, y_plate(3), COL_LOWER, True, "m2_keel", z_strips=False)
         _fill_rect(model,  -20.0,   20.0, z_rib - 20.0, z_rib, y_plate(3), COL_LOWER, True, "m2_keel", z_strips=False)
     # Continuous sub-floor & main cabin deck (p=6, p=7, p=8 — p=8 trimmed to ±140 so sponsons lap-bridge X=±160 cleanly!)
-    _fill_rect(model, -160.0, 160.0, -240.0,  560.0, y_plate(6), COL_LOWER, False, "m2_keel", z_strips=False)
-    _fill_rect(model, -160.0, 160.0, -240.0,  560.0, y_plate(7), COL_LOWER, False, "m2_keel", z_strips=True)
+    _fill_rect(model, -160.0, 160.0, -280.0,  560.0, y_plate(6), COL_LOWER, False, "m2_keel", z_strips=False)
+    _fill_rect(model, -160.0, 160.0, -280.0,  560.0, y_plate(7), COL_LOWER, False, "m2_keel", z_strips=True)
     _fill_rect(model, -140.0, 140.0, -540.0,  560.0, y_plate(8), COL_LOWER, False, "m2_keel", z_strips=False)
 
     # C) Hollow USMC Troop Cabin Interior (p=9..14, Z=-500..+520, tiled center aisle + Dark-Tan troop benches!)
@@ -572,22 +572,22 @@ def _build_keel_and_cabin_floor(model: LDrawModel):
 # =============================================================================
 def _build_main_fuselage_body(model: LDrawModel):
     """Build glass-smooth ±172 LDU flanks, forward 11.5-deg walls, wing-carousel body & dorsal fairing."""
-    # A) Lower Main Flanks ahead of Sponsons (Z=-540..-240, p=9..24, EXACT ±172 LDU continuation of M1!)
+    # A) Lower Main Flanks ahead of Sponsons (Z=-540..-280, p=9..24, EXACT ±172 LDU continuation of M1!)
     for side in (-1, 1):
         # Forward crew door / grille accent on starboard (-X), troop porthole on both sides
         _build_macro_tile_snot_wall(
-            model, side, 172.0 * side, -540.0, -240.0, p_bot=9, n_tiers=3,
+            model, side, 172.0 * side, -540.0, -280.0, p_bot=9, n_tiers=3,
             color=COL_UPPER, tag="m2_flank", backing_layers=3,
             porthole_zs=(-400.0,) if side == -1 else (),
             grille_zs=(-320.0,),
         )
 
-    # B) Structural Inner Fuselage Walls behind Sponsons (Z=-240..+560, p=9..24, X=±120..±160)
+    # B) Structural Inner Fuselage Walls behind Sponsons (Z=-280..+560, p=9..24, X=±120..±160)
     # Cross-laminated 2-stud-thick load-bearing cabin side walls carrying the wing bay & dorsal roof!
     for side in (-1, 1):
         x0, x1 = (120.0, 160.0) if side == 1 else (-160.0, -120.0)
         for pb in (9, 12, 15, 18, 21):
-            _fill_rect(model, x0, x1, -240.0, 560.0, y_plate(pb), COL_CORE, True, "m2_core", z_strips=(pb % 2 == 1))
+            _fill_rect(model, x0, x1, -280.0, 560.0, y_plate(pb), COL_CORE, True, "m2_core", z_strips=(pb % 2 == 1))
     # Mid-fuselage transverse overhead arch frames at Z=-240, +240, +540 (keeps cabin hollow!)
     for z_f in (-540.0, -240.0, 540.0):
         for side in (-1, 1):
@@ -803,39 +803,46 @@ def _build_sculpted_sponsons(model: LDrawModel):
             # Flush 1x2 tile seam cap at X=±170..±180 (snapped directly onto p=23 rail!)
             _ps(model, "3069b", COL_UPPER, 170.0 * side, y_plate(24), float(zc), N_UP, N_PX,  "m2_sponson")
 
-        # Continuous longitudinal p=19 tie-beams across forward (-240..-40) and aft (+440..+720) sponson tapers!
+        # Continuous longitudinal p=19 tie-beams across forward (-280..-40) and aft (+440..+720) sponson tapers!
         # Bridges X=±160..±180 across every taper step boundary so ZERO steps can ever detach!
-        _fill_rect(model, x0s, x1s, -240.0, -40.0, y_plate(19), COL_UPPER, False, "m2_sponson", z_strips=True)
+        _fill_rect(model, x0s, x1s, -280.0, -40.0, y_plate(19), COL_UPPER, False, "m2_sponson", z_strips=True)
         _fill_rect(model, x0s, x1s,  440.0, 720.0, y_plate(19), COL_UPPER, False, "m2_sponson", z_strips=True)
 
-        # B) Forward Tapered Bullet Sponson Nose (Z = -240..-40, smooth step taper ±172 -> ±240 -> ±290 -> ±324!)
+        # B) Forward Tapered Bullet Sponson Nose (Z = -280..-40, smooth 4-step teardrop ±172 -> ±196 -> ±236 -> ±284 -> ±324!)
         fwd_steps = [
             (-120.0, -40.0, 300.0, "93606", -80.0),   # X=±280..±300 -> curved face ±324!
             (-200.0,-120.0, 260.0, "93606", -160.0),  # X=±240..±260 -> curved face ±284!
             (-240.0,-200.0, 220.0, "15068", -220.0),  # X=±200..±220 -> curved face ±236!
+            (-280.0,-240.0, 180.0, "15068", -260.0),  # X=±160..±180 -> curved nose tip ±196!
         ]
         for z0s, z1s, x_core_out, slope_pk, zc_s in fwd_steps:
-            xa_bot, xb_bot = _xpair(160.0, x_core_out - 40.0)
-            xa, xb = _xpair(160.0, x_core_out - 20.0)
-            _fill_rect(model, xa_bot, xb_bot, z0s, z1s, y_plate(3), COL_LOWER, False, "m2_sponson", z_strips=False)
-            _fill_rect(model, xa_bot, xb_bot, z0s, z1s, y_plate(4), COL_LOWER, False, "m2_sponson", z_strips=True)
-            _place_inv_chine(model, side, x_core_out * side, z0s, z1s, 3, COL_LOWER, "m2_sponson")
+            xa_bot, xb_bot = _xpair(160.0, x_core_out - 40.0) if x_core_out >= 220.0 else _xpair(160.0, x_core_out - 20.0)
+            xa, xb = _xpair(160.0, max(180.0, x_core_out - 20.0))
             xf0, xf1 = _xpair(160.0, x_core_out)
-            _fill_rect(model, xf0, xf1, z0s, z1s, y_plate(5), COL_LOWER, False, "m2_sponson", z_strips=False)
-            _fill_rect(model, xf0, xf1, z0s, z1s, y_plate(6), COL_LOWER, False, "m2_sponson", z_strips=True)
-            _fill_rect(model, xf0, xf1, z0s, z1s, y_plate(7), COL_LOWER, False, "m2_sponson", z_strips=False)
-            x8a, x8b = _xpair(140.0, x_core_out)
-            _fill_rect(model, x8a, x8b, z0s, z1s, y_plate(8), COL_LOWER, False, "m2_sponson", z_strips=True)
+            if x_core_out >= 220.0:
+                _fill_rect(model, xa_bot, xb_bot, z0s, z1s, y_plate(3), COL_LOWER, False, "m2_sponson", z_strips=False)
+                _fill_rect(model, xa_bot, xb_bot, z0s, z1s, y_plate(4), COL_LOWER, False, "m2_sponson", z_strips=True)
+                _place_inv_chine(model, side, x_core_out * side, z0s, z1s, 3, COL_LOWER, "m2_sponson")
+                _fill_rect(model, xf0, xf1, z0s, z1s, y_plate(5), COL_LOWER, False, "m2_sponson", z_strips=False)
+                _fill_rect(model, xf0, xf1, z0s, z1s, y_plate(6), COL_LOWER, False, "m2_sponson", z_strips=True)
+                _fill_rect(model, xf0, xf1, z0s, z1s, y_plate(7), COL_LOWER, False, "m2_sponson", z_strips=False)
+                x8a, x8b = _xpair(140.0, x_core_out)
+                _fill_rect(model, x8a, x8b, z0s, z1s, y_plate(8), COL_LOWER, False, "m2_sponson", z_strips=True)
+            else:
+                _fill_rect(model, xf0, xf1, z0s, z1s, y_plate(7), COL_LOWER, False, "m2_sponson", z_strips=False)
+                x8a, x8b = _xpair(140.0, x_core_out)
+                _fill_rect(model, x8a, x8b, z0s, z1s, y_plate(8), COL_LOWER, False, "m2_sponson", z_strips=True)
             for pb_t in (9, 14):
                 yc_t = y_plate(pb_t) + 20.0
-                _fill_rect(model, xa, xb, z0s, z1s, y_plate(pb_t),     COL_CORE, True,  "m2_sponson", z_strips=False)
-                _fill_rect(model, xa, xb, z0s, z1s, y_plate(pb_t + 3), COL_CORE, False, "m2_sponson", z_strips=False)
-                _fill_rect(model, xa, xb, z0s, z1s, y_plate(pb_t + 4), COL_CORE, False, "m2_sponson", z_strips=True)
+                if x_core_out > 180.0:
+                    _fill_rect(model, xa, xb, z0s, z1s, y_plate(pb_t),     COL_CORE, True,  "m2_sponson", z_strips=False)
+                    _fill_rect(model, xa, xb, z0s, z1s, y_plate(pb_t + 3), COL_CORE, False, "m2_sponson", z_strips=False)
+                    _fill_rect(model, xa, xb, z0s, z1s, y_plate(pb_t + 4), COL_CORE, False, "m2_sponson", z_strips=True)
                 _place_22885_row(model, x_core_out * side, side, z0s, z1s, pb_t, COL_CORE, "m2_sponson")
                 _ps(model, slope_pk, COL_UPPER, x_core_out * side, yc_t, zc_s, n_face, N_PZ, "m2_sponson")
-            # Outer p=19 deck (X=±180..±x_core_out; X=±160..±180 already bridged continuously above!)
-            xp0, xp1 = _xpair(180.0, x_core_out)
-            _fill_rect(model, xp0, xp1, z0s, z1s, y_plate(19), COL_UPPER, False, "m2_sponson", z_strips=False)
+            if x_core_out > 180.0:
+                xp0, xp1 = _xpair(180.0, x_core_out)
+                _fill_rect(model, xp0, xp1, z0s, z1s, y_plate(19), COL_UPPER, False, "m2_sponson", z_strips=False)
             nz_s = int(round((z1s - z0s) / 20.0))
             for iz in range(0, nz_s, 2):
                 zc_top = z0s + (iz + 1.0) * 20.0
@@ -846,8 +853,10 @@ def _build_sculpted_sponsons(model: LDrawModel):
                 elif w_span >= 80.0:
                     _ps(model, "93606", COL_UPPER, 220.0 * side, y_plate(20), zc_top, N_UP, zh_in, "m2_sponson")
                     _ps(model, "3069b", COL_UPPER, 170.0 * side, y_plate(20), zc_top, N_UP, N_PX,  "m2_sponson")
-                else:
+                elif w_span >= 40.0:
                     _ps(model, "24309", COL_UPPER, 190.0 * side, y_plate(20), zc_top, N_UP, zh_in, "m2_sponson")
+                else:
+                    _ps(model, "85984", COL_UPPER, 170.0 * side, y_plate(20), zc_top, N_UP, zh_in, "m2_sponson")
 
         # C) Aft Tapered Teardrop Sponson Fairing (Z = +440..+720, smooth curve ±332 -> ±292 -> ±252 -> ±212 -> ±172!)
         aft_steps = [
@@ -959,6 +968,10 @@ def _build_tail_boom_and_hinged_ramp(model: LDrawModel):
                 model, side, 172.0 * side, z0_t, z1_t, p_bot=pb_t, n_tiers=1,
                 color=COL_UPPER, tag="m2_tailboom", backing_layers=3,
             )
+        # Smooth LBG inverted bevel fairings (3665 45-deg + 24201 curved) beneath all 4 tail-boom steps (X=±130)!
+        for pb_above, z_step in ((21, 840.0), (26, 940.0), (31, 1040.0), (36, 1140.0)):
+            _ps(model, "3665",  COL_LOWER, 130.0 * side, y_plate(pb_above - 3), z_step + 10.0, N_UP, N_NZ, "m2_tailboom")
+            _ps(model, "24201", COL_LOWER, 130.0 * side, y_plate(pb_above - 2), z_step + 70.0, N_UP, N_NZ, "m2_tailboom")
 
     # Smooth horizontal belly closure beneath tail boom behind the cargo ramp (Z = +1160..+1260, p = 36..37)
     _fill_rect(model, -120.0, 120.0, 1160.0, 1260.0, y_plate(36), COL_LOWER, False, "m2_tailboom", z_strips=False)
@@ -1049,13 +1062,13 @@ def _build_htail_empennage(model: LDrawModel):
         # Horizontal stabilizer junction tier (p=37..42, 3703 spars & 47905 share exact p=39..42!)
         (37, 1260.0, 1600.0, COL_UPPER),  # Y=-6..+34
         # Tall 27-deg swept upper vertical fin (Y=+34..+354, cap Y=+362.0 = exact v22.ac!)
-        (42, 1260.0, 1600.0, COL_UPPER),  # Y=+34..+74 (p=42..43 locks directly over 3703 spars!)
-        (47, 1280.0, 1600.0, COL_UPPER),  # Y=+74..+114
-        (52, 1300.0, 1600.0, COL_UPPER),  # Y=+114..+154
-        (57, 1320.0, 1600.0, COL_UPPER),  # Y=+154..+194
-        (62, 1340.0, 1600.0, COL_UPPER),  # Y=+194..+234
-        (67, 1360.0, 1600.0, COL_UPPER),  # Y=+234..+274
-        (72, 1380.0, 1600.0, COL_UPPER),  # Y=+274..+314
+        (42, 1280.0, 1600.0, COL_UPPER),  # Y=+34..+74 (p=42..43 locks directly over 3703 spars!)
+        (47, 1300.0, 1600.0, COL_UPPER),  # Y=+74..+114
+        (52, 1320.0, 1600.0, COL_UPPER),  # Y=+114..+154
+        (57, 1340.0, 1600.0, COL_UPPER),  # Y=+154..+194
+        (62, 1360.0, 1600.0, COL_UPPER),  # Y=+194..+234
+        (67, 1380.0, 1600.0, COL_UPPER),  # Y=+234..+274
+        (72, 1400.0, 1600.0, COL_UPPER),  # Y=+274..+314
         (77, 1400.0, 1600.0, COL_UPPER),  # Y=+314..+354
     ]
 
@@ -1069,14 +1082,15 @@ def _build_htail_empennage(model: LDrawModel):
         # Ventral keel tip extension (p=25..26 -> Y=-102..-86, matching v22.ac -108!)
         _fill_rect(model, xf - 10.0, xf + 10.0, 1320.0, 1600.0, y_plate(25), COL_LOWER, False, "m2_htail_fin", z_strips=True)
         _fill_rect(model, xf - 10.0, xf + 10.0, 1320.0, 1600.0, y_plate(26), COL_LOWER, False, "m2_htail_fin", z_strips=True)
+        # Inverted 45-deg ventral leading-edge bevels (3665 LBG) beneath pb=32 & pb=37!
+        _ps(model, "3665", COL_LOWER, xf, y_plate(29), 1290.0, N_UP, N_PZ, "m2_htail_fin")  # Z=1260..1300 -> grips pb=32 (1280..1300)!
+        _ps(model, "3665", COL_LOWER, xf, y_plate(34), 1270.0, N_UP, N_PZ, "m2_htail_fin")  # Z=1240..1280 -> grips pb=37 (1260..1280)!
 
         for idx_t, (pb, z_le, z_te, col_t) in enumerate(fin_tiers):
             yc = y_plate(pb) + 20.0
             spar_zs = {1310, 1390, 1470} if pb == 37 else set()
-            # Bottom 2 cross-laminated chord plates (pb, pb+1) on EVERY tier (including pb=37 under 3703 spars!)
             _fill_rect(model, xf - 10.0, xf + 10.0, z_le, z_te, y_plate(pb),     col_t, False, "m2_htail_fin", z_strips=True)
             _fill_rect(model, xf - 10.0, xf + 10.0, z_le, z_te, y_plate(pb + 1), col_t, False, "m2_htail_fin", z_strips=True)
-            # Row of double-sided SNOT 47905 bricks at pb+2 (z_high = N_PX -> side studs point along ±X!!)
             nz_f = int(round((z_te - z_le) / 20.0))
             for iz in range(nz_f):
                 zc = int(round(z_le + (iz + 0.5) * 20.0))
@@ -1084,12 +1098,6 @@ def _build_htail_empennage(model: LDrawModel):
                     continue
                 _ps(model, "47905", col_t, xf, y_plate(pb + 2), float(zc), N_UP, N_PX, "m2_htail_fin")
 
-            # Smooth 100% Studless Macro-Tile Skins on BOTH Inboard (X=±372) & Outboard (X=±408) Faces!
-            # Skip inboard skin on pb=37 & pb=42? No: stab top is Y=+50 (p=44), pb=42 is Y=+34..+74 ->
-            # pb=42 inboard face overlaps stab p=42..43 ONLY at X=±372..±380, Y=+34..+50!
-            # Wait: trim stab p=42..43 to ±360? OR skip inboard skin on pb=37 AND use 1-stud upper inboard tile on pb=42!
-            # Even cleaner: skip inboard skin on pb=37 (stab height Y=+2..+34), and on pb=42 put ONLY the upper
-            # 1xN inboard tile row at Y=+54..+74 (yc = y_plate(42) + 30.0, completely above stab Y=+50.0!)
             if pb == 37:
                 faces_to_skin = [(x_out, n_out, False)]
             elif pb == 42:
@@ -1102,7 +1110,6 @@ def _build_htail_empennage(model: LDrawModel):
                     nz_s = int(round((z_b - z_a) / 20.0))
                     iz = 0
                     if upper_only:
-                        # Single 1xN tile row at yc = y_plate(42) + 30.0 (Y=+54..+74, snapping directly onto 47905 studs!)
                         while iz < nz_s:
                             rem = nz_s - iz
                             for w, pk in TILE_1X:
@@ -1124,10 +1131,20 @@ def _build_htail_empennage(model: LDrawModel):
                                 _ps(model, "3069b", col_t, x_f, yc, z_a + (iz + 0.5) * 20.0, nf, N_PZ, "m2_htail_fin")
                                 iz += 1
 
-            # Aerodynamic Leading-Edge Fairing Cap on the 27-deg swept upper fin (exact 20x40 LDU step, zero overlap!)
-            if pb >= 47:
-                _ps(model, "3005",  col_t, xf, y_plate(pb),     z_le - 10.0, N_UP, N_PZ, "m2_htail_fin")
-                _ps(model, "54200", col_t, xf, y_plate(pb + 3), z_le - 10.0, N_UP, N_PZ, "m2_htail_fin")
+        # Continuous Razor-Sharp 65-deg Aerodynamic Vertical Fin Leading Edge (exact v22.ac match, ZERO pinholes!)
+        # 6x stacked 60481 (p=42..78, Z_high=1270..1370) + top 3040b/54200 (p=78..83, Z=1390), sealed cleanly behind!
+        for k in range(6):
+            p_s = 42 + 6 * k
+            z_hc = 1270.0 + 20.0 * k
+            _ps(model, "60481", COL_UPPER, xf, y_plate(p_s), z_hc, N_UP, N_PZ, "m2_htail_fin")
+            # Seal the exact triangular backing pocket between 6-plate 60481 top & 5-plate SNOT fin tier behind it!
+            # For tier t_aft starting at z_le = 1280 + 20*k (p=42+5k..47+5k), fill [47+5k..p_s+6] behind z_hc+10!
+            p_gap_lo = 47 + 5 * k
+            p_gap_hi = p_s + 6
+            for pg in range(p_gap_lo, p_gap_hi):
+                _ps(model, "3024", COL_UPPER, xf, y_plate(pg), z_hc + 20.0, N_UP, N_PZ, "m2_htail_fin")
+        _ps(model, "3040b", COL_UPPER, xf, y_plate(78), 1390.0, N_UP, N_PZ, "m2_htail_fin")  # p=78..81, Z=1360..1400
+        _ps(model, "54200", COL_UPPER, xf, y_plate(81), 1390.0, N_UP, N_PZ, "m2_htail_fin")  # p=81..83, Z=1380..1400 (flush!)
 
         # Smooth Fin Tip Cap at Y = +362.0 (p = 82, exact v22.ac match!) + Tail Beacon!
         _fill_tiles(model, xf - 10.0, xf + 10.0, 1400.0, 1580.0, y_plate(82), COL_UPPER, "m2_htail_fin")

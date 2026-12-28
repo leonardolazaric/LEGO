@@ -482,19 +482,23 @@ def _build_smooth_snot_curved_nose(model: LDrawModel):
     # Continuous p=6 & p=7 LBG Belly Decks (Y=-254..-238)
     _fill_rect(model, -140.0, 140.0, -800.0, -760.0, y_plate(6), COL_LOWER, False, "m1_belly", z_strips=False)
     _fill_rect(model, -120.0, 120.0, -840.0, -800.0, y_plate(6), COL_LOWER, False, "m1_belly", z_strips=False)
-    _fill_rect(model, -120.0, 120.0, -900.0, -840.0, y_plate(6), COL_LOWER, False, "m1_belly", z_strips=False)
+    _fill_rect(model, -100.0, 100.0, -900.0, -840.0, y_plate(6), COL_LOWER, False, "m1_belly", z_strips=False)
     _fill_rect(model, -100.0, 100.0, -940.0, -900.0, y_plate(6), COL_LOWER, False, "m1_belly", z_strips=False)
     _fill_rect(model,  -40.0,  40.0, -980.0, -940.0, y_plate(6), COL_LOWER, False, "m1_belly", z_strips=True)
 
     _fill_rect(model, -140.0, 140.0, -800.0, -760.0, y_plate(7), COL_LOWER, False, "m1_belly", z_strips=True)
     _fill_rect(model, -120.0, 120.0, -840.0, -800.0, y_plate(7), COL_LOWER, False, "m1_belly", z_strips=True)
-    _fill_rect(model, -120.0, 120.0, -900.0, -840.0, y_plate(7), COL_LOWER, False, "m1_belly", z_strips=True)
+    _fill_rect(model, -100.0, 100.0, -900.0, -840.0, y_plate(7), COL_LOWER, False, "m1_belly", z_strips=True)
     _fill_rect(model, -100.0, 100.0, -940.0, -900.0, y_plate(7), COL_LOWER, False, "m1_belly", z_strips=True)
     _fill_rect(model,  -40.0,  40.0, -960.0, -940.0, y_plate(7), COL_LOWER, False, "m1_belly", z_strips=False)
     for sx in (-1.0, 1.0):
         side = int(sx)
         n_face = N_PX if side == 1 else N_NX
         zh_brick = N_NX if side == 1 else N_PX
+        # Continuous flush SNOT LBG lower belt along Z=-900..-760!
+        _ps(model, "11211", COL_LOWER, 110.0 * side, y_plate(6), -880.0, N_UP, zh_brick, "m1_belly")
+        _ps(model, "87087", COL_LOWER, 110.0 * side, y_plate(6), -850.0, N_UP, zh_brick, "m1_belly")
+        _ps(model, "63864", COL_LOWER, 120.0 * side, y_plate(6) + 14.0, -870.0, n_face, N_UP, "m1_belly")
         _ps(model, "11211", COL_LOWER, 130.0 * side, y_plate(6), -820.0, N_UP, zh_brick, "m1_belly")
         _ps(model, "3069b", COL_LOWER, 140.0 * side, y_plate(6) + 14.0, -820.0, n_face, N_UP, "m1_belly")
         _ps(model, "11211", COL_LOWER, 150.0 * side, y_plate(6), -780.0, N_UP, zh_brick, "m1_belly")
@@ -665,6 +669,11 @@ def _build_smooth_snot_curved_nose(model: LDrawModel):
     _ps(model, "24309", COL_UPPER,  20.0, y_plate(21), -970.0, N_UP, N_PZ, "m1_nose")
     _ps(model, "80178", COL_UPPER, -60.0, y_plate(21), -970.0, N_UP, N_PZ, "m1_nose")
     _ps(model, "80177", COL_UPPER,  60.0, y_plate(21), -970.0, N_UP, N_PZ, "m1_nose")
+    # Surgical M1 v18 studless cheek-to-hood transition (covers exposed Tier-2 22885 top studs at X=±90, Z=-940..-900
+    # and exposed p=24 corner stud at X=±110, Z=-890 right outside 67759!)
+    for sx in (-1.0, 1.0):
+        _ps(model, "11477", COL_UPPER,  90.0 * sx, y_plate(24), -920.0, N_UP, N_PZ, "m1_nose")
+        _ps(model, "3070b", COL_UPPER, 110.0 * sx, y_plate(25), -890.0, N_UP, N_PZ, "m1_nose")
 
 
 # =============================================================================
@@ -893,7 +902,7 @@ def build_m1_nose_cockpit() -> LDrawModel:
         x0, x1 = (80.0, 100.0) if sx > 0 else (-100.0, -80.0)
         _fill_rect(model, x0, x1, -940.0, -540.0, y_plate(8), COL_LOWER, False, "m1_belly", z_strips=True)
         x0, x1 = (100.0, 120.0) if sx > 0 else (-120.0, -100.0)
-        _fill_rect(model, x0, x1, -900.0, -540.0, y_plate(8), COL_LOWER, False, "m1_belly", z_strips=True)
+        _fill_rect(model, x0, x1, -840.0, -540.0, y_plate(8), COL_LOWER, False, "m1_belly", z_strips=True)
         x0, x1 = (120.0, 140.0) if sx > 0 else (-140.0, -120.0)
         _fill_rect(model, x0, x1, -800.0, -540.0, y_plate(8), COL_LOWER, False, "m1_belly", z_strips=True)
 

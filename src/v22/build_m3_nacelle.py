@@ -509,14 +509,15 @@ def build_m3_nacelle() -> LDrawModel:
         model.place_ldu("2780",  BLACK, 480.0 * sa, y_yk - 10.0, Z_MAST + 480.0 * ca, R_PIN_Y,    custom_shape="m3_rotor")
         model.place_ldu("65422", BLACK, 500.0 * sa, y_yk,        Z_MAST + 500.0 * ca, R_BL,       custom_shape="m3_rotor")
 
-    # 160-LDU Sculpted Parabolic Ogive Spinner (+486..+590 vs v22.ac bolG +596.9!)
-    model.place_ldu("3961",   DBG,   0.0, 510.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +486..+510 (D=160, 4 top studs -> 44375b!)
-    model.place_ldu("44375b", DBG,   0.0, 526.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +510..+526 (D=120, axle hole + 4 antistuds!)
-    model.place_ldu("6222",   DBG,   0.0, 550.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +526..+550 (D=80, axle hole + 4 antistuds!)
-    model.place_ldu("86500",  BLACK, 0.0, 550.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +550..+590 (D=80->0 ogive, axle hole!)
+    # 160-LDU Sculpted 5-Piece Parabolic Ogive Spinner (+486..+606 vs v22.ac bolG +596.9!)
+    model.place_ldu("3961",   DBG,   0.0, 510.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +486..+510 (D=160 wide skirt)
+    model.place_ldu("44375b", DBG,   0.0, 526.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +510..+526 (D=120 lower mid-cone)
+    model.place_ldu("44375b", DBG,   0.0, 542.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +526..+542 (D=120 upper mid-cone!)
+    model.place_ldu("6222",   DBG,   0.0, 566.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +542..+566 (D=80 drum w/ axle hole!)
+    model.place_ldu("86500",  BLACK, 0.0, 566.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # +566..+606 (D=80->0 ogive tip!)
 
     # =========================================================================
-    # 4. METHOD D GLASS-SMOOTH EXTERIOR SHELL (X=±86, Z=-236..+28 stepping to 0 aft @ pb>=74)
+    # 4. METHOD D GLASS-SMOOTH EXTERIOR SHELL (X=±86, Z=-236..+28 stepping cleanly to 0 aft @ pb>=74!)
     # =========================================================================
     for pb in range(39, 84, 5):
         col_fl = COL_LOWER if pb == 39 else COL_UPPER
@@ -560,7 +561,7 @@ def build_m3_nacelle() -> LDrawModel:
         _ps(model, "15068", col_f, -50.0, yc, z_sf, N_PZ, N_PX, "m3_shell_inboard")
         _ps(model, "15068", col_f,  50.0, yc, z_sf, N_PZ, N_NX, "m3_shell_inboard")
 
-    # D) Top Nacelle Roof (p=84, Z=-220..0, cross-lapped across X=±50!) & Chamfered Crown + Recessed EAPS Intake (p=85)!
+    # D) Top Nacelle Roof (p=84, Z=-220..0, cross-lapped across X=±50!) & Sculpted Curved Crown + Recessed EAPS Intake!
     _fill_rect(model, -70.0, -30.0, -220.0, -60.0, y_plate(84), COL_UPPER, False, "m3_chassis", z_strips=True)
     _fill_rect(model, -30.0,  30.0, -220.0, -60.0, y_plate(84), COL_UPPER, False, "m3_chassis", z_strips=True)
     _fill_rect(model,  30.0,  70.0, -220.0, -60.0, y_plate(84), COL_UPPER, False, "m3_chassis", z_strips=True)
@@ -570,6 +571,9 @@ def build_m3_nacelle() -> LDrawModel:
     _fill_rect(model, -70.0, -10.0,  -60.0, -40.0, y_plate(84), COL_UPPER, False, "m3_chassis", z_strips=False)
     _fill_rect(model,  10.0,  70.0,  -60.0, -40.0, y_plate(84), COL_UPPER, False, "m3_chassis", z_strips=False)
 
+    # Flush Round Rotor Mast Seal Ring (4032a DBG, Y=+378..+386, clears 99009 swashplate Y>=+389!)
+    model.place_ldu("4032a", DBG, 0.0, 386.0, Z_MAST, R_ID, custom_shape="m3_intake")
+
     for zc_in in (-170.0, -150.0, -130.0, -110.0):
         _ps(model, "2412b", COL_DARK, -30.0, y_plate(85), zc_in, N_UP, N_PZ, "m3_intake")
         _ps(model, "2412b", COL_DARK,  30.0, y_plate(85), zc_in, N_UP, N_PZ, "m3_intake")
@@ -578,17 +582,18 @@ def build_m3_nacelle() -> LDrawModel:
     _ps(model, "15068", COL_UPPER, -30.0, y_plate(85), -200.0, N_UP, N_PZ, "m3_intake")
     _ps(model, "11477", COL_UPPER,   0.0, y_plate(85), -200.0, N_UP, N_PZ, "m3_intake")
     _ps(model, "15068", COL_UPPER,  30.0, y_plate(85), -200.0, N_UP, N_PZ, "m3_intake")
-    # Chamfered octagonal crown along both side edges (X=±60, Z=-220..0) using 85984 + 54200
+    # Rounded Curved Crown Side Shoulders (15068 2x2x2/3 along X=±50..±70? No, X=±50..±70 is 1 stud wide -> 85984 + 54200!)
+    # Use smooth 15068 aft cowling slopes (Z=-40..0, X=-50..-10 & +10..+50) + 11477 center aft slope for sculpted crown!
     for sx in (-1, 1):
         zh_in = N_NX if sx == 1 else N_PX
         for zc_c in (-200.0, -160.0, -120.0, -80.0, -40.0):
             _ps(model, "85984", COL_UPPER, 60.0 * sx, y_plate(85), zc_c, N_UP, zh_in, "m3_intake")
         _ps(model, "54200", COL_UPPER, 60.0 * sx, y_plate(85), -10.0, N_UP, zh_in, "m3_intake")
-    _fill_tiles(model, -50.0,  50.0, -100.0, -60.0, y_plate(85), COL_UPPER, "m3_intake")
-    _fill_tiles(model, -50.0, -10.0,  -60.0, -40.0, y_plate(85), COL_UPPER, "m3_intake")
-    _fill_tiles(model,  10.0,  50.0,  -60.0, -40.0, y_plate(85), COL_UPPER, "m3_intake")
-    _fill_tiles(model, -50.0,  50.0,  -40.0, -20.0, y_plate(85), COL_UPPER, "m3_intake")
-    # Aft crown bevel (Z=-20..0, X=-50..+50)
+    # Flanking tiles around 4032a mast ring (4032a occupies X=[-20..+20], Z=[-70..-30])
+    _fill_tiles(model, -50.0,  50.0, -100.0, -80.0, y_plate(85), COL_UPPER, "m3_intake")
+    _fill_tiles(model, -50.0, -30.0,  -80.0, -20.0, y_plate(85), COL_UPPER, "m3_intake")
+    _fill_tiles(model,  30.0,  50.0,  -80.0, -20.0, y_plate(85), COL_UPPER, "m3_intake")
+    # Sculpted curved aft crown slopes (15068 + 11477 at Z=-30..0? Wait: 4032a ends at Z=-30, so Z=-20..0 is 1 stud -> 85984 + 54200!)
     for xc_r in (-30.0, 10.0):
         _ps(model, "85984", COL_UPPER, xc_r, y_plate(85), -10.0, N_UP, N_NZ, "m3_intake")
     _ps(model, "54200", COL_UPPER, 40.0, y_plate(85), -10.0, N_UP, N_NZ, "m3_intake")

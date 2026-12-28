@@ -493,11 +493,22 @@ def build_m4_wing() -> LDrawModel:
             _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(57), COL_CORE, False, "m4_centerbox", z_strips=True)
             _fill_rect_orth(model, x_s0, x_s1, z_w0, z_w1, y_plate(58), COL_CORE, False, "m4_centerbox", z_strips=False)
 
-    # Sculpted Forward Wing-Root Dorsal Fairing (Z=-240..-180, curved 24309 nose ramp blending onto M2 roof!)
-    _fill_rect_orth(model, -160.0, 160.0, -240.0, -180.0, y_plate(51), COL_UPPER, True,  "m4_centerbox", z_strips=False)
-    _fill_rect_orth(model, -140.0, 140.0, -240.0, -180.0, y_plate(54), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    # Sculpted Forward Wing-Root Dorsal Fairing (Z=-340..-180, clearing M2 roof Y<=+82 by 16 LDU!)
+    # Continuous p=50 (-340..-240) + p=51..53 (-280..-180) cross-lap BOTH Z=-280 and Z=-240 seams 100%!
+    _fill_rect_orth(model, -120.0, 120.0, -340.0, -240.0, y_plate(50), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model, -140.0,-120.0, -280.0, -240.0, y_plate(50), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model,  120.0, 140.0, -280.0, -240.0, y_plate(50), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model, -140.0, 140.0, -280.0, -180.0, y_plate(51), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model, -140.0, 140.0, -280.0, -180.0, y_plate(52), COL_UPPER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model, -140.0, 140.0, -280.0, -180.0, y_plate(53), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model, -160.0,-140.0, -240.0, -180.0, y_plate(51), COL_UPPER, True,  "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model,  140.0, 160.0, -240.0, -180.0, y_plate(51), COL_UPPER, True,  "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model, -140.0, 140.0, -240.0, -180.0, y_plate(54), COL_UPPER, False, "m4_centerbox", z_strips=False)
+    for xc_r in (-100.0, -60.0, -20.0, 20.0, 60.0, 100.0):
+        _ps(model, "24309", COL_UPPER, xc_r, y_plate(51), -310.0, N_UP, N_PZ, "m4_centerbox")  # Z=-340..-280 (p=51..54)
+        _ps(model, "15068", COL_UPPER, xc_r, y_plate(54), -260.0, N_UP, N_PZ, "m4_centerbox")  # Z=-280..-240 (p=54..56)
     for xc_r in range(-120, 140, 40):
-        _ps(model, "24309", COL_UPPER, float(xc_r), y_plate(55), -210.0, N_UP, N_PZ, "m4_centerbox")
+        _ps(model, "24309", COL_UPPER, float(xc_r), y_plate(55), -210.0, N_UP, N_PZ, "m4_centerbox")  # Z=-240..-180 (p=55..58)
 
     # B) Central MWGB + Electric XL Tilt Motor (22172) + Root Pivot Beams (Y=+120, +140 & +160, Z=-10!)
     model.place_ldu("22172", DBG, 0.0, 120.0, 110.0, R_ID, custom_shape="m4_drivetrain")
@@ -548,12 +559,24 @@ def build_m4_wing() -> LDrawModel:
     model.place_ldu("3705",  BLACK,   0.0, 160.0, 50.0, R_PIN_Z,  custom_shape="m4_drivetrain")  # 4L: +10..+90 linking 8T -> MWGB bevel!
 
     # Centerbox Upper Deck (p=59 plates -> Y=+170..+178, with recessed X=[-20..+40], Z=[-40..+80] gear pocket!)
-    # & Glass-Smooth Macro-Tile Top Skin (p=60 -> Y=+178..+186, completely covering the gear pocket, removable in Cutaway!)
+    # PLUS Aft Carousel Tail Fairing (Z=+240..+320 @ p=59..60 -> Y>=+170, clears 22172 XL motor <=+169 & M2 roof <=+130!)
     _fill_rect_orth(model, -180.0,  -20.0, -180.0, 240.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=False)
     _fill_rect_orth(model,   40.0,  180.0, -180.0, 240.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=False)
     _fill_rect_orth(model,  -20.0,   40.0, -180.0, -40.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=True)
     _fill_rect_orth(model,  -20.0,   40.0,   80.0, 240.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=True)
-    _fill_tiles_orth(model, -180.0, 180.0, -180.0, 240.0, y_plate(60), COL_UPPER, "m4_top_skin")
+    # Aft Carousel Tail Fairing sub-deck at p=59 (Z=+240..+320) bridged longitudinally across Z=+240 by p=60 tiles/slopes!
+    _fill_rect_orth(model, -140.0, 140.0, 240.0, 280.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model, -100.0, 100.0, 280.0, 320.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=False)
+    # Cross-lap lock plates at p=60 spanning Z=+220..+260 (under aft 24309 slopes? Put 93606 spanning Z=+220..+300 or Z=+240..+320!)
+    # Place 93606 curved slopes at Z=+220..+300 (bridging Z=+240 seam!) -> trim top tiles to Z=-180..+220 on X=-120..+120!
+    _fill_tiles_orth(model, -180.0,  180.0, -180.0, 220.0, y_plate(60), COL_UPPER, "m4_top_skin")
+    _fill_tiles_orth(model, -180.0, -140.0,  220.0, 240.0, y_plate(60), COL_UPPER, "m4_top_skin")
+    _fill_tiles_orth(model,  140.0,  180.0,  220.0, 240.0, y_plate(60), COL_UPPER, "m4_top_skin")
+    for xc_a in (-120.0, -80.0, -40.0, 0.0, 40.0, 80.0, 120.0):
+        # Monolithic 93606 (4x2) from Z=+220..+300 locks BOTH Z=+240 and Z=+280 seams in one sweeping curve!
+        _ps(model, "93606", COL_UPPER, xc_a, y_plate(60), 260.0, N_UP, N_NZ, "m4_centerbox")
+    for xc_a2 in (-80.0, -40.0, 0.0, 40.0, 80.0):
+        _ps(model, "85984", COL_UPPER, xc_a2, y_plate(60), 310.0, N_UP, N_NZ, "m4_centerbox")
 
     # =========================================================================
     # 2. LEFT (-X) & RIGHT (+X) SWEPT-FORWARD AIRFOIL SEMI-WINGS (-5.89 deg!)
@@ -642,11 +665,16 @@ def build_m4_wing() -> LDrawModel:
         zones = [
             ( 30.0, 350.0, 50, 59),  # Zone 1 Root: Y = +98..+186
             (350.0, 530.0, 51, 60),  # Zone 2 Mid:  Y = +106..+194
-            (530.0, 690.0, 52, 61),  # Zone 3 Tip:  Y = +114..+202
+            (530.0, 770.0, 52, 61),  # Zone 3 Tip:  Y = +114..+202 (exact 12 studs = 2x 10202 right up to 60T tip!)
         ]
         for z_idx, (u0, u1, p_lo, p_hi) in enumerate(zones):
-            # 1) Counter-shaded LBG Lower Wing Skin (w = -110..+210, chordwise w_strips=True tying front & rear webs 100%!)
-            sw.fill_rect(model, u0, u1, -110.0, 210.0, y_plate(p_lo), COL_LOWER, False, tag_sh, w_strips=True)
+            # 1) Counter-shaded LBG Lower Wing Skin (for Zone 3 u>690, leave w=-90..+150 open for u=700 transfer rib & u=780 clevis!)
+            if z_idx == 2:
+                sw.fill_rect(model, u0,    690.0, -110.0, 210.0, y_plate(p_lo), COL_LOWER, False, tag_sh, w_strips=True)
+                sw.fill_rect(model, 690.0, u1,    -110.0, -90.0, y_plate(p_lo), COL_LOWER, False, tag_sh, w_strips=False)
+                sw.fill_rect(model, 690.0, u1,     150.0, 210.0, y_plate(p_lo), COL_LOWER, False, tag_sh, w_strips=True)
+            else:
+                sw.fill_rect(model, u0, u1, -110.0, 210.0, y_plate(p_lo), COL_LOWER, False, tag_sh, w_strips=True)
             # 2) Leading-Edge & Trailing-Edge Structural Torsion-Box Side Walls (w=-110..-90 & w=+150..+170, clearing w=±60 spars!)
             for w_wb0, w_wb1 in ((-110.0, -90.0), (150.0, 170.0)):
                 sw.fill_rect(model, u0, u1, w_wb0, w_wb1, y_plate(p_lo + 1), COL_CORE, False, tag_sh, w_strips=False)
@@ -655,12 +683,12 @@ def build_m4_wing() -> LDrawModel:
             sw.fill_rect(model, u0, u1, -150.0, -90.0, y_plate(p_lo + 3), COL_LOWER, False, tag_sh, w_strips=True)
             sw.fill_rect(model, u0, u1,  150.0, 210.0, y_plate(p_lo + 3), COL_LOWER, False, tag_sh, w_strips=True)
             sw.fill_rect(model, u0, u1,  210.0, 250.0, y_plate(p_lo + 3), COL_LOWER, False, tag_sh, w_strips=True)
-            # Upper torsion-box webs (p_lo+4..p_lo+8 -> reaches p_hi!)
+            # Upper torsion-box webs (p_lo+4..p_lo+8 -> reaches p_hi; TE dropped 1 plate at w=+170..+230 for sleeker airfoil!)
             sw.fill_rect(model, u0, u1, -150.0, -90.0, y_plate(p_lo + 4), COL_CORE,  True,  tag_sh, w_strips=False)
             sw.fill_rect(model, u0, u1, -150.0, -90.0, y_plate(p_lo + 7), COL_UPPER, False, tag_sh, w_strips=True)
             sw.fill_rect(model, u0, u1, -150.0, -90.0, y_plate(p_lo + 8), COL_UPPER, False, tag_sh, w_strips=False)
             sw.fill_rect(model, u0, u1,  150.0, 230.0, y_plate(p_lo + 4), COL_CORE,  True,  tag_sh, w_strips=False)
-            sw.fill_rect(model, u0, u1,  150.0, 210.0, y_plate(p_lo + 7), COL_UPPER, False, tag_sh, w_strips=True)
+            sw.fill_rect(model, u0, u1,  150.0, 170.0, y_plate(p_lo + 7), COL_UPPER, False, tag_sh, w_strips=False)
             sw.fill_rect(model, u0, u1,  150.0, 170.0, y_plate(p_lo + 8), COL_UPPER, False, tag_sh, w_strips=False)
             # Inverted LBG 32803 under-nose bevel at p_lo+1 (w=-150..-110, locked UP into p_lo+3 cross-lap shelf!)
             # Curved DBG 24309 leading edge at p_hi (w=-150..-90, locked DOWN into p_lo+8!)
@@ -687,15 +715,15 @@ def build_m4_wing() -> LDrawModel:
             if u1 - u_fl >= 20.0 - 0.1:
                 sw.place_sys(model, "3070b", COL_DARK, u_fl + 10.0, y_plate(p_hi + 1), 160.0, "aft", tag_sh)
 
-            # 5) Tapered Trailing-Edge Flaperon (w = +170..+250): curved 24309 + 85984 airfoil trailing edge!
+            # 5) Sleek Tapered Trailing-Edge Flaperon (w = +170..+250): curved 24309 @ p_lo+7 + 85984 @ p_lo+4!
             u_te = u0
             while u_te + 40.0 <= u1 + 0.1:
-                sw.place_sys(model, "24309", COL_UPPER, u_te + 20.0, y_plate(p_lo + 8), 200.0, "fwd", tag_sh)  # w=+170..+230!
+                sw.place_sys(model, "24309", COL_UPPER, u_te + 20.0, y_plate(p_lo + 7), 200.0, "fwd", tag_sh)  # w=+170..+230!
                 sw.place_sys(model, "85984", COL_UPPER, u_te + 20.0, y_plate(p_lo + 4), 240.0, "fwd", tag_sh)  # w=+230..+250!
                 u_te += 40.0
             if u1 - u_te >= 20.0 - 0.1:
-                sw.place_sys(model, "11477", COL_UPPER, u_te + 10.0, y_plate(p_lo + 8), 210.0, "fwd", tag_sh)
-                sw.place_sys(model, "3024",  COL_UPPER, u_te + 10.0, y_plate(p_lo + 8), 180.0, "fwd", tag_sh)
+                sw.place_sys(model, "11477", COL_UPPER, u_te + 10.0, y_plate(p_lo + 7), 210.0, "fwd", tag_sh)
+                sw.place_sys(model, "3024",  COL_UPPER, u_te + 10.0, y_plate(p_lo + 7), 180.0, "fwd", tag_sh)
                 sw.place_sys(model, "54200", COL_UPPER, u_te + 10.0, y_plate(p_lo + 4), 240.0, "fwd", tag_sh)
 
         # Cross-lap bridges locking dihedral Zone 1 <-> Zone 2 (u=350) and Zone 2 <-> Zone 3 (u=530) on w=-90..+150!
