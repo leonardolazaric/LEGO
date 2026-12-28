@@ -763,8 +763,9 @@ def build_m3_nacelle() -> LDrawModel:
     _ps(model, "15068", COL_UPPER, -80.0, yc_top,  -30.0, N_NX, N_NZ, "m3_shell_inboard")
 
     # =========================================================================
-    # 5. BILOBED ROOF DECK (p=79 -> Y=+330..+338), SLANTED D-SHAPED EAPS CHIN SCOOP
-    #    (Y = +338..+386) & SEAMLESS CYLINDRICAL ROTOR NECK (4x 30562, Y = +338..+482)!
+    # 5. BILOBED ROOF DECK (p=79 -> Y=+330..+338), CONTINUOUS D-SHAPED EAPS AIR SCOOP
+    #    (Y = +338..+370, wide recessed matte-black throat + unbroken curved perimeter lip!)
+    #    & SEAMLESS CYLINDRICAL ROTOR NECK (4x 30562, Y = +338..+482)!
     # =========================================================================
     _fill_bilobed_plate(model, 79, COL_UPPER, "m3_chassis", z_strips=True, hole_mast=True, hole_tie_rods=True,
                         include_front_tip=True, include_aft_tip=False)
@@ -776,37 +777,36 @@ def build_m3_nacelle() -> LDrawModel:
     # Rotor Mast Collar @ Y_top=+346 (Y=+338..+346) locked to 3707 lower mast!
     model.place_ldu("4032a", COL_UPPER, 0.0, 346.0, Z_MAST, R_ID, custom_shape="m3_chassis")
 
-    # SLANTED SCULPTED D-SHAPED EAPS CHIN INTAKE HOOD (p=80..85 -> Y=+338..+386, Z=-230..-130!)
-    # Base lock plate at p=80 (Y=+338..+346) across front EAPS bay (locks front 2x 4032a tie-rod hubs too!)
-    _fill_rect(model, -40.0, 40.0, -230.0, -210.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
-    _fill_rect(model, -60.0, 60.0, -210.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
-    _fill_rect(model, -80.0, 80.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
-    # Deep recessed Black EAPS intake throat grilles (Y=+346..+354 @ Z=-190..-130, X=-40..+40)
+    # CONTINUOUS D-SHAPED EAPS AIR INTAKE SCOOP (M3 v5 — uniform +370 outward-curved D-lip & 16-LDU deep Black throat!)
+    # Base floor deck @ p=80 (Y=+338..+346): DBG outer rim + BLACK throat floor cross-lapping Z=-210..-130!
+    _fill_rect(model, -40.0,  40.0, -230.0, -210.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
+    _fill_rect(model, -60.0, -40.0, -210.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
+    _fill_rect(model,  40.0,  60.0, -210.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
+    _fill_rect(model, -80.0, -60.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
+    _fill_rect(model,  60.0,  80.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
+    # Wide recessed BLACK EAPS throat cavity (X=-60..+60, Z=-190..-130 -> 120 LDU wide = 75% of nacelle width!)
+    # Central X=[-40..+40] cross-laps Z=[-210..-130] (hidden under front cowl!) locking front SNOT shell into 1 rigid chain!
+    _fill_rect(model, -40.0,  40.0, -210.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=True)
+    _fill_rect(model, -60.0, -40.0, -190.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=True)
+    _fill_rect(model,  40.0,  60.0, -190.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=True)
+    # Deep recessed BLACK 2412b intake grilles @ p=81 (Y=+346..+354 — 16 LDU = 2 full plates BELOW the +370 D-lip!)
     for zc_g in (-180.0, -160.0, -140.0):
-        _ps(model, "2412b", COL_DARK, -20.0, y_plate(81), zc_g, N_UP, N_PZ, "m3_intake")
-        _ps(model, "2412b", COL_DARK,  20.0, y_plate(81), zc_g, N_UP, N_PZ, "m3_intake")
-    # Rounded forward EAPS chin lip (Z=-230..-190, Y=+346..+362): smooth 88930 center + 11477 corners!
-    _ps(model, "88930", COL_UPPER,   0.0, y_plate(81), -210.0, N_UP, N_PZ, "m3_intake")  # X=-40..+40, curving +346->+362!
+        for xc_g in (-40.0, 0.0, 40.0):
+            _ps(model, "2412b", COL_DARK, xc_g, y_plate(81), zc_g, N_UP, N_PZ, "m3_intake")
+    # Raised D-shaped Perimeter Collar @ p=81 (Y=+346..+354) + Uniform-Height (+370) Outward-Curved Cowl Lip @ p=82!
+    _fill_rect(model, -40.0,  40.0, -230.0, -190.0, y_plate(81), COL_UPPER, False, "m3_intake", z_strips=False)
+    _ps(model, "88930", COL_UPPER, 0.0, y_plate(82), -210.0, N_UP, N_PZ, "m3_intake")  # Front curved lip (+354..+370)
     for sx in (-1, 1):
         zh_in = N_NX if sx == 1 else N_PX
-        _ps(model, "11477", COL_UPPER, 50.0 * sx, y_plate(81), -190.0, N_UP, N_PZ, "m3_intake")  # Z=-210..-170 curved corner!
-        # Slanted D-Shaped Cheek Cowls (X=±40..±80, Z=-190..-130) sweeping diagonally UP from +346 to +386 into 30562 neck!
-        # Step 1 (Z=-190..-130 @ X=±60..±80): 50950 (3x1 curved, L=60, H=24 -> Y=+346..+370, high end at Z=-130!)
-        _ps(model, "50950", COL_UPPER, 70.0 * sx, y_plate(81), -160.0, N_UP, N_PZ, "m3_intake")
-        # Step 2 (Z=-170..-130 @ X=±40..±60): backing plate p=81..82 + 11477 (L=40, H=16 -> Y=+362..+378, high at Z=-130!)
-        _ps(model, "3023",  COL_UPPER, 50.0 * sx, y_plate(81), -150.0, N_UP, N_PX, "m3_intake")
-        _ps(model, "3023",  COL_UPPER, 50.0 * sx, y_plate(82), -150.0, N_UP, N_PX, "m3_intake")
-        _ps(model, "11477", COL_UPPER, 50.0 * sx, y_plate(83), -150.0, N_UP, N_PZ, "m3_intake")  # rises to Y=+378!
-        # Upper outer cheek blend (X=±60..±80, Z=-150..-130): 54200 cheese wedge smoothing neck junction at Y=+370..+386!
-        # Wait: 50950 has 0 top studs, so instead put 3004 brick at Z=-150..-130 (X=±60..±80) + 11477 on Z=-190..-150!
-        # Let's check: 50950 is 1x3 (0 studs), whereas 11477 at Z=-190..-150 (+346..+362) + 3024+11477? Even cleaner:
-        # 1x 93606 (4x2 curved, 80 LDU, H=24 -> Y=+346..+370!) covers X=±40..±80, Z=-190..-110? Wait: Z=-130 hits 30562!
-        # Keep X=±40..±80 strictly in Z <= -130! Look at Z=-190..-130 (60 LDU = 3 studs):
-        #   - X=±60..±80, Z=-190..-130: 50950 (3x1 curved, Y=+346..+370, high at Z=-130!) -> clean, 0 studs, meets 30562!
-        #   - X=±40..±60, Z=-170..-130: 3023(p=81) + 3023(p=82) + 11477(p=83..84, Y=+362..+378, high at Z=-130!) -> rises right into 30562!
-        #   - Center arch cap over EAPS throat (Z=-150..-130, X=-40..+40): 15068/88930? Wait: Z=-150..-130 is 1 stud (20 LDU)
-        #     deep in front of 30562 (Z=-130), and X=[-40..+40] has 2412b black grille at Y=+346..+354 — keep the center throat
-        #     OPEN & DARK so the recessed Black EAPS air intake scoop reads super crisply from 3/4 front view!
+        # Front rounded corner collar + 54200 bevel at (X=±50, Z=-200) — flush +370 with 88930 & side cheeks!
+        _ps(model, "3024",  COL_UPPER, 50.0 * sx, y_plate(81), -200.0, N_UP, N_PZ,  "m3_intake")
+        _ps(model, "54200", COL_UPPER, 50.0 * sx, y_plate(82), -200.0, N_UP, N_PZ,  "m3_intake")
+        # Outer D-shaped cheek collar + continuous outward-sloped rim (HIGH=+370 along X=±60 throat, LOW=+354 along X=±80!)
+        _fill_rect(model, 60.0 if sx > 0 else -80.0, 80.0 if sx > 0 else -60.0, -190.0, -130.0, y_plate(81), COL_UPPER, False, "m3_intake", z_strips=True)
+        _ps(model, "85984", COL_UPPER, 70.0 * sx, y_plate(82), -170.0, N_UP, zh_in, "m3_intake")  # Z=-190..-150 (+354..+370)
+        _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(82), -140.0, N_UP, zh_in, "m3_intake")  # Z=-150..-130 (+354..+370)
+        # Smooth outer-corner lip wrap at (X=±70, Z=-200) bridging the front curved 93606 shoulder cleanly!
+        _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(80), -200.0, N_UP, zh_in, "m3_intake")
 
     # Seamless Cylindrical Rotor Neck (4x 30562 Panel 4x4x6 Corner Round, Ø=160.0 LDU, Y=+338..+482, centered at Z_MAST=-50!)
     _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q1", "m3_shell_outboard")
