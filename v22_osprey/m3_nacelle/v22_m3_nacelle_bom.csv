@@ -12,7 +12,6 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 3022.dat,3022,3022,Plate 2 x 2,Dark Bluish Gray,72,85,10
 3005.dat,3005,3005,Brick 1 x 1,Dark Bluish Gray,72,85,9
 4032a.dat,4032a,4032,Plate Round 2 x 2 with Axle Hole,Dark Bluish Gray,72,85,9
-6536.dat,6536,6536,Technic Axle and Pin Connector Perpendicular,Black,0,11,9
 3069b.dat,3069b,3069b,Tile 1 x 2 with Groove,Dark Bluish Gray,72,85,8
 43093.dat,43093,43093,Technic Axle Pin with Friction,Black,0,11,8
 87087.dat,87087,87087,Brick 1 x 1 with Stud on 1 Side,Light Bluish Gray,71,86,8
@@ -26,6 +25,7 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Dark Bluish Gray,72,85,6
 43710.dat,43710,43710,Wedge 4 x 2 Double Left,Light Bluish Gray,71,86,6
 43711.dat,43711,43711,Wedge 4 x 2 Double Right,Light Bluish Gray,71,86,6
+6536.dat,6536,6536,Technic Axle and Pin Connector Perpendicular,Black,0,11,6
 3020.dat,3020,3020,Plate 2 x 4,Dark Bluish Gray,72,85,5
 3460.dat,3460,3460,Plate 1 x 8,Dark Bluish Gray,72,85,5
 6558.dat,6558,6558,Technic Pin Long 3L with Friction,Blue,1,7,5
@@ -49,6 +49,7 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 2412b.dat,2412b,2412b,Tile 1 x 2 Grille,Black,0,11,3
 2736.dat,2736,2736,Technic Axle Towball,Light Bluish Gray,71,86,3
 2739a.dat,32005a,2739a,Technic Steering Link 6L,Yellow,14,3,3
+32013.dat,32013,32013,Technic Axle and Pin Connector Angled #1,Black,0,11,3
 32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Black,0,11,3
 32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Dark Bluish Gray,72,85,3
 6536.dat,6536,6536,Technic Axle and Pin Connector Perpendicular,Yellow,14,3,3

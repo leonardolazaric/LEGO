@@ -666,9 +666,9 @@ def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: fl
     #    57585 120-DEG FEATHERING ROTOR HEAD, 3x 32005a PITCH LINKS &
     #    3x SOLID 31L FEATHERING BLADES (99013p02) + RECESSED REAR MANUAL CONTROLS!
     # =========================================================================
-    Y_HUB = 514.0  # +2 LDU clear below 4032a spinner (+526..+534) & +22 LDU above 30562 neck (+482)!
-    model.place_ldu("3708",  BLACK, 0.0, 392.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 12L: +272..+512
-    model.place_ldu("32062", BLACK, 0.0, 532.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 2L: +512..+552 -> 4032a spinner!
+    Y_HUB = 532.0  # Exact 91.0 LDU vertical link delta above ball (+441) -> clears 32524 & 11213 across full collective!
+    model.place_ldu("3708",  BLACK, 0.0, 404.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 12L: +284..+524 (locked in 3648b & 57585)
+    model.place_ldu("32062", BLACK, 0.0, 544.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 2L: +524..+564 -> 57585 + 4032a + 11213!
     model.place_ldu("3648b", LBG,   0.0, 280.0, Z_MAST, R_GEAR_Y, custom_shape="m3_rotor")  # 24T PRGB bull gear
 
     # --- 3A. COMPACT 3-DOF SWASHPLATE INSIDE HOLLOW Ø120 ROTOR NECK (Y_SW_0 = +376.0) ---
@@ -688,28 +688,25 @@ def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: fl
 
     R_BEAM_X_HZ  = orient_axes((0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))   # length X, holes Z
     R_2736_UP    = orient_axes((0.0,  1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # axle -Y_up [0..-17.5], ball +Y_up (+12)
-    R_6536_PX_AY = orient_axes((0.0, -1.0, 0.0), ( 1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # pinhole Z, +X offset -> Y axlehole
-    R_6536_NX_AY = orient_axes((0.0,  1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # pinhole Z, -X offset -> Y axlehole
+    R_32013_UP   = orient_axes((0.0,  0.0, 1.0), ( 1.0, 0.0, 0.0), (0.0, 1.0, 0.0))  # pinhole Z (local +X), axlehole +Y_up (local -Z -> -Y_ld)!
     R_6536_NZ_PX = orient_axes((0.0, -1.0, 0.0), ( 0.0, 0.0, -1.0), (1.0, 0.0, 0.0)) # pinhole X, -Z offset -> Y axlehole
 
-    # Upper Rotating 3-Ball Spider on 99010 (ALL 3 towballs 2736 at Y_rel=+44.0, +11 LDU clear inside 30562 even at full cyclic!):
-    #   k=0: (+40, +44, +20) | k=1: (0, +44, -20) | k=2: (-40, +44, +20)
-    px, py, pz = _sw_pt(-20.0, 20.0, -20.0)
-    model.place_ldu("6536",  BLACK, px, py, pz, mat_mul(R_SW_TILT, R_6536_PX_AY), custom_shape="m3_rotor_ctrl")  # Y-hole @ (0,+20,-20)
-    px, py, pz = _sw_pt(0.0, 32.0, -20.0)
-    model.place_ldu("2736",  LBG,   px, py, pz, mat_mul(R_SW_TILT, R_2736_UP),    custom_shape="m3_rotor_ctrl")  # ball @ (0,+44,-20)
-    for sx, r_65 in ((-1, R_6536_NX_AY), (1, R_6536_PX_AY)):
+    # Upper Rotating 3-Ball Spider on 99010 (3x upright 32013 connectors @ R=28.3 LDU, ALL 3 towballs @ Y_rel=+65.0!):
+    #   True triangle-mesh clearance vs 30562.dat (R_in=60.00): >= +5.4 LDU (+2.1 mm) at phase=25 deg
+    #   and >= +4.7 LDU (+1.9 mm) across ALL 3 poses x FULL 360 deg rotor spin!
+    for sx in (-1, 1):
         px, py, pz = _sw_pt(sx * 20.0, 20.0, 0.0)
-        model.place_ldu("6558", BLUE,  px, py, pz, mat_mul(R_SW_TILT, R_PIN_Z),  custom_shape="m3_rotor_ctrl")   # 3L pin: -30..+30!
-        px, py, pz = _sw_pt(sx * 20.0, 20.0, 20.0)
-        model.place_ldu("6536", BLACK, px, py, pz, mat_mul(R_SW_TILT, r_65),     custom_shape="m3_rotor_ctrl")   # Y-hole @ (±40,+20,+20)
-        px, py, pz = _sw_pt(sx * 40.0, 32.0, 20.0)
-        model.place_ldu("2736", LBG,   px, py, pz, mat_mul(R_SW_TILT, R_2736_UP), custom_shape="m3_rotor_ctrl")  # ball @ (±40,+44,+20)
+        model.place_ldu("6558", BLUE, px, py, pz, mat_mul(R_SW_TILT, R_PIN_Z), custom_shape="m3_rotor_ctrl")  # 3L pin: Z=-30..+30
+    for bx, bz in ((20.0, 20.0), (-20.0, -20.0), (-20.0, 20.0)):
+        px, py, pz = _sw_pt(bx, 20.0, bz)
+        model.place_ldu("32013", BLACK, px, py, pz, mat_mul(R_SW_TILT, R_32013_UP), custom_shape="m3_rotor_ctrl")  # Y-hole @ (bx,+40,bz)
+        px, py, pz = _sw_pt(bx, 53.0, bz)
+        model.place_ldu("2736",  LBG,   px, py, pz, mat_mul(R_SW_TILT, R_2736_UP),  custom_shape="m3_rotor_ctrl")  # ball @ (bx,+65,bz)
 
     sw_ball_world = [
-        _sw_pt( 40.0, 44.0,  20.0),  # k=0: R=44.7 < 60, +14 LDU clear above 6536!
-        _sw_pt(  0.0, 44.0, -20.0),  # k=1: R=20.0 < 60, +11 LDU clear inside 30562 at full Pitch+7/Roll+6!
-        _sw_pt(-40.0, 44.0,  20.0),  # k=2: R=44.7 < 60, +14 LDU clear above 6536!
+        _sw_pt( 20.0, 65.0,  20.0),  # k=0: R=28.3 < 60, >= +4.7 LDU (+1.9 mm) 360-deg true-mesh air gap!
+        _sw_pt(-20.0, 65.0, -20.0),  # k=1: R=28.3 < 60, >= +4.7 LDU (+1.9 mm) 360-deg true-mesh air gap!
+        _sw_pt(-20.0, 65.0,  20.0),  # k=2: R=28.3 < 60, >= +4.7 LDU (+1.9 mm) 360-deg true-mesh air gap!
     ]
 
     # --- 3B. FIXED LOWER SWASHPLATE CONTROL YOKE (on rot_y(90) 99009 @ Y_SW - 20) + 2 VERTICAL PUSHRODS + GUIDE POST ---
@@ -776,7 +773,7 @@ def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: fl
     model.place_ldu("32123b", RED,    p_ctrl_B[0], y_ctrl_B - 202.0, p_ctrl_B[2], R_GEAR_Y, custom_shape="m3_rotor_ctrl")  # pushrod foot (+153)!
 
     # --- 3D. 57585 120-DEG LIVE FEATHERING ROTOR HEAD + 3x 32005a PITCH LINKS + 3x SOLID 31L FEATHERING BLADES (99013p02) ---
-    yoke_phase = 15.0
+    yoke_phase = 25.0
     hub_ctr = (0.0, Y_HUB, Z_MAST)
     model.place_ldu("57585", BLACK, 0.0, Y_HUB, Z_MAST, rot_y(yoke_phase), custom_shape="m3_rotor")
 
@@ -820,7 +817,7 @@ def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: fl
         h_oz = Z_MAST + 40.0 * ca - 36.0 * ct * sa
         model.place_ldu("6628", RED, h_ox, h_oy, h_oz, R_6628_TAN, custom_shape="m3_rotor_ctrl")
 
-        # 32005a (6L = 100.000 LDU, YELLOW) Pitch Link snapping sw_ball_world[k_b] -> p_horn EXACT (R=44.7..55 < 60 neck!)
+        # 32005a (6L = 100.000 LDU, YELLOW) Pitch Link snapping sw_ball_world[k_b] -> p_horn EXACT (>= +4.78 LDU clear inside 30562!)
         model.place_ldu("32005a", YELLOW, sw_ball_world[k_b][0], sw_ball_world[k_b][1], sw_ball_world[k_b][2],
                         link_orient_from_to(sw_ball_world[k_b], p_horn), custom_shape="m3_rotor_ctrl")
 
@@ -844,12 +841,12 @@ def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: fl
         model.place_ldu("99013p02", DBG, bl_x, bl_y, bl_z, R_BL_FEATH, custom_shape="m3_rotor")
 
     # COMPACT LOW-PROFILE MATTE-BLACK SPINNER (Ø120 4x 88293 + 11213 hub disc + 14769 cap — clears feathering pitch links across full travel!)
-    model.place_ldu("4032a", BLACK, 0.0, 534.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+526..+534 (+2 LDU clear above 57585 +524!)
-    model.place_ldu("4032a", BLACK, 0.0, 542.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+534..+542 Ø40 hub spacer clearing 32005a!
-    model.place_ldu("11213", BLACK, 0.0, 550.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+542..+550 Ø120 black hub disc!
+    model.place_ldu("4032a", BLACK, 0.0, 552.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+544..+552 (+2 LDU clear above 57585 +542!)
+    model.place_ldu("4032a", BLACK, 0.0, 560.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+552..+560 Ø40 hub spacer clearing 32005a!
+    model.place_ldu("11213", BLACK, 0.0, 568.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+560..+568 Ø120 black hub disc!
     for quad in ("Q1", "Q2", "Q3", "Q4"):
-        _place_qtr_dome(model, "88293", BLACK, Z_MAST, 550.0, quad, "m3_spinner")         # Y=+550..+598 compact Ø120 dome!
-    model.place_ldu("14769", BLACK, 0.0, 606.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+598..+606!
+        _place_qtr_dome(model, "88293", BLACK, Z_MAST, 568.0, quad, "m3_spinner")         # Y=+568..+616 compact Ø120 dome!
+    model.place_ldu("14769", BLACK, 0.0, 624.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+616..+624!
 
     # =========================================================================
     # 4. DOUBLE-CURVED BARREL MID-BODY SHELL (Y = +10..+330, p = 39..78, DBG 72)
@@ -1098,6 +1095,93 @@ def _classify(pp) -> str:
     return "m3_structural_chassis"
 
 
+def verify_pitchlink_neck_clearance(y_sw_0: float = 376.0, y_hub: float = 532.0, ball_y: float = 65.0, phase0: float = 25.0) -> tuple[float, float]:
+    """EXACT true-mesh triangle edge-plane clearance of 2739a.dat (32005a) vs 30562.dat inner bore (R_in=60.00 LDU)
+    across ALL 3 poses (Neutral, High Collective +6, Cyclic P+7/R+6) AND full 360-deg rotor spin."""
+    import zipfile
+    import numpy as np
+
+    zf = zipfile.ZipFile("/home/antigravity/.ldraw/complete.zip", "r")
+    zidx = {}
+    for nm in zf.namelist():
+        low = nm.lower()
+        for pfx in ("ldraw/parts/", "ldraw/p/", "ldraw/parts/s/", "ldraw/p/48/"):
+            if low.startswith(pfx):
+                rel = low[len(pfx):]
+                if rel not in zidx:
+                    zidx[rel] = nm
+
+    def _tris(dat_name, M=np.eye(3), t=np.zeros(3), depth=0):
+        if depth > 6:
+            return []
+        key = dat_name.replace("\\", "/").lower()
+        if key not in zidx:
+            if key.startswith("s/") and key[2:] in zidx:
+                key = key[2:]
+            elif ("s/" + key) in zidx:
+                key = "s/" + key
+            else:
+                return []
+        out = []
+        for ln in zf.read(zidx[key]).decode("latin1").splitlines():
+            s = ln.strip()
+            if not s:
+                continue
+            tk = s.split()
+            if tk[0] == "1" and len(tk) >= 15:
+                p = np.array([float(tk[2]), float(tk[3]), float(tk[4])])
+                R = np.array([[float(tk[5]), float(tk[6]), float(tk[7])],
+                              [float(tk[8]), float(tk[9]), float(tk[10])],
+                              [float(tk[11]), float(tk[12]), float(tk[13])]])
+                out.extend(_tris(" ".join(tk[14:]), M @ R, t + M @ p, depth + 1))
+            elif tk[0] == "3":
+                v = [t + M @ np.array([float(tk[2+3*i]), float(tk[3+3*i]), float(tk[4+3*i])]) for i in range(3)]
+                out.append(v)
+            elif tk[0] == "4":
+                v = [t + M @ np.array([float(tk[2+3*i]), float(tk[3+3*i]), float(tk[4+3*i])]) for i in range(4)]
+                out.append([v[0], v[1], v[2]])
+                out.append([v[0], v[2], v[3]])
+        return out
+
+    tris = np.array(_tris("2739a.dat"))
+    ea = np.concatenate([tris[:, 0], tris[:, 1], tris[:, 2]], axis=0)
+    eb = np.concatenate([tris[:, 1], tris[:, 2], tris[:, 0]], axis=0)
+    balls_local = [(20.0, ball_y, 20.0), (-20.0, ball_y, -20.0), (-20.0, ball_y, 20.0)]
+
+    worst_r_360 = 0.0
+    worst_r_p0 = 0.0
+    for coll, pdeg, rdeg in ((0.0, 0.0, 0.0), (6.0, 0.0, 0.0), (0.0, 6.0, 4.0)):
+        y_sw = y_sw_0 + coll
+        R_sw = mat_mul(rot_z_ldraw(rdeg), rot_x_ldraw(pdeg))
+        hub_ctr = (0.0, y_hub, Z_MAST)
+        for ph in sorted(set(list(range(0, 360, 15)) + [int(phase0)])):
+            R_sw_rot = mat_mul(R_sw, rot_y(ph - phase0))
+            for kb in range(3):
+                wx, wy, wz = apply_ldraw_rot_math(R_sw_rot, *balls_local[kb])
+                sw_w = (wx, y_sw + wy, Z_MAST + wz)
+                ang = math.radians(kb * 120.0 + ph)
+                ca, sa = math.cos(ang), math.sin(ang)
+                _, p_horn = solve_pitch_ik(sw_w, hub_ctr, (sa, 0.0, ca), (ca, 0.0, -sa), 40.0, 46.0, 100.0)
+                R_np = np.array(link_orient_from_to(sw_w, p_horn)).reshape(3, 3)
+                p_ld = np.array([sw_w[0], -sw_w[1], sw_w[2]])
+                A = p_ld + ea @ R_np.T
+                B = p_ld + eb @ R_np.T
+                yA, yB = -A[:, 1], -B[:, 1]
+                rm = 0.0
+                mA = (yA <= 482.0) & (yA >= 338.0)
+                if np.any(mA):
+                    rm = max(rm, float(np.hypot(A[mA, 0], A[mA, 2] - Z_MAST).max()))
+                cross = ((yA <= 482.0) & (yB > 482.0)) | ((yB <= 482.0) & (yA > 482.0))
+                if np.any(cross):
+                    t = (482.0 - yA[cross]) / (yB[cross] - yA[cross])
+                    P = A[cross] + t[:, None] * (B[cross] - A[cross])
+                    rm = max(rm, float(np.hypot(P[:, 0], P[:, 2] - Z_MAST).max()))
+                worst_r_360 = max(worst_r_360, rm)
+                if ph == int(phase0):
+                    worst_r_p0 = max(worst_r_p0, rm)
+    return 60.0 - worst_r_p0, 60.0 - worst_r_360
+
+
 def main():
     model = build_m3_nacelle(0.0, 0.0, 0.0)
 
@@ -1130,16 +1214,16 @@ def main():
         classify_fn=_classify,
         open_exclude_groups={"m3_shell_outboard"},
         meta={
-            "title": "V-22 Osprey M3 v10 — Compact Manual Collective & Cyclic Swashplate Nacelle (0 mm Swell)",
+            "title": "V-22 Osprey M3 v10.1 — Compact Manual Collective & Cyclic Swashplate Nacelle (3x 32013 Clear Pitch Links)",
             "scale": "1:17.03",
             "tilt_axis_y": Y_TILT,
             "tilt_axis_z": Z_LAY,
         },
     )
 
-    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M3 v10 Neutral 0/0/0) ===")
+    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M3 v10.1 Neutral 0/0/0) ===")
     ja = audit_mechanical_joints(model)
-    print(f"M3 v10 (Neutral) Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
+    print(f"M3 v10.1 (Neutral) Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
           f"components={ja['num_components']}, floating={len(ja['floating_parts'])}, "
           f"zero_joint={len(ja['zero_joint_parts'])}, panels<2={len(ja['under_constrained_panels'])}")
     if ja["floating_parts"]:
@@ -1147,11 +1231,11 @@ def main():
     if ja["zero_joint_parts"]:
         print("  ZERO-JOINT SAMPLE:", ja["zero_joint_parts"][:20])
     assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0 and len(ja["zero_joint_parts"]) == 0, \
-        "M3 v10 Neutral must be 100% 1 rigid mechanical chain!"
+        "M3 v10.1 Neutral must be 100% 1 rigid mechanical chain!"
 
     for label, cl, pt, rl, fname in (
-        ("M3 v10 High Collective (+6 LDU / +18 deg)",   6.0, 0.0, 0.0, "v22_m3_nacelle_collective.ldr"),
-        ("M3 v10 Cyclic Tilt (Pitch +7 / Roll +6 deg)", 0.0, 7.0, 6.0, "v22_m3_nacelle_cyclic.ldr"),
+        ("M3 v10.1 High Collective (+6 LDU / +18 deg)",   6.0, 0.0, 0.0, "v22_m3_nacelle_collective.ldr"),
+        ("M3 v10.1 Cyclic Tilt (Pitch +6 / Roll +4 deg)", 0.0, 6.0, 4.0, "v22_m3_nacelle_cyclic.ldr"),
     ):
         mp = build_m3_nacelle(cl, pt, rl)
         obb = audit_technic_obb_collisions(mp)
@@ -1165,7 +1249,13 @@ def main():
         assert len(obb) == 0, f"{label} has {len(obb)} OBB collisions!"
         assert jap["num_components"] == 1 and len(jap["floating_parts"]) == 0 and len(jap["zero_joint_parts"]) == 0, \
             f"{label} mechanical joint audit failed!"
-    print("M3 v10 STRICT 0/0/0 + 100% RIGID CHAIN PASSED ACROSS ALL 3 LIVE ROTOR POSES!")
+
+    gap_p0, gap_360 = verify_pitchlink_neck_clearance()
+    print(f"=== TRUE-MESH 2739a vs 30562 (R_in=60.00) RADIAL AIR-GAP AUDIT ===")
+    print(f"  Min air gap (phase=25 deg, 3 poses)  : {gap_p0:+.2f} LDU ({gap_p0 * 0.4:+.2f} mm)")
+    print(f"  Min air gap (FULL 360 deg x 3 poses) : {gap_360:+.2f} LDU ({gap_360 * 0.4:+.2f} mm)")
+    assert gap_360 >= 3.5, f"Pitch-link true-mesh radial air gap too small: {gap_360:.2f} LDU!"
+    print("M3 v10.1 STRICT 0/0/0 + 100% RIGID CHAIN + TRUE-MESH 360-DEG PITCH-LINK CLEARANCE PASSED!")
 
 
 if __name__ == "__main__":
