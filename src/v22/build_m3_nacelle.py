@@ -777,36 +777,36 @@ def build_m3_nacelle() -> LDrawModel:
     # Rotor Mast Collar @ Y_top=+346 (Y=+338..+346) locked to 3707 lower mast!
     model.place_ldu("4032a", COL_UPPER, 0.0, 346.0, Z_MAST, R_ID, custom_shape="m3_chassis")
 
-    # RISING SCULPTED EAPS FRONT CAPSULE HOOD (M3 v6 — climbs to Y=+402 against neck, cutting exposed gray neck to 56 LDU!)
-    # Base floor deck @ p=80 (Y=+338..+346): DBG outer rim + BLACK throat floor cross-lapping Z=-210..-130!
-    _fill_rect(model, -40.0,  40.0, -230.0, -210.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
+    # RISING SCULPTED EAPS FRONT CAPSULE HOOD WITH RAZOR-THIN 1-STUD LIP (M3 v6.1 — climbs to Y=+402, slim lip +362!)
+    # Base floor deck @ p=80 (Y=+338..+346): central 4x4 DBG plate (Z=-230..-150) locks front tip + SNOT shell + hood in 1 chain!
+    _fill_rect(model, -40.0,  40.0, -230.0, -150.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
+    _fill_rect(model, -40.0,  40.0, -150.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
     _fill_rect(model, -60.0, -40.0, -210.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
     _fill_rect(model,  40.0,  60.0, -210.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
-    _fill_rect(model, -80.0, -60.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
-    _fill_rect(model,  60.0,  80.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
-    # Central X=[-40..+40] cross-laps Z=[-210..-130] (hidden under front cowl!) locking front SNOT shell into 1 rigid chain!
-    _fill_rect(model, -40.0,  40.0, -210.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=True)
     _fill_rect(model, -60.0, -40.0, -190.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=True)
     _fill_rect(model,  40.0,  60.0, -190.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=True)
-    # 1) Recessed BLACK EAPS Intake Mouth @ Z=-190..-170 (3x 2412b grilles + dark recessed back-wall cavity!)
+    _fill_rect(model, -80.0, -60.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
+    _fill_rect(model,  60.0,  80.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
+    # 1) Widened 2-Row Recessed BLACK EAPS Intake Mouth @ Z=-210..-170 (5x 2412b grilles + full-width black back-wall cavity!)
+    for xc_g in (-20.0, 20.0):
+        _ps(model, "2412b", COL_DARK, xc_g, y_plate(81), -200.0, N_UP, N_PZ, "m3_intake")
     for xc_g in (-40.0, 0.0, 40.0):
         _ps(model, "2412b", COL_DARK, xc_g, y_plate(81), -180.0, N_UP, N_PZ, "m3_intake")
-    # Front curved chin lip @ Z=-230..-190 (+354..+370) + flush front corners & side cheeks at Z=-190..-170
-    _fill_rect(model, -40.0,  40.0, -230.0, -190.0, y_plate(81), COL_UPPER, False, "m3_intake", z_strips=False)
-    _ps(model, "88930", COL_UPPER, 0.0, y_plate(82), -210.0, N_UP, N_PZ, "m3_intake")
+    # Razor-thin 1-stud beveled front lip @ Z=-230..-210 (2x 85984 directly on p=80 -> Y=+346..+362, HALF the thickness!)
+    for xc_l in (-20.0, 20.0):
+        _ps(model, "85984", COL_UPPER, xc_l, y_plate(81), -220.0, N_UP, N_PZ, "m3_intake")
     for sx in (-1, 1):
         zh_in = N_NX if sx == 1 else N_PX
-        _ps(model, "3024",  COL_UPPER, 50.0 * sx, y_plate(81), -200.0, N_UP, N_PZ,  "m3_intake")
-        _ps(model, "54200", COL_UPPER, 50.0 * sx, y_plate(82), -200.0, N_UP, N_PZ,  "m3_intake")
-        _ps(model, "3024",  COL_UPPER, 70.0 * sx, y_plate(81), -180.0, N_UP, N_PZ,  "m3_intake")
-        _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(82), -180.0, N_UP, zh_in, "m3_intake")
+        # Slim flush corners & side cheeks directly on p=80 (Y=+346..+362 — ZERO chunky riser plate underneath!)
+        _ps(model, "54200", COL_UPPER, 50.0 * sx, y_plate(81), -200.0, N_UP, N_PZ,  "m3_intake")
+        _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(81), -180.0, N_UP, zh_in, "m3_intake")
         _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(80), -200.0, N_UP, zh_in, "m3_intake")
     # 2) Rising Aerodynamic EAPS Capsule Hood @ Z=-170..-130 (Y=+346..+402, hugging the front of the PRGB neck!)
-    #    Dark recessed engine throat back-wall @ X=[-40..+40], Z=[-170..-150] (p=81..83) visible inside the EAPS mouth!
-    _fill_rect(model, -40.0,  40.0, -170.0, -150.0, y_plate(81), COL_DARK,  True,  "m3_intake", z_strips=False)
-    _fill_rect(model, -40.0,  40.0, -150.0, -130.0, y_plate(81), COL_UPPER, True,  "m3_intake", z_strips=False)
-    _fill_rect(model, -80.0, -40.0, -170.0, -130.0, y_plate(81), COL_UPPER, True,  "m3_intake", z_strips=False)
-    _fill_rect(model,  40.0,  80.0, -170.0, -130.0, y_plate(81), COL_UPPER, True,  "m3_intake", z_strips=False)
+    #    Full-width dark recessed engine throat back-wall @ X=[-60..+60], Z=[-170..-150] (p=81..83) visible inside the EAPS mouth!
+    _fill_rect(model, -60.0,  60.0, -170.0, -150.0, y_plate(81), COL_DARK,  True,  "m3_intake", z_strips=False)
+    _fill_rect(model, -60.0,  60.0, -150.0, -130.0, y_plate(81), COL_UPPER, True,  "m3_intake", z_strips=False)
+    _fill_rect(model, -80.0, -60.0, -170.0, -130.0, y_plate(81), COL_UPPER, True,  "m3_intake", z_strips=True)
+    _fill_rect(model,  60.0,  80.0, -170.0, -130.0, y_plate(81), COL_UPPER, True,  "m3_intake", z_strips=True)
     _fill_rect(model, -60.0,  60.0, -170.0, -130.0, y_plate(84), COL_UPPER, False, "m3_intake", z_strips=False)
     _fill_rect(model, -60.0,  60.0, -170.0, -130.0, y_plate(85), COL_UPPER, False, "m3_intake", z_strips=True)
     _ps(model, "88930", COL_UPPER, 0.0, y_plate(86), -150.0, N_UP, N_PZ, "m3_intake")  # Hood crest +386..+402 flush to neck!
