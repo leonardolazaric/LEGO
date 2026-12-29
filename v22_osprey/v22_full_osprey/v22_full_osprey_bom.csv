@@ -78,6 +78,7 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 3795.dat,3795,3795,Plate 2 x 6,Dark Bluish Gray,72,85,18
 4032a.dat,4032a,4032,Plate Round 2 x 2 with Axle Hole,Dark Bluish Gray,72,85,18
 4162.dat,4162,4162,Tile 1 x 8,Dark Bluish Gray,72,85,18
+85984.dat,85984,85984,Slope 30 1 x 2 x 2/3,Black,0,11,18
 3795.dat,3795,3795,Plate 2 x 6,Light Bluish Gray,71,86,17
 3069b.dat,3069b,3069b,Tile 1 x 2 with Groove,Light Bluish Gray,71,86,16
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Dark Bluish Gray,72,85,16
@@ -88,12 +89,15 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 87079.dat,87079,87079,Tile 2 x 4 with Groove,Light Bluish Gray,71,86,16
 93606.dat,93606,93606,Slope Curved 4 x 2,Light Bluish Gray,71,86,16
 3703.dat,3703,3703,Technic Brick 1 x 16,Dark Bluish Gray,72,85,14
+3710.dat,3710,3710,Plate 1 x 4,Black,0,11,14
 88930.dat,88930,88930,Slope Curved 2 x 4 x 2/3,Dark Bluish Gray,72,85,14
 3001.dat,3001,3001,Brick 2 x 4,Light Bluish Gray,71,86,13
+3023.dat,3023,3023,Plate 1 x 2,Black,0,11,13
 6636.dat,6636,6636,Tile 1 x 6,Dark Bluish Gray,72,85,13
 22961.dat,22961,22961,Technic Axle with Perpendicular Pin Hole,Black,0,11,12
 3004.dat,3004,3004,Brick 1 x 2,Black,0,11,12
 3029.dat,3029,3029,Plate 4 x 12,Dark Bluish Gray,72,85,12
+32013.dat,32013,32013,Technic Axle and Pin Connector Angled #1,Black,0,11,12
 32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Yellow,14,3,12
 3665.dat,3665,3665,Slope Inverted 45 2 x 1,Light Bluish Gray,71,86,12
 3713.dat,3713,3713,Technic Bush,Light Bluish Gray,71,86,12
@@ -102,13 +106,16 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 60481.dat,60481,60481,Slope 65 2 x 1 x 2,Dark Bluish Gray,72,85,12
 4162.dat,4162,4162,Tile 1 x 8,Light Bluish Gray,71,86,11
 63864.dat,63864,63864,Tile 1 x 3,Dark Bluish Gray,72,85,11
+3022.dat,3022,3022,Plate 2 x 2,Black,0,11,10
 3700.dat,3700,3700,Technic Brick 1 x 2,Light Bluish Gray,71,86,10
 6558.dat,6558,6558,Technic Pin Long 3L with Friction,Blue,1,7,10
 3003.dat,3003,3003,Brick 2 x 2,Light Bluish Gray,71,86,9
 3020.dat,3020,3020,Plate 2 x 4,Black,0,11,9
+2431.dat,2431,2431,Tile 1 x 4 with Groove,Black,0,11,8
 2445.dat,2445,2445,Plate 2 x 12,Light Bluish Gray,71,86,8
 25269.dat,25269,25269,Tile 1 x 1 Round Quarter,Dark Bluish Gray,72,85,8
 3002.dat,3002,3002,Brick 2 x 3,Dark Bluish Gray,72,85,8
+3021.dat,3021,3021,Plate 2 x 3,Black,0,11,8
 3035.dat,3035,3035,Plate 4 x 8,Light Bluish Gray,71,86,8
 30562.dat,30562,30562,Panel 4 x 4 x 6 Corner Round,Dark Bluish Gray,72,85,8
 32140.dat,32140,32140,Technic Beam 2 x 4 L-Shape Thick,Red,4,5,8
@@ -117,15 +124,14 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 3703.dat,3703,3703,Technic Brick 1 x 16,Light Bluish Gray,71,86,8
 3832.dat,3832,3832,Plate 2 x 10,Black,0,11,8
 3832.dat,3832,3832,Plate 2 x 10,Dark Tan,28,69,8
+49612.dat,49612,49612,Brick 4 x 4 x 2.667 Corner Round with Dome Top,Black,0,11,8
 61678.dat,61678,61678,Slope Brick Curved 4 x 1,Light Bluish Gray,71,86,8
+6541.dat,6541,6541,Technic Brick 1 x 1 with Hole,Black,0,11,8
 6541.dat,6541,6541,Technic Brick 1 x 1 with Hole,Light Bluish Gray,71,86,8
-88293.dat,88293,88293,Brick 3 x 3 x 2 Round Corner with Dome Top,Black,0,11,8
 3702.dat,3702,3702,Technic Brick 1 x 8,Light Bluish Gray,71,86,7
 3832.dat,3832,3832,Plate 2 x 10,Light Bluish Gray,71,86,7
 2736.dat,2736,2736,Technic Axle Towball,Light Bluish Gray,71,86,6
 2739a.dat,32005a,2739a,Technic Steering Link 6L,Yellow,14,3,6
-32013.dat,32013,32013,Technic Axle and Pin Connector Angled #1,Black,0,11,6
-32062.dat,32062,32062,Technic Axle 2 Notched,Black,0,11,6
 32270.dat,32270,32270,Technic Gear 12 Tooth Double Bevel,Yellow,14,3,6
 32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Black,0,11,6
 3623.dat,3623,3623,Plate 1 x 3,Light Bluish Gray,71,86,6
@@ -133,10 +139,10 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 54200.dat,54200,54200,Slope 30 1 x 1 x 2/3,Dark Bluish Gray,72,85,6
 61903.dat,61903,61903,Technic Universal Joint 3L,Light Bluish Gray,71,86,6
 6536.dat,6536,6536,Technic Axle and Pin Connector Perpendicular,Yellow,14,3,6
+6558.dat,6558,6558,Technic Pin Long 3L with Friction,Black,0,11,6
 6628.dat,6628,6628,Technic Pin Towball with Friction,Red,4,5,6
 87087.dat,87087,87087,Brick 1 x 1 with Stud on 1 Side,Black,0,11,6
 99013p02.dat,99013pat0002,99013pb02,Technic Rotor Blade 31L with Beam 3L & Yellow Tip,Dark Bluish Gray,72,85,6
-3023.dat,3023,3023,Plate 1 x 2,Black,0,11,5
 3024.dat,3024,3024,Plate 1 x 1,Black,0,11,5
 3460.dat,3460,3460,Plate 1 x 8,Light Bluish Gray,71,86,5
 3894.dat,3894,3894,Technic Brick 1 x 6,Light Bluish Gray,71,86,5
@@ -145,14 +151,15 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 27507.dat,27507,27507,Tile 4 x 4 Corner Round,Dark Bluish Gray,72,85,4
 3005.dat,3005,3005,Brick 1 x 1,Light Bluish Gray,71,86,4
 3010.dat,3010,3010,Brick 1 x 4,Light Bluish Gray,71,86,4
-3022.dat,3022,3022,Plate 2 x 2,Black,0,11,4
 3039.dat,3039,3039,Slope 45 2 x 2,Trans-Black,40,13,4
+32062.dat,32062,32062,Technic Axle 2 Notched,Black,0,11,4
 32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Black,0,11,4
 3700.dat,3700,3700,Technic Brick 1 x 2,Dark Bluish Gray,72,85,4
 3958.dat,3958,3958,Plate 6 x 6,Dark Bluish Gray,72,85,4
-4032a.dat,4032a,4032,Plate Round 2 x 2 with Axle Hole,Black,0,11,4
 4162.dat,4162,4162,Tile 1 x 8,Black,0,11,4
+4519.dat,4519,4519,Technic Axle 3,Black,0,11,4
 48092.dat,48092,48092,Brick 4 x 4 Corner Round,Dark Bluish Gray,72,85,4
+57585.dat,57585,57585,Technic Bush with Three Axles 120 deg,Black,0,11,4
 63864.dat,63864,63864,Tile 1 x 3,Light Bluish Gray,71,86,4
 64179.dat,64179,64179,Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick,Black,0,11,4
 6536.dat,6536,6536,Technic Axle and Pin Connector Perpendicular,Red,4,5,4
@@ -173,9 +180,7 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 18939.dat,18939,18939,Technic Turntable Large Type 3 Base,Light Bluish Gray,71,86,2
 22169.dat,22169,bb0959c01,Electric Control+ Large Motor (88013),Dark Bluish Gray,72,85,2
 22885.dat,22885,22885,Brick 1 x 2 x 1.667 with Studs on 1 Side,Black,0,11,2
-2431.dat,2431,2431,Tile 1 x 4 with Groove,Black,0,11,2
 2431.dat,2431,2431,Tile 1 x 4 with Groove,Light Bluish Gray,71,86,2
-3021.dat,3021,3021,Plate 2 x 3,Black,0,11,2
 3023.dat,3023,3023,Plate 1 x 2,Dark Tan,28,69,2
 3040b.dat,3040b,3040,Slope 45 2 x 1,Black,0,11,2
 3040b.dat,3040b,3040,Slope 45 2 x 1,Dark Bluish Gray,72,85,2
@@ -190,17 +195,14 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Orange,25,4,2
 32525.dat,32525,32525,Technic Beam 1 x 11 Thick,Dark Bluish Gray,72,85,2
 3623.dat,3623,3623,Plate 1 x 3,Black,0,11,2
-3710.dat,3710,3710,Plate 1 x 4,Black,0,11,2
 3894.dat,3894,3894,Technic Brick 1 x 6,Dark Bluish Gray,72,85,2
+4032a.dat,4032a,4032,Plate Round 2 x 2 with Axle Hole,Black,0,11,2
 4477.dat,4477,4477,Plate 1 x 10,Black,0,11,2
-4519.dat,4519,4519,Technic Axle 3,Black,0,11,2
 4716.dat,4716,4716,Technic Worm Gear 2L,Black,0,11,2
 53585.dat,53585,53585,Technic Ball Joint with Through Axle Hole,Light Bluish Gray,71,86,2
 54200.dat,54200,54200,Slope 30 1 x 1 x 2/3,Black,0,11,2
-57585.dat,57585,57585,Technic Bush with Three Axles 120 deg,Black,0,11,2
 63864.dat,63864,63864,Tile 1 x 3,Black,0,11,2
 6536.dat,6536,6536,Technic Axle and Pin Connector Perpendicular,Light Bluish Gray,71,86,2
-6541.dat,6541,6541,Technic Brick 1 x 1 with Hole,Black,0,11,2
 6542b.dat,6542b,6542b,Technic Gear 16 Tooth with Clutch Smooth,Dark Bluish Gray,72,85,2
 85984.dat,85984,85984,Slope 30 1 x 2 x 2/3,Dark Tan,28,69,2
 94925.dat,94925,94925,Technic Gear 16 Tooth Reinforced,Black,0,11,2

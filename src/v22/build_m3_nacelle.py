@@ -668,7 +668,7 @@ def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: fl
     # =========================================================================
     Y_HUB = 532.0  # Exact 91.0 LDU vertical link delta above ball (+441) -> clears 32524 & 11213 across full collective!
     model.place_ldu("3708",  BLACK, 0.0, 404.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 12L: +284..+524 (locked in 3648b & 57585)
-    model.place_ldu("32062", BLACK, 0.0, 544.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 2L: +524..+564 -> 57585 + 4032a + 11213!
+    model.place_ldu("4519",  BLACK, 0.0, 554.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 3L: +524..+584 -> 57585#1 + 57585#2 + 4032a dome lock!
     model.place_ldu("3648b", LBG,   0.0, 280.0, Z_MAST, R_GEAR_Y, custom_shape="m3_rotor")  # 24T PRGB bull gear
 
     # --- 3A. COMPACT 3-DOF SWASHPLATE INSIDE HOLLOW Ø120 ROTOR NECK (Y_SW_0 = +376.0) ---
@@ -840,13 +840,60 @@ def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: fl
         bl_z = Z_MAST + 140.0 * ca - 40.0 * ct * sa + 20.0 * e_dn_ld[2]
         model.place_ldu("99013p02", DBG, bl_x, bl_y, bl_z, R_BL_FEATH, custom_shape="m3_rotor")
 
-    # COMPACT LOW-PROFILE MATTE-BLACK SPINNER (Ø120 4x 88293 + 11213 hub disc + 14769 cap — clears feathering pitch links across full travel!)
-    model.place_ldu("4032a", BLACK, 0.0, 552.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+544..+552 (+2 LDU clear above 57585 +542!)
-    model.place_ldu("4032a", BLACK, 0.0, 560.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+552..+560 Ø40 hub spacer clearing 32005a!
-    model.place_ldu("11213", BLACK, 0.0, 568.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+560..+568 Ø120 black hub disc!
+    # FULL ENCLOSED Ø160 MATTE-BLACK V-22 SPINNER: 3x 120-DEG SEAMLESS CYLINDRICAL LATERAL SKIRT PANELS (Y=+482..+562)
+    #   + FULL Ø160 BASE RIM (11213 + 4x 3023 @ Y=566..574) + SEAMLESS Ø160 BULLET DOME (4x 49612 + internal 4032a + 14769)!
+    #   Mounted on a second 57585 spider @ Y=+556 clocked to 109 deg (exact arched 3-blade cutouts) ->
+    #   0/0/0 CLEAN & 100% rigid chain across ALL 3 live collective/cyclic poses on both Port (M3P) and Starboard (M3S)!
+    skirt_phase = 109.0
+    Y_SK = 556.0
+    model.place_ldu("57585", BLACK, 0.0, Y_SK, Z_MAST, rot_y(skirt_phase), custom_shape="m3_spinner")
+    for k_s in range(3):
+        ang_s = math.radians(k_s * 120.0 + skirt_phase)
+        cs, ss = math.cos(ang_s), math.sin(ang_s)
+        e_rad_s = (ss, 0.0, cs)
+        e_tan_s = (cs, 0.0, -ss)
+        e_up_ld = (0.0, -1.0, 0.0)
+        e_dn_ld = (0.0,  1.0, 0.0)
+
+        R_32013_S = orient_axes(e_dn_ld, (-e_tan_s[0], -e_tan_s[1], -e_tan_s[2]), e_rad_s)
+        R_PIN_SV  = orient_axes(e_dn_ld, e_tan_s, e_rad_s)
+        R_6541_S  = orient_axes(e_tan_s, (-e_rad_s[0], -e_rad_s[1], -e_rad_s[2]), e_dn_ld)
+        R_PL_V    = orient_axes(e_up_ld, (-e_rad_s[0], -e_rad_s[1], -e_rad_s[2]), e_tan_s)
+        R_PL_T    = orient_axes(e_tan_s, (-e_rad_s[0], -e_rad_s[1], -e_rad_s[2]), e_dn_ld)
+        # 85984 (Slope 30 1x2x2/3) thick edge flush with center 2431 tile, beveled smoothly outward around Ø160 cylinder!
+        R_85984_R = orient_axes(e_up_ld, (-e_rad_s[0], -e_rad_s[1], -e_rad_s[2]), (-e_tan_s[0], -e_tan_s[1], -e_tan_s[2]))
+        R_85984_L = orient_axes(e_dn_ld, (-e_rad_s[0], -e_rad_s[1], -e_rad_s[2]), e_tan_s)
+
+        # Radial Technic hanger (32013 @ r=40, Y=556 -> 6558 3L pin -> 6541 @ r=50, Y=512 below 57585#1!)
+        model.place_ldu("32013", BLACK, 40.0 * ss, Y_SK,  Z_MAST + 40.0 * cs, R_32013_S, custom_shape="m3_spinner")
+        model.place_ldu("6558",  BLACK, 40.0 * ss, 534.0, Z_MAST + 40.0 * cs, R_PIN_SV,  custom_shape="m3_spinner")
+        model.place_ldu("6541",  BLACK, 50.0 * ss, 512.0, Z_MAST + 50.0 * cs, R_6541_S,  custom_shape="m3_spinner")
+
+        # Full-height backing frame (3710 1x4 vertical Y=482..562 + lower 3021 2x3 skirt + upper 3022 2x2 arch, all outside R=58!)
+        model.place_ldu("3710",  BLACK, 58.0 * ss, 522.0, Z_MAST + 58.0 * cs, R_PL_V, custom_shape="m3_spinner")
+        model.place_ldu("3021",  BLACK, 66.0 * ss, 502.0, Z_MAST + 66.0 * cs, R_PL_T, custom_shape="m3_spinner")
+        model.place_ldu("3022",  BLACK, 66.0 * ss + 10.0 * cs, 542.0, Z_MAST + 66.0 * cs - 10.0 * ss, R_PL_T, custom_shape="m3_spinner")
+
+        # Seamless full-height center column (t=0, Y=482..562 -> r=82.0 flush with Ø160 neck & Ø160 dome, ZERO sawtooth!)
+        model.place_ldu("3710",  BLACK, 74.0 * ss, 522.0, Z_MAST + 74.0 * cs, R_PL_V, custom_shape="m3_spinner")
+        model.place_ldu("2431",  BLACK, 82.0 * ss, 522.0, Z_MAST + 82.0 * cs, R_PL_V, custom_shape="m3_spinner")
+
+        # 3x Cylindrical side bevels (85984 @ r=66..82): 2 lower (t=±20) + 1 upper arch (t=+20) framing the feathering blade root!
+        for st_b, r_sl in ((-20.0, R_85984_L), (20.0, R_85984_R)):
+            model.place_ldu("85984", BLACK, 66.0 * ss + st_b * cs, 502.0, Z_MAST + 66.0 * cs - st_b * ss, r_sl, custom_shape="m3_spinner")
+        model.place_ldu("85984", BLACK, 66.0 * ss + 20.0 * cs, 542.0, Z_MAST + 66.0 * cs - 20.0 * ss, R_85984_R, custom_shape="m3_spinner")
+
+    # Seamless Ø160 matte-black bullet dome + full Ø160 base rim ring (11213 + 4x 3023 @ Y=566..574 -> ZERO overhang recess!)
+    R_Y90 = rot_y(90.0)
+    model.place_ldu("11213", BLACK,   0.0, 574.0, Z_MAST,        R_ID,  custom_shape="m3_spinner")
+    model.place_ldu("3023",  BLACK,  70.0, 574.0, Z_MAST,        R_Y90, custom_shape="m3_spinner")
+    model.place_ldu("3023",  BLACK, -70.0, 574.0, Z_MAST,        R_Y90, custom_shape="m3_spinner")
+    model.place_ldu("3023",  BLACK,   0.0, 574.0, Z_MAST + 70.0, R_ID,  custom_shape="m3_spinner")
+    model.place_ldu("3023",  BLACK,   0.0, 574.0, Z_MAST - 70.0, R_ID,  custom_shape="m3_spinner")
+    model.place_ldu("4032a", BLACK,   0.0, 582.0, Z_MAST,        R_ID,  custom_shape="m3_spinner")
     for quad in ("Q1", "Q2", "Q3", "Q4"):
-        _place_qtr_dome(model, "88293", BLACK, Z_MAST, 568.0, quad, "m3_spinner")         # Y=+568..+616 compact Ø120 dome!
-    model.place_ldu("14769", BLACK, 0.0, 624.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+616..+624!
+        _place_qtr_dome(model, "49612", BLACK, Z_MAST, 574.0, quad, "m3_spinner")
+    model.place_ldu("14769", BLACK,   0.0, 646.0, Z_MAST,        R_ID,  custom_shape="m3_spinner")
 
     # =========================================================================
     # 4. DOUBLE-CURVED BARREL MID-BODY SHELL (Y = +10..+330, p = 39..78, DBG 72)
