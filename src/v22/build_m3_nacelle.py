@@ -777,52 +777,46 @@ def build_m3_nacelle() -> LDrawModel:
     # Rotor Mast Collar @ Y_top=+346 (Y=+338..+346) locked to 3707 lower mast!
     model.place_ldu("4032a", COL_UPPER, 0.0, 346.0, Z_MAST, R_ID, custom_shape="m3_chassis")
 
-    # RISING SCULPTED EAPS FRONT CAPSULE HOOD WITH RAZOR-THIN 1-STUD LIP (M3 v6.1 — climbs to Y=+402, slim lip +362!)
-    # Base floor deck @ p=80 (Y=+338..+346): central 4x4 DBG plate (Z=-230..-150) locks front tip + SNOT shell + hood in 1 chain!
-    _fill_rect(model, -40.0,  40.0, -230.0, -150.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
-    _fill_rect(model, -40.0,  40.0, -150.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
-    _fill_rect(model, -60.0, -40.0, -210.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
-    _fill_rect(model,  40.0,  60.0, -210.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)
-    _fill_rect(model, -60.0, -40.0, -190.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=True)
-    _fill_rect(model,  40.0,  60.0, -190.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=True)
-    _fill_rect(model, -80.0, -60.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
-    _fill_rect(model,  60.0,  80.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)
-    # 1) Widened 2-Row Recessed BLACK EAPS Intake Mouth @ Z=-210..-170 (5x 2412b grilles + full-width black back-wall cavity!)
+    # REAL-PHOTO-CALIBRATED OPEN TURBINE EAPS INTAKE WITH UNBROKEN 3-4 LDU (1.2-1.6mm) THIN SHEET-METAL LIP (M3 v7.1 — matches #5 & #7!)
+    # Base floor deck @ p=80 (Y=+338..+346):
+    #   - Single 2x6 DBG plate (X=-60..+60, Z=-230..-190) cross-laps the Z=-210 front-tip seam into 1 rigid chain!
+    #   - Side 1x3 DBG strips (X=±60..±40, Z=-190..-130) + central 4x3 JET-BLACK floor (X=-40..+40, Z=-190..-130)!
+    _fill_rect(model, -60.0,  60.0, -230.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)  # 2x6 DBG cross-lap bridge
+    _fill_rect(model, -60.0, -40.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)   # 1x3 DBG left rim base
+    _fill_rect(model,  40.0,  60.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)   # 1x3 DBG right rim base
+    _fill_rect(model, -40.0,  40.0, -190.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=False)  # 4x3 BLACK open throat floor
+
+    # 1) Unbroken Zero-Notch 3-4 LDU (1.2-1.6mm) Thin-Wall Sheet-Metal Cowling Rim @ p=81 (Y=+346..+370, 6x5 studs: X=-60..+60, Z=-230..-130!)
+    #    Front wall @ Z=-230: 6231 (-60..-40) + single 15207 (-40..+40, 3-LDU wall!) + 6231 (+40..+60) -> ZERO seam, ZERO step!
+    #    Side walls @ X=±60 : 6231 (-230..-210) + single 23950 (-210..-150, 4-LDU wall!) + 6231 (-150..-130) -> ZERO crenellations!
+    _ps(model, "15207", COL_UPPER, 0.0, y_plate(81), -220.0, N_UP, N_NZ, "m3_intake")
+    for sx in (-1, 1):
+        zh_front_c = N_NZ if sx == 1 else N_NX  # Walls flush on (±X @ ±60, -Z @ -230)!
+        zh_side_w  = N_PX if sx == 1 else N_NX  # 23950 wall flush on ±X @ ±60, Z=-210..-150!
+        zh_rear_c  = N_PX if sx == 1 else N_PZ  # 6231 walls flush on (±X @ ±60, +Z @ -130) meeting 30562!
+        zh_in      = N_NX if sx == 1 else N_PX
+        _ps(model, "6231",  COL_UPPER, 50.0 * sx, y_plate(81), -220.0, N_UP, zh_front_c, "m3_intake")
+        _ps(model, "23950", COL_UPPER, 50.0 * sx, y_plate(81), -180.0, N_UP, zh_side_w,  "m3_intake")
+        _ps(model, "6231",  COL_UPPER, 50.0 * sx, y_plate(81), -140.0, N_UP, zh_rear_c,  "m3_intake")
+        # Smooth aerodynamic cheek taper along outer shoulder (X=±70, Z=-210..-130) sloping up into the Ø120 thin-wall lip!
+        for z_fil in (-200.0, -180.0, -160.0, -140.0):
+            _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(80), z_fil, N_UP, zh_in, "m3_intake")
+
+    # 2) Wide Open Jet-Black Compressor Annulus + Prominent Metallic LBG EAPS Inlet Bullet Cone (matches real photo #7!)
+    #    Central 30367c (2x2 Dome Cylinder, LBG 71, Y=+346..+370) sits flush with the thin cowling lip inside the deep black throat!
+    _ps(model, "30367c", COL_LOWER, 0.0, y_plate(81), -170.0, N_UP, N_PZ, "m3_intake")
+    # Recessed matte-black compressor intake ring @ p=81 (Y=+346..+354 — 16 LDU deep below the Y=+370 thin sheet-metal rim!)
     for xc_g in (-20.0, 20.0):
         _ps(model, "2412b", COL_DARK, xc_g, y_plate(81), -200.0, N_UP, N_PZ, "m3_intake")
-    for xc_g in (-40.0, 0.0, 40.0):
-        _ps(model, "2412b", COL_DARK, xc_g, y_plate(81), -180.0, N_UP, N_PZ, "m3_intake")
-    # Razor-thin 1-stud beveled front lip @ Z=-230..-210 (2x 85984 directly on p=80 -> Y=+346..+362, HALF the thickness!)
-    for xc_l in (-20.0, 20.0):
-        _ps(model, "85984", COL_UPPER, xc_l, y_plate(81), -220.0, N_UP, N_PZ, "m3_intake")
+        _ps(model, "2412b", COL_DARK, xc_g, y_plate(81), -140.0, N_UP, N_PZ, "m3_intake")
     for sx in (-1, 1):
-        zh_in = N_NX if sx == 1 else N_PX
-        # Slim flush corners & side cheeks directly on p=80 (Y=+346..+362 — ZERO chunky riser plate underneath!)
-        _ps(model, "54200", COL_UPPER, 50.0 * sx, y_plate(81), -200.0, N_UP, N_PZ,  "m3_intake")
-        _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(81), -180.0, N_UP, zh_in, "m3_intake")
-        _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(80), -200.0, N_UP, zh_in, "m3_intake")
-    # 2) Rising Aerodynamic EAPS Capsule Hood @ Z=-170..-130 (Y=+346..+402, hugging the front of the PRGB neck!)
-    #    Full-width dark recessed engine throat back-wall @ X=[-60..+60], Z=[-170..-150] (p=81..83) visible inside the EAPS mouth!
-    _fill_rect(model, -60.0,  60.0, -170.0, -150.0, y_plate(81), COL_DARK,  True,  "m3_intake", z_strips=False)
-    _fill_rect(model, -60.0,  60.0, -150.0, -130.0, y_plate(81), COL_UPPER, True,  "m3_intake", z_strips=False)
-    _fill_rect(model, -80.0, -60.0, -170.0, -130.0, y_plate(81), COL_UPPER, True,  "m3_intake", z_strips=True)
-    _fill_rect(model,  60.0,  80.0, -170.0, -130.0, y_plate(81), COL_UPPER, True,  "m3_intake", z_strips=True)
-    _fill_rect(model, -60.0,  60.0, -170.0, -130.0, y_plate(84), COL_UPPER, False, "m3_intake", z_strips=False)
-    _fill_rect(model, -60.0,  60.0, -170.0, -130.0, y_plate(85), COL_UPPER, False, "m3_intake", z_strips=True)
-    _ps(model, "88930", COL_UPPER, 0.0, y_plate(86), -150.0, N_UP, N_PZ, "m3_intake")  # Hood crest +386..+402 flush to neck!
-    for sx in (-1, 1):
-        zh_in = N_NX if sx == 1 else N_PX
-        _ps(model, "85984", COL_UPPER, 70.0 * sx, y_plate(84), -150.0, N_UP, zh_in, "m3_intake")  # Outer flank +370..+386
-        _ps(model, "85984", COL_UPPER, 50.0 * sx, y_plate(86), -150.0, N_UP, zh_in, "m3_intake")  # Upper hood shoulder +386..+402
+        _ps(model, "2412b", COL_DARK, 30.0 * sx, y_plate(81), -170.0, N_UP, N_PX, "m3_intake")
 
-    # SHORT, STOUT PRGB NECK (5 rings 48092 DBG, Y=+338..+458 -> only 56 LDU exposed above EAPS hood!)
-    # + INTEGRATED BLACK ROTOR-HUB COLLAR (1 ring 48092 BLACK, Y=+458..+482 right beneath the 32316 blade arms!)
-    for idx_r, y_ring in enumerate((338.0, 362.0, 386.0, 410.0, 434.0, 458.0)):
-        col_r = COL_UPPER if idx_r < 5 else BLACK
-        _place_qtr_cyl(model, "48092", col_r, Z_MAST, y_ring, "Q1", "m3_shell_outboard")
-        _place_qtr_cyl(model, "48092", col_r, Z_MAST, y_ring, "Q4", "m3_shell_outboard")
-        _place_qtr_cyl(model, "48092", col_r, Z_MAST, y_ring, "Q2", "m3_rotor_neck")
-        _place_qtr_cyl(model, "48092", col_r, Z_MAST, y_ring, "Q3", "m3_rotor_neck")
+    # SEAMLESS SMOOTH CYLINDRICAL PRGB GEARBOX NECK (4x 30562 DBG 72, Y=+338..+482 — ZERO brick notches, matches #3, #5, #13!)
+    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q1", "m3_shell_outboard")
+    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q4", "m3_shell_outboard")
+    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q2", "m3_rotor_neck")
+    _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q3", "m3_rotor_neck")
 
     return model
 
