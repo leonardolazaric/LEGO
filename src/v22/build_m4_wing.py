@@ -696,21 +696,42 @@ def build_m4_wing(deg_left: float = 0.0, deg_right: float = 0.0) -> LDrawModel:
     _fill_rect_orth(model,   40.0,  120.0, -120.0, 100.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=False)
     _fill_rect_orth(model,  -20.0,   40.0, -120.0, -40.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=True)
     _fill_rect_orth(model,   20.0,   40.0,   80.0, 100.0, y_plate(59), COL_UPPER, False, "m4_centerbox", z_strips=True)
-    # Sleek Center Divider Spine Bridge (X=-20..+20, Z=+80..+260, p=59..60, locked solidly across X=-60..+60 via 6636 tile!)
-    _ps(model, "3034",  COL_UPPER,   0.0, y_plate(59), 160.0, N_UP, N_PX, "m4_centerbox")  # 2x8 plate: X=-20..+20, Z=+80..+240!
-    _ps(model, "3023",  COL_UPPER,   0.0, y_plate(59), 250.0, N_UP, N_PZ, "m4_centerbox")  # 1x2 plate: X=-20..+20, Z=+240..+260!
-    _ps(model, "6636",  COL_UPPER,   0.0, y_plate(60),  90.0, N_UP, N_PZ, "m4_top_skin")   # 1x6 tile: X=-60..+60, Z=80..100!
-    _ps(model, "69729", COL_UPPER,   0.0, y_plate(60), 160.0, N_UP, N_PX, "m4_top_skin")   # 2x6 tile: Z=+100..+220 (flush +186!)
-    _ps(model, "11477", COL_UPPER, -10.0, y_plate(60), 240.0, N_UP, N_NZ, "m4_centerbox")
+    # Sleek Center Divider Spine Bridge (X=-20..+20, Z=+80..+260, p=59..61 flush with +1 plate overlapping fairing cap!)
+    _ps(model, "3034",  COL_UPPER,   0.0, y_plate(59), 160.0, N_UP, N_PX, "m4_centerbox")  # 2x8 plate: X=-20..+20, Z=+80..+240
+    _ps(model, "3023",  COL_UPPER,   0.0, y_plate(59), 250.0, N_UP, N_PZ, "m4_centerbox")  # 1x2 plate: X=-20..+20, Z=+240..+260
+    _ps(model, "3666",  COL_UPPER,   0.0, y_plate(60),  90.0, N_UP, N_PZ, "m4_centerbox")  # 1x6 plate: X=-60..+60, Z=+80..+100
+    _ps(model, "3795",  COL_UPPER,   0.0, y_plate(60), 160.0, N_UP, N_PX, "m4_centerbox")  # 2x6 plate: X=-20..+20, Z=+100..+220
+    _ps(model, "6636",  COL_UPPER,   0.0, y_plate(61),  90.0, N_UP, N_PZ, "m4_top_skin")   # 1x6 tile:  X=-60..+60, Z=+80..+100 (+194!)
+    _ps(model, "69729", COL_UPPER,   0.0, y_plate(61), 160.0, N_UP, N_PX, "m4_top_skin")   # 2x6 tile:  Z=+100..+220 (flush +194!)
+    _ps(model, "11477", COL_UPPER, -10.0, y_plate(60), 240.0, N_UP, N_NZ, "m4_centerbox")  # slopes +194 -> +183 cleanly onto aft turtleback!
     _ps(model, "11477", COL_UPPER,  10.0, y_plate(60), 240.0, N_UP, N_NZ, "m4_centerbox")
 
-    # Glass-smooth Centerbox Roof Macro-Tiles @ p=60
-    _fill_tiles_orth(model, -160.0,  160.0, -120.0, -100.0, y_plate(60), COL_UPPER, "m4_top_skin")
-    _fill_tiles_orth(model, -180.0,  180.0, -100.0,   80.0, y_plate(60), COL_UPPER, "m4_top_skin")
-    _fill_tiles_orth(model, -180.0,  -60.0,   80.0,  100.0, y_plate(60), COL_UPPER, "m4_top_skin")
-    _fill_tiles_orth(model,   60.0,  180.0,   80.0,  100.0, y_plate(60), COL_UPPER, "m4_top_skin")
-    _fill_tiles_orth(model, -180.0, -120.0,  100.0,  160.0, y_plate(60), COL_UPPER, "m4_top_skin")
-    _fill_tiles_orth(model,  120.0,  180.0,  100.0,  160.0, y_plate(60), COL_UPPER, "m4_top_skin")
+    # M4 v7 OVERLAPPING DORSAL FAIRING CAP (p=60 anchor plates + p=61 cantilevered tiles X=±140..±220 -> 0% Wing-Root Sweep Wedge Gap!)
+    # Smooth curved forward transition (Z=-120..-80, X=-140..+140, p=60: Y=+178..+194 flush with p=61 cap!)
+    _ps(model, "88930", COL_UPPER,  -40.0, y_plate(60), -100.0, N_UP, N_PZ, "m4_centerbox")
+    _ps(model, "88930", COL_UPPER,   40.0, y_plate(60), -100.0, N_UP, N_PZ, "m4_centerbox")
+    for sx in (-1, 1):
+        _ps(model, "15068", COL_UPPER, 100.0 * sx, y_plate(60), -100.0, N_UP, N_PZ, "m4_centerbox")
+        _ps(model, "11477", COL_UPPER, 130.0 * sx, y_plate(60), -100.0, N_UP, N_PZ, "m4_centerbox")
+    # Structural p=60 anchor deck underneath p=61 cap (strictly within centerbox X=-180..+180 -> 0 collision with swept wing!)
+    _fill_rect_orth(model, -180.0, -140.0, -100.0, 160.0, y_plate(60), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model,  140.0,  180.0, -100.0, 160.0, y_plate(60), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model, -140.0,  140.0,  -80.0,  80.0, y_plate(60), COL_UPPER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model, -140.0,  -60.0,   80.0, 100.0, y_plate(60), COL_UPPER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model,   60.0,  140.0,   80.0, 100.0, y_plate(60), COL_UPPER, False, "m4_centerbox", z_strips=False)
+    _fill_rect_orth(model, -140.0, -120.0,  100.0, 160.0, y_plate(60), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    _fill_rect_orth(model,  120.0,  140.0,  100.0, 160.0, y_plate(60), COL_UPPER, False, "m4_centerbox", z_strips=True)
+    # Glass-smooth Centerbox Roof Macro-Tiles @ p=61 (Y=+186..+194) + Cantilevered Wing-Root Overhang (X=±140..±220, Z=-120..+160)!
+    _fill_tiles_orth(model, -140.0,  140.0,  -80.0,   80.0, y_plate(61), COL_UPPER, "m4_top_skin")
+    _fill_tiles_orth(model, -140.0,  -60.0,   80.0,  100.0, y_plate(61), COL_UPPER, "m4_top_skin")
+    _fill_tiles_orth(model,   60.0,  140.0,   80.0,  100.0, y_plate(61), COL_UPPER, "m4_top_skin")
+    _fill_tiles_orth(model, -140.0, -120.0,  100.0,  160.0, y_plate(61), COL_UPPER, "m4_top_skin")
+    _fill_tiles_orth(model,  120.0,  140.0,  100.0,  160.0, y_plate(61), COL_UPPER, "m4_top_skin")
+    for sx in (-1, 1):
+        # 7x monolithic 2x4 tiles (87079) spanning X=±140..±220 (2 studs gripped on centerbox p=60 + 2 studs overhanging swept wing root!)
+        # Glides flush atop the swept wing's 100% studless Y=+186.0 tiles -> 100% eliminates the -5.89 deg triangular sweep gap!
+        for zc_ov in (-100.0, -60.0, -20.0, 20.0, 60.0, 100.0, 140.0):
+            _ps(model, "87079", COL_UPPER, 180.0 * sx, y_plate(61), zc_ov, N_UP, N_PZ, "m4_top_skin")
 
     # =========================================================================
     # M4 v6 STREAMLINED AFT TURTLEBACK (Z=+260..+380) & OUTER CHEEKS (X=±120..±180)
@@ -877,11 +898,26 @@ def build_m4_wing(deg_left: float = 0.0, deg_right: float = 0.0) -> LDrawModel:
         rf.place_ldu(model, "3713",  LBG,   640.0, 0.0, 0.0, R_GEAR_X, tag_fl)
 
         R_4274_VY = pin4274_orient(rf.e_vy)
+        # M4 v7 TIGHT REALISTIC 2-SEGMENT V-22 FLAPERONS (u=90..650 bay = 560 LDU):
+        #   - Root gap:   6.0 LDU (2.4 mm) [u=90..96]
+        #   - Inboard:   13 studs (260 LDU) [u=96..356], 3 ribs @ 126, 206, 306 (4274 @ 146, 226, 326)
+        #   - Split gap:  8.0 LDU (3.2 mm) [u=356..364] (down 5x from 40 LDU / 16 mm!)
+        #   - Outboard:  14 studs (280 LDU) [u=364..644], 3 ribs @ 374, 454, 594 (4274 @ 394, 474, 614)
+        #   - Tip gap:    6.0 LDU (2.4 mm) [u=644..650]
         flap_panels = [
-            (110.0, 350.0, (120.0, 200.0, 300.0)),
-            (390.0, 630.0, (440.0, 520.0, 580.0)),
+            # Inboard 13 studs (96..356): 3030 (4x10, 96..296) + 3020 (4x2 along vw, 296..336) + 3710 (4x1 along vw, 336..356)
+            (96.0,  356.0, (126.0, 206.0, 306.0), (
+                (96.0,  296.0, "3030", "aft"),
+                (296.0, 336.0, "3020", "fwd_w"),
+                (336.0, 356.0, "3710", "fwd_w"),
+            )),
+            # Outboard 14 studs (364..644): 3032 (4x6, 364..484) + 3035 (4x8, 484..644) — seam @ 484 locked by 88930 (444..524)!
+            (364.0, 644.0, (374.0, 454.0, 594.0), (
+                (364.0, 484.0, "3032", "aft"),
+                (484.0, 644.0, "3035", "aft"),
+            )),
         ]
-        for u0_p, u1_p, ribs_u in flap_panels:
+        for u0_p, u1_p, ribs_u, backing_segs in flap_panels:
             for ur in ribs_u:
                 rf.place_ldu(model, "32140", col_lever, ur,        0.0,  0.0, R_32140_FLAP_0, tag_fl)
                 rf.place_ldu(model, "48989", LBG,       ur + 20.0, 0.0, 40.0, R_48989_HY_W,   tag_fl)
@@ -889,16 +925,43 @@ def build_m4_wing(deg_left: float = 0.0, deg_right: float = 0.0) -> LDrawModel:
                 rf.place_ldu(model, "2780",  BLACK,     ur + 10.0, 0.0, 60.0, R_PIN_X,        tag_fl)
                 wx4, wy4, wz4 = rf.world_pt(ur + 20.0, 10.0, 40.0)
                 model.place_ldu("4274", LBG, wx4, wy4, wz4, R_4274_VY, custom_shape=tag_fl)
-            u_mid = 0.5 * (u0_p + u1_p)
-            rf.place_sys(model, "2445", COL_UPPER, u_mid, 10.0, 30.0, "aft", tag_fl)
-            rf.place_sys(model, "2445", COL_UPPER, u_mid, 10.0, 70.0, "aft", tag_fl)
+            for ua, ub, pk_pl, orient_m in backing_segs:
+                u_mid = 0.5 * (ua + ub)
+                if orient_m == "fwd_w":
+                    # 4-stud length along vw (+10..+90) -> z_high along e_u!
+                    wxp, wyp, wzp = rf.world_pt(u_mid, 10.0, 50.0)
+                    place_sys_on_face(model, pk_pl, COL_UPPER, wxp, wyp, wzp, rf.e_vy, rf.e_u, custom_shape=tag_fl)
+                else:
+                    rf.place_sys(model, pk_pl, COL_UPPER, u_mid, 10.0, 50.0, "aft", tag_fl)
             u_cur = u0_p
-            while u_cur + 40.0 <= u1_p + 0.1:
-                rf.place_sys(model, "24309", COL_UPPER, u_cur + 20.0, 18.0, 40.0, "fwd", tag_fl)
-                rf.place_sys(model, "85984", COL_UPPER, u_cur + 20.0, 18.0, 80.0, "fwd", tag_fl)
-                u_cur += 40.0
+            while u_cur < u1_p - 0.1:
+                rem = u1_p - u_cur
+                if rem >= 80.0 - 0.1:
+                    rf.place_sys(model, "88930", COL_UPPER, u_cur + 40.0, 18.0, 30.0, "fwd", tag_fl)
+                    u_cur += 80.0
+                elif rem >= 40.0 - 0.1:
+                    rf.place_sys(model, "15068", COL_UPPER, u_cur + 20.0, 18.0, 30.0, "fwd", tag_fl)
+                    u_cur += 40.0
+                else:
+                    rf.place_sys(model, "11477", COL_UPPER, u_cur + 10.0, 18.0, 30.0, "fwd", tag_fl)
+                    u_cur += 20.0
+            u_cur = u0_p
+            while u_cur < u1_p - 0.1:
+                rem = u1_p - u_cur
+                if rem >= 120.0 - 0.1 and (rem - 120.0 < 0.1 or rem - 120.0 >= 40.0 - 0.1):
+                    rf.place_sys(model, "69729", COL_UPPER, u_cur + 60.0, 18.0, 70.0, "aft", tag_fl)
+                    u_cur += 120.0
+                elif rem >= 80.0 - 0.1:
+                    rf.place_sys(model, "87079", COL_UPPER, u_cur + 40.0, 18.0, 70.0, "aft", tag_fl)
+                    u_cur += 80.0
+                elif rem >= 60.0 - 0.1:
+                    rf.place_sys(model, "26603", COL_UPPER, u_cur + 30.0, 18.0, 70.0, "aft", tag_fl)
+                    u_cur += 60.0
+                else:
+                    rf.place_sys(model, "3068b", COL_UPPER, u_cur + 20.0, 18.0, 70.0, "aft", tag_fl)
+                    u_cur += 40.0
 
-        # E) Method D Glass-Smooth Fixed Swept Airfoil Shell (w = -150..+150, open aft of w=+150 for live flaperons!)
+        # E) Method D Glass-Smooth Fixed Swept Airfoil Shell (w = -150..+150 + flush cantilevered cove lip w=+150..+170!)
         zones = [
             ( 30.0, 350.0, 50, 59),  # Zone 1 Root: Y = +98..+186
             (350.0, 530.0, 51, 60),  # Zone 2 Mid:  Y = +106..+194
@@ -934,14 +997,26 @@ def build_m4_wing(deg_left: float = 0.0, deg_right: float = 0.0) -> LDrawModel:
                 sw.place_sys(model, "24201", COL_LOWER, u_cur + 10.0, y_plate(p_lo + 1), -140.0, "aft", tag_sh)
                 sw.place_sys(model, "50950", COL_UPPER, u_cur + 10.0, y_plate(p_lo + 8), -120.0, "aft", tag_sh)
 
-            sw.fill_rect(model, u0, u1, -90.0,  90.0, y_plate(p_hi), COL_UPPER, False, tag_sh, w_strips=True)
+            # Monolithic p_hi structural deck spanning w=-90..+150 (12 studs = 3029 4x12!) locking spars directly to cove lip!
             if z_idx == 2:
-                # Cross-lap static wingtip TE (u=650..770) straight into p_hi across w=+90..+170!
-                sw.fill_rect(model, u0,    650.0, 90.0, 150.0, y_plate(p_hi), COL_UPPER, False, tag_sh, w_strips=True)
-                sw.fill_rect(model, 650.0, u1,    90.0, 170.0, y_plate(p_hi), COL_UPPER, False, tag_sh, w_strips=True)
+                sw.fill_rect(model, u0,    650.0, -90.0, 150.0, y_plate(p_hi), COL_UPPER, False, tag_sh, w_strips=True)
+                sw.fill_rect(model, 650.0, u1,    -90.0,  90.0, y_plate(p_hi), COL_UPPER, False, tag_sh, w_strips=True)
+                sw.fill_rect(model, 650.0, u1,     90.0, 170.0, y_plate(p_hi), COL_UPPER, False, tag_sh, w_strips=True)
             else:
-                sw.fill_rect(model, u0, u1, 90.0, 150.0, y_plate(p_hi), COL_UPPER, False, tag_sh, w_strips=True)
-            sw.fill_tiles(model, u0, u1, -90.0, 150.0, y_plate(p_hi + 1), COL_UPPER, tag_tp)
+                sw.fill_rect(model, u0, u1, -90.0, 150.0, y_plate(p_hi), COL_UPPER, False, tag_sh, w_strips=True)
+            # M4 v7 FLUSH CANTILEVERED UPPER FLAP COVE LIP (w=+130..+170 anchored on w=+130..+150 of p_hi across u=90..650!):
+            #   Closes longitudinal gap at Cruise (0 deg, flaperon nose @ w=+170), yet clears -15 deg Roll UP (Y=175.4 < 178.0)!
+            if z_idx == 0:
+                sw.fill_tiles(model, 30.0,  90.0, -90.0, 150.0, y_plate(p_hi + 1), COL_UPPER, tag_tp)
+                sw.fill_tiles(model, 90.0, 350.0, -90.0, 130.0, y_plate(p_hi + 1), COL_UPPER, tag_tp)
+                sw.fill_tiles(model, 90.0, 350.0, 130.0, 170.0, y_plate(p_hi + 1), COL_UPPER, tag_tp)
+            elif z_idx == 1:
+                sw.fill_tiles(model, u0, u1, -90.0, 130.0, y_plate(p_hi + 1), COL_UPPER, tag_tp)
+                sw.fill_tiles(model, u0, u1, 130.0, 170.0, y_plate(p_hi + 1), COL_UPPER, tag_tp)
+            else:
+                sw.fill_tiles(model, 530.0, 650.0, -90.0, 130.0, y_plate(p_hi + 1), COL_UPPER, tag_tp)
+                sw.fill_tiles(model, 530.0, 650.0, 130.0, 170.0, y_plate(p_hi + 1), COL_UPPER, tag_tp)
+                sw.fill_tiles(model, 650.0, u1,    -90.0, 150.0, y_plate(p_hi + 1), COL_UPPER, tag_tp)
 
             if z_idx == 2:
                 sw.fill_rect(model, 650.0, u1, 150.0, 170.0, y_plate(p_lo + 1), COL_CORE,  False, tag_sh, w_strips=False)
@@ -1042,7 +1117,7 @@ def main():
         classify_fn=_classify,
         open_exclude_groups={"m4_removable_upper_wing_skin"},
         meta={
-            "title": "V-22 Osprey M4 v6 — Method D Wing + Integrated F1 Dual-Lever Manual Flaperons",
+            "title": "V-22 Osprey M4 v7 — Overlapping Dorsal Fairing Cap + Tight 2-Segment Flaperons & Flush Cove Lip",
             "scale": "1:17.03",
             "sweep_deg": -round(SWEEP_DEG, 3),
             "x_tt": round(X_TT, 3),
@@ -1055,9 +1130,9 @@ def main():
         },
     )
 
-    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M4 v6 Cruise 0/0 deg) ===")
+    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M4 v7 Cruise 0/0 deg) ===")
     ja = audit_mechanical_joints(model)
-    print(f"M4 v6 (0/0) Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
+    print(f"M4 v7 (0/0) Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
           f"components={ja['num_components']}, floating={len(ja['floating_parts'])}, "
           f"zero_joint={len(ja['zero_joint_parts'])}, panels<2={len(ja['under_constrained_panels'])}")
     if ja["floating_parts"]:
@@ -1065,12 +1140,12 @@ def main():
     if ja["zero_joint_parts"]:
         print("  ZERO_JOINT SAMPLE:", ja["zero_joint_parts"][:20])
     assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0 and len(ja["zero_joint_parts"]) == 0, \
-        "M4 v6 Cruise 0/0 mechanical joint audit failed!"
+        "M4 v7 Cruise 0/0 mechanical joint audit failed!"
 
-    # Live 3-Pose Kinematic Deflection Audit for Full Faired M4 v6 Wing!
+    # Live 3-Pose Kinematic Deflection Audit for Full Faired M4 v7 Wing!
     for label, dl, dr, fname in (
-        ("M4 v6 Differential Roll (SX -15 deg / DX +45 deg)", -15.0, 45.0, "v22_m4_wing_roll.ldr"),
-        ("M4 v6 VTOL Hover Flap (SX +70 deg / DX +70 deg)",    70.0, 70.0, "v22_m4_wing_hover.ldr"),
+        ("M4 v7 Differential Roll (SX -15 deg / DX +45 deg)", -15.0, 45.0, "v22_m4_wing_roll.ldr"),
+        ("M4 v7 VTOL Hover Flap (SX +70 deg / DX +70 deg)",    70.0, 70.0, "v22_m4_wing_hover.ldr"),
     ):
         mp = build_m4_wing(dl, dr)
         obb = audit_technic_obb_collisions(mp)
