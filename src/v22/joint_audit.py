@@ -236,6 +236,28 @@ def extract_local_ports(part_key: str) -> dict:
     elif pk == "11214":
         raw_male_pins = [(np.array([10.0, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]), 20.0)]
         raw_male_axles = [(np.array([-10.0, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]), 10.0)]
+    elif pk == "6628":
+        # Verified directly from 6628.dat: friction pin along +X [0..+20], towball at (-10, 0, 0)
+        raw_male_pins = [(np.array([10.0, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]), 10.0)]
+    elif pk == "2736":
+        # Verified directly from 2736.dat: axle along +X [0..+17.5], towball at (-12, 0, 0)
+        raw_male_axles = [(np.array([8.75, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]), 8.75)]
+    elif pk == "22961":
+        # Verified directly from 22961.dat: pinhole along Y at (0,0,0), male axle along +X [+10..+30]
+        raw_pegholes.append((np.array([0.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])))
+        raw_male_axles.append((np.array([20.0, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]), 10.0))
+    elif pk == "57585":
+        # Verified directly from 57585.dat: central vertical axlehole along Y + 3 radial 120-deg male axles [10..30]
+        raw_axleholes.append((np.array([0.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])))
+        for vx, vz in ((0.0, 1.0), (0.8660254, -0.5), (-0.8660254, -0.5)):
+            raw_male_axles.append((np.array([20.0 * vx, 0.0, 20.0 * vz]), np.array([vx, 0.0, vz]), 10.0))
+    elif pk == "1938":
+        # Verified directly from 1938.dat: central vertical bore along Y (slides on rotor mast)
+        raw_axleholes.append((np.array([0.0, 0.0, 0.0]), np.array([0.0, 1.0, 0.0])))
+    elif pk == "6536":
+        # Verified directly from 6536.dat (bbox Y=[-9..+29]): pinhole along Z at (0,0,0), axlehole along X at (0,+20,0)
+        raw_pegholes.append((np.array([0.0, 0.0, 0.0]), np.array([0.0, 0.0, 1.0])))
+        raw_axleholes.append((np.array([0.0, 20.0, 0.0]), np.array([1.0, 0.0, 0.0])))
     elif pk == "86500":
         # Verified wbbox Y_ld=[-40..0]: bottom anti-studs sit at Y_local=0.0!
         for sx in (-10.0, 10.0):
@@ -538,6 +560,7 @@ def audit_mechanical_joints(model, radial_tol: float = 2.6, cos_tol: float = 0.9
         world_ports.append({
             "pk": pk,
             "t": t,
+            "R": R,
             "bbox": p.wbbox,
             "pegholes":   xform_list(lp["pegholes"]),
             "axleholes":  xform_list(lp["axleholes"]),
@@ -679,10 +702,25 @@ def audit_mechanical_joints(model, radial_tol: float = 2.6, cos_tol: float = 0.9
 
                 # 4. Special Real Mechanical Pairs:
                 pki, pkj = wi["pk"], wj["pk"]
-                # 4a. 60T Turntable (18939<->18938) & 28T Small Turntable (99009<->99010)
-                if {pki, pkj} in ({"18939", "18938"}, {"99009", "99010"}):
+                # 4a. 60T Turntable (18939<->18938), 28T Small Turntable (99009<->99010) & 1938 Spherical Gimbal Ball
+                if {pki, pkj} in ({"18939", "18938"}, {"99009", "99010"}) or (
+                    "1938" in (pki, pkj) and ({pki, pkj} & {"99009", "99010"})
+                ):
                     if float(np.linalg.norm(wi["t"] - wj["t"])) < 25.0:
                         add_edge(i, j, "turntable_bearing")
+                        continue
+                # 4a2. Exact 3D Towball (6628/2736) <-> Ball-Socket Link (32005a/32293) snap!
+                if (pki in ("6628", "2736") and pkj in ("32005a", "32293")) or (
+                    pkj in ("6628", "2736") and pki in ("32005a", "32293")
+                ):
+                    wb, wl = (wi, wj) if pki in ("6628", "2736") else (wj, wi)
+                    b_loc = np.array([-10.0, 0.0, 0.0]) if wb["pk"] == "6628" else np.array([-12.0, 0.0, 0.0])
+                    p_ball = wb["t"] + wb["R"] @ b_loc
+                    l_len = 100.0 if wl["pk"] == "32005a" else 160.0
+                    s0 = wl["t"]
+                    s1 = wl["t"] + wl["R"] @ np.array([0.0, 0.0, l_len])
+                    if min(float(np.linalg.norm(p_ball - s0)), float(np.linalg.norm(p_ball - s1))) <= 6.0:
+                        add_edge(i, j, "ball_socket")
                         continue
                 # 4b. CV Joint Ball <-> Socket
                 if {pki, pkj} == {"52730", "52731"} or {pki, pkj} == {"92906", "32494"}:

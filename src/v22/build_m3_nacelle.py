@@ -45,6 +45,7 @@ from src.v22.common import (
     DBG,
     LBG,
     ORANGE,
+    RED,
     YELLOW,
     R_BEAM_Z_HY,
     R_GEAR_X,
@@ -52,6 +53,7 @@ from src.v22.common import (
     R_PIN_X,
     R_PIN_Y,
     R_PIN_Z,
+    audit_technic_obb_collisions,
     finalize_study,
     place_sys_on_face,
 )
@@ -104,6 +106,87 @@ def rot_y(deg: float):
     r = math.radians(deg)
     c, s = math.cos(r), math.sin(r)
     return (c, 0.0, s,  0.0, 1.0, 0.0,  -s, 0.0, c)
+
+
+def _vnorm(v):
+    l = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) or 1.0
+    return (v[0] / l, v[1] / l, v[2] / l)
+
+
+def _vcross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def mat_mul(A, B):
+    return (
+        A[0]*B[0] + A[1]*B[3] + A[2]*B[6], A[0]*B[1] + A[1]*B[4] + A[2]*B[7], A[0]*B[2] + A[1]*B[5] + A[2]*B[8],
+        A[3]*B[0] + A[4]*B[3] + A[5]*B[6], A[3]*B[1] + A[4]*B[4] + A[5]*B[7], A[3]*B[2] + A[4]*B[5] + A[5]*B[8],
+        A[6]*B[0] + A[7]*B[3] + A[8]*B[6], A[6]*B[1] + A[7]*B[4] + A[8]*B[7], A[6]*B[2] + A[7]*B[5] + A[8]*B[8],
+    )
+
+
+def rot_x_ldraw(deg: float):
+    """LDraw rotation about +X: positive pitch_deg tilts +Z DOWN (aft down / nose up)."""
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return (1.0, 0.0, 0.0,  0.0, c, -s,  0.0, s, c)
+
+
+def rot_z_ldraw(deg: float):
+    """LDraw rotation about +Z: positive roll_deg tilts +X UP (outboard up)."""
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return (c, s, 0.0,  -s, c, 0.0,  0.0, 0.0, 1.0)
+
+
+def apply_ldraw_rot_math(R, dx: float, dy_up: float, dz: float):
+    """Apply LDraw rotation R (Y-down) to a math-frame offset (dx, dy_up, dz) and return math-frame offset."""
+    lx, ly, lz = dx, -dy_up, dz
+    wx = R[0]*lx + R[1]*ly + R[2]*lz
+    wy = R[3]*lx + R[4]*ly + R[5]*lz
+    wz = R[6]*lx + R[7]*ly + R[8]*lz
+    return (wx, -wy, wz)
+
+
+def link_orient_from_to(p0, p1, ref_ldraw=(1.0, 0.0, 0.0)):
+    """Build det=+1 LDraw rotation matrix for 32005a/32293 whose local +Z points from p0 to p1 (math Y-up)."""
+    ez = _vnorm((p1[0] - p0[0], -(p1[1] - p0[1]), p1[2] - p0[2]))
+    ref = ref_ldraw
+    if abs(ez[0]*ref[0] + ez[1]*ref[1] + ez[2]*ref[2]) > 0.92:
+        ref = (0.0, 0.0, 1.0)
+    ex = _vnorm(_vcross(ref, ez))
+    ey = _vnorm(_vcross(ez, ex))
+    return orient_axes(ex, ey, ez)
+
+
+def solve_pitch_ik(p_sw, hub_ctr, e_rad, e_tan, r_horn=40.0, d_horn=20.0, l_link=100.0):
+    """Exact 1D analytical/bisection IK solving blade feathering angle theta (rad) so ||P_horn(theta) - p_sw|| == l_link."""
+    def horn_pt(th):
+        ct, st = math.cos(th), math.sin(th)
+        return (
+            hub_ctr[0] + r_horn * e_rad[0] + d_horn * ct * e_tan[0],
+            hub_ctr[1] + r_horn * e_rad[1] + d_horn * st,
+            hub_ctr[2] + r_horn * e_rad[2] + d_horn * ct * e_tan[2],
+        )
+
+    def err(th):
+        ph = horn_pt(th)
+        return math.sqrt((ph[0]-p_sw[0])**2 + (ph[1]-p_sw[1])**2 + (ph[2]-p_sw[2])**2) - l_link
+
+    lo, hi = math.radians(-35.0), math.radians(35.0)
+    elo, ehi = err(lo), err(hi)
+    if elo * ehi > 0.0:
+        best_th = min((lo + (hi - lo) * i / 140.0 for i in range(141)), key=lambda t: abs(err(t)))
+        return best_th, horn_pt(best_th)
+    for _ in range(36):
+        mid = 0.5 * (lo + hi)
+        em = err(mid)
+        if elo * em <= 0.0:
+            hi, ehi = mid, em
+        else:
+            lo, elo = mid, em
+    th = 0.5 * (lo + hi)
+    return th, horn_pt(th)
 
 
 def _ps(model: LDrawModel, pk: str, color: int, x: float, y: float, z: float,
@@ -378,12 +461,17 @@ def _fill_bilobed_plate(model: LDrawModel, p: int, color: int, tag: str,
         _fill_rect(model,  60.0,  80.0, -170.0, -130.0, yb, color, False, tag, z_strips=True)
         if round_front_corners:
             _fill_rect(model, -80.0,  80.0, -130.0, -110.0, yb, color, False, tag, z_strips=False)
-            _fill_rect(model, -60.0,  60.0, -110.0,  -90.0, yb, color, False, tag, z_strips=False)
-            _fill_rect(model, -80.0,  80.0,  -90.0,  -70.0, yb, color, False, tag, z_strips=False)
+            # Open pockets for Pushrod B (+20,-90), Anti-Rotation Guide (-20,-90) & Pushrod A (+40,-50)!
+            _fill_rect(model, -60.0, -40.0, -110.0,  -90.0, yb, color, False, tag, z_strips=False)
+            _fill_rect(model,  40.0,  60.0, -110.0,  -90.0, yb, color, False, tag, z_strips=False)
+            _fill_rect(model, -80.0, -40.0,  -90.0,  -70.0, yb, color, False, tag, z_strips=False)
+            _fill_rect(model,  40.0,  80.0,  -90.0,  -70.0, yb, color, False, tag, z_strips=False)
+            _fill_rect(model, -80.0, -20.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
+            _fill_rect(model,  60.0,  80.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
         else:
             _fill_rect(model, -80.0,  80.0, -130.0,  -70.0, yb, color, False, tag, z_strips=z_strips)
-        _fill_rect(model, -80.0, -20.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
-        _fill_rect(model,  20.0,  80.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
+            _fill_rect(model, -80.0, -20.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
+            _fill_rect(model,  60.0,  80.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
         _fill_rect(model, -80.0, -60.0,  -50.0,  -10.0, yb, color, False, tag, z_strips=True)
         _fill_rect(model,  60.0,  80.0,  -50.0,  -10.0, yb, color, False, tag, z_strips=True)
         _fill_rect(model, -20.0,  20.0,  -30.0,  -10.0, yb, color, False, tag, z_strips=False)
@@ -405,10 +493,10 @@ def _fill_bilobed_plate(model: LDrawModel, p: int, color: int, tag: str,
         _fill_rect(model, -80.0,  80.0, -190.0,  -10.0, yb, color, False, tag, z_strips=z_strips)
 
 
-def build_m3_nacelle() -> LDrawModel:
-    """Build complete M3 v4 (Opzione A) Double-Curved Method D Sculpted Motorized Nacelle (1:17.03)."""
+def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: float = 0.0) -> LDrawModel:
+    """Build complete M3 v10 (Opzione A) Double-Curved Method D Motorized Nacelle + Manual Collective & Cyclic Swashplate (1:17.03)."""
     model = LDrawModel(
-        "V-22 Osprey M3 v4 — Double-Curved SNOT Nacelle, Swept Exhaust, EAPS Scoop, 49612 Dome Spinner & 31L Blades"
+        f"V-22 Osprey M3 v10 — Compact Manual Collective ({coll_ldu:+.1f} LDU) & Cyclic ({pitch_deg:+.1f}/{roll_deg:+.1f} deg) Swashplate Nacelle"
     )
 
     R_BEAM_X_HY = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))  # length X, holes Y
@@ -574,41 +662,194 @@ def build_m3_nacelle() -> LDrawModel:
         model.place_ldu("2780",  BLACK, -40.0, 230.0, Z_LAY + dz_c, R_PIN_Y,     custom_shape="m3_drivetrain")
 
     # =========================================================================
-    # 3. MAIN ROTOR MAST, ENCLOSED SWASHPLATE, 120-DEG YOKE,
-    #    3x SOLID 1-PIECE 31L BLADES (99013p02) & MONOLITHIC 49612 BLACK DOME SPINNER!
+    # 3. MAIN ROTOR MAST, COMPACT 3-DOF SWASHPLATE (53585 + 99009/99010),
+    #    57585 120-DEG FEATHERING ROTOR HEAD, 3x 32005a PITCH LINKS &
+    #    3x SOLID 31L FEATHERING BLADES (99013p02) + RECESSED REAR MANUAL CONTROLS!
     # =========================================================================
-    model.place_ldu("3707",  BLACK, 0.0, 291.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 8L: +211..+371 (through 3648b, 32524, 4032a!)
-    model.place_ldu("6538b", BLACK, 0.0, 372.0, Z_MAST, R_GEAR_Y, custom_shape="m3_rotor")  # joiner +352..+392 (inside hollow 30562 neck!)
-    model.place_ldu("3707",  BLACK, 0.0, 452.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 8L: +372..+532 (terminates flush inside 4032a!)
+    Y_HUB = 514.0  # +2 LDU clear below 4032a spinner (+526..+534) & +22 LDU above 30562 neck (+482)!
+    model.place_ldu("3708",  BLACK, 0.0, 392.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 12L: +272..+512
+    model.place_ldu("32062", BLACK, 0.0, 532.0, Z_MAST, R_PIN_Y,  custom_shape="m3_rotor")  # 2L: +512..+552 -> 4032a spinner!
     model.place_ldu("3648b", LBG,   0.0, 280.0, Z_MAST, R_GEAR_Y, custom_shape="m3_rotor")  # 24T PRGB bull gear
-    # 99009/99010 Swashplate enclosed inside the 4x 30562 cylindrical rotor neck (Y=+338..+482)!
-    model.place_ldu("99009", LBG,   0.0, 422.0, Z_MAST, R_ID,     custom_shape="m3_rotor")
-    model.place_ldu("99010", BLACK, 0.0, 422.0, Z_MAST, R_ID,     custom_shape="m3_rotor")
-    # Black 3941 central rotor mast cuff bridging neck top (+482) to yoke (+503) — clears 32316 (R>=30) & 30562 (R>=68)!
-    model.place_ldu("3941",  BLACK, 0.0, 502.0, Z_MAST, R_ID,     custom_shape="m3_rotor")  # +478..+502!
 
-    # 120-deg Yoke (44374) + 3x Solid 1-Piece Non-Folding 31L Rotor Blades (99013p02 DBG w/ Yellow Rubber Tip!)
-    yoke_phase = 30.0
-    model.place_ldu("44374", LBG, 0.0, Y_YOKE, Z_MAST, rot_y(yoke_phase), custom_shape="m3_rotor")
+    # --- 3A. COMPACT 3-DOF SWASHPLATE INSIDE HOLLOW Ø120 ROTOR NECK (Y_SW_0 = +376.0) ---
+    Y_SW_0 = 376.0
+    Y_SW   = Y_SW_0 + coll_ldu
+    R_SW_TILT  = mat_mul(rot_z_ldraw(roll_deg), rot_x_ldraw(pitch_deg))
+    R_SW_99009 = mat_mul(R_SW_TILT, rot_y(90.0))  # Axisymmetric 99009 rotated 90 deg -> pinholes at (0,-20,±20) along X!
+
+    def _sw_pt(dx: float, dy_up: float, dz: float):
+        wx, wy, wz = apply_ldraw_rot_math(R_SW_TILT, dx, dy_up, dz)
+        return (wx, Y_SW + wy, Z_MAST + wz)
+
+    # Central 2-Axis Sliding Gimbal Ball (53585 LBG, Ø25.6 x 19.2 sphere) coaxially on 3708 mast inside 99009/99010!
+    model.place_ldu("53585", LBG,   0.0, Y_SW, Z_MAST, R_SW_TILT,  custom_shape="m3_rotor_ctrl")
+    model.place_ldu("99009", LBG,   0.0, Y_SW, Z_MAST, R_SW_99009, custom_shape="m3_rotor_ctrl")
+    model.place_ldu("99010", BLACK, 0.0, Y_SW, Z_MAST, R_SW_TILT,  custom_shape="m3_rotor_ctrl")
+
+    R_BEAM_X_HZ  = orient_axes((0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))   # length X, holes Z
+    R_2736_UP    = orient_axes((0.0,  1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # axle -Y_up [0..-17.5], ball +Y_up (+12)
+    R_6536_PX_AY = orient_axes((0.0, -1.0, 0.0), ( 1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # pinhole Z, +X offset -> Y axlehole
+    R_6536_NX_AY = orient_axes((0.0,  1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # pinhole Z, -X offset -> Y axlehole
+    R_6536_NZ_PX = orient_axes((0.0, -1.0, 0.0), ( 0.0, 0.0, -1.0), (1.0, 0.0, 0.0)) # pinhole X, -Z offset -> Y axlehole
+
+    # Upper Rotating 3-Ball Spider on 99010 (ALL 3 towballs 2736 at Y_rel=+44.0, +11 LDU clear inside 30562 even at full cyclic!):
+    #   k=0: (+40, +44, +20) | k=1: (0, +44, -20) | k=2: (-40, +44, +20)
+    px, py, pz = _sw_pt(-20.0, 20.0, -20.0)
+    model.place_ldu("6536",  BLACK, px, py, pz, mat_mul(R_SW_TILT, R_6536_PX_AY), custom_shape="m3_rotor_ctrl")  # Y-hole @ (0,+20,-20)
+    px, py, pz = _sw_pt(0.0, 32.0, -20.0)
+    model.place_ldu("2736",  LBG,   px, py, pz, mat_mul(R_SW_TILT, R_2736_UP),    custom_shape="m3_rotor_ctrl")  # ball @ (0,+44,-20)
+    for sx, r_65 in ((-1, R_6536_NX_AY), (1, R_6536_PX_AY)):
+        px, py, pz = _sw_pt(sx * 20.0, 20.0, 0.0)
+        model.place_ldu("6558", BLUE,  px, py, pz, mat_mul(R_SW_TILT, R_PIN_Z),  custom_shape="m3_rotor_ctrl")   # 3L pin: -30..+30!
+        px, py, pz = _sw_pt(sx * 20.0, 20.0, 20.0)
+        model.place_ldu("6536", BLACK, px, py, pz, mat_mul(R_SW_TILT, r_65),     custom_shape="m3_rotor_ctrl")   # Y-hole @ (±40,+20,+20)
+        px, py, pz = _sw_pt(sx * 40.0, 32.0, 20.0)
+        model.place_ldu("2736", LBG,   px, py, pz, mat_mul(R_SW_TILT, R_2736_UP), custom_shape="m3_rotor_ctrl")  # ball @ (±40,+44,+20)
+
+    sw_ball_world = [
+        _sw_pt( 40.0, 44.0,  20.0),  # k=0: R=44.7 < 60, +14 LDU clear above 6536!
+        _sw_pt(  0.0, 44.0, -20.0),  # k=1: R=20.0 < 60, +11 LDU clear inside 30562 at full Pitch+7/Roll+6!
+        _sw_pt(-40.0, 44.0,  20.0),  # k=2: R=44.7 < 60, +14 LDU clear above 6536!
+    ]
+
+    # --- 3B. FIXED LOWER SWASHPLATE CONTROL YOKE (on rot_y(90) 99009 @ Y_SW - 20) + 2 VERTICAL PUSHRODS + GUIDE POST ---
+    px, py, pz = _sw_pt(0.0, -20.0, -20.0)
+    model.place_ldu("6558", BLUE,   px, py, pz, mat_mul(R_SW_TILT, R_PIN_X),      custom_shape="m3_rotor_ctrl")  # X=-30..+30 @ Z=-70
+    px, py, pz = _sw_pt(20.0, -20.0, -20.0)
+    model.place_ldu("6536", RED,    px, py, pz, mat_mul(R_SW_TILT, R_6536_NZ_PX), custom_shape="m3_rotor_ctrl")  # Y-hole @ (+20,-90)
+    px, py, pz = _sw_pt(-20.0, -20.0, -20.0)
+    model.place_ldu("6536", LBG,    px, py, pz, mat_mul(R_SW_TILT, R_6536_NZ_PX), custom_shape="m3_rotor_ctrl")  # Y-hole @ (-20,-90)
+
+    px, py, pz = _sw_pt(20.0, -20.0, 20.0)
+    model.place_ldu("6558", BLUE,   px, py, pz, mat_mul(R_SW_TILT, R_PIN_X),      custom_shape="m3_rotor_ctrl")  # X=-10..+50 @ Z=-30
+    px, py, pz = _sw_pt(20.0, -20.0, 20.0)
+    model.place_ldu("3713", LBG,    px, py, pz, mat_mul(R_SW_TILT, R_GEAR_X),     custom_shape="m3_rotor_ctrl")  # spacer @ (+20,-30)
+    px, py, pz = _sw_pt(40.0, -20.0, 20.0)
+    model.place_ldu("6536", YELLOW, px, py, pz, mat_mul(R_SW_TILT, R_6536_NZ_PX), custom_shape="m3_rotor_ctrl")  # Y-hole @ (+40,-50)
+
+    p_ctrl_A = _sw_pt( 40.0, -20.0,   0.0)  # Pushrod A exact world socket @ (~+40, ~355, ~-50)
+    p_ctrl_B = _sw_pt( 20.0, -20.0, -40.0)  # Pushrod B exact world socket @ (~+20, ~355, ~-90)
+    y_ctrl_A = p_ctrl_A[1]
+    y_ctrl_B = p_ctrl_B[1]
+
+    # Anti-Rotation Vertical Guide Post (-20, -90): anchored via 32316 @ (-20, 300, -70), 3705 4L (+296..+376!)
+    model.place_ldu("32316", DBG,   -20.0, 300.0, -70.0, R_BEAM_Z_HY, custom_shape="m3_rotor_ctrl")  # Z=-110..-30, clear of X=0 32524!
+    model.place_ldu("2780",  BLACK, -20.0, 310.0, -30.0, R_PIN_Y,     custom_shape="m3_rotor_ctrl")  # pins UP to Y=320 cross-bar!
+    model.place_ldu("3705",  BLACK, -20.0, 336.0, -90.0, R_PIN_Y,     custom_shape="m3_rotor_ctrl")  # 4L: +296..+376!
+
+    # Two Vertical Pushrods (3708 12L = 240 LDU) tracking exact lateral hole center of 6536_A & 6536_B across full cyclic tilt!
+    model.place_ldu("3708", BLACK, p_ctrl_A[0], y_ctrl_A - 76.0, p_ctrl_A[2], R_PIN_Y, custom_shape="m3_rotor_ctrl")
+    model.place_ldu("3708", BLACK, p_ctrl_B[0], y_ctrl_B - 96.0, p_ctrl_B[2], R_PIN_Y, custom_shape="m3_rotor_ctrl")
+
+    # --- 3C. RECESSED REAR MANUAL COLLECTIVE (YELLOW) & CYCLIC (RED) CONTROL BAY (Y=+90..+170, Z <= +34, 0 mm SWELL!) ---
+    R_6536_BAY  = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))  # pinhole Y, -Z offset -> X axlehole!
+    R_BEAM_Z_HX = orient_axes((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # length Z, holes X
+    R_43093_PX  = orient_axes(( 1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0,  1.0)) # pin +X, axle -X
+    R_43093_NX  = orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0)) # pin -X, axle +X
+
+    model.place_ldu("32316", DBG,    0.0, 180.0, -30.0, R_BEAM_X_HY, custom_shape="m3_rotor_ctrl")  # X=-40..+40 on rear tie-rods (clears levers!)
+    model.place_ldu("3705",  BLACK,  0.0, 150.0, -30.0, R_PIN_Y,     custom_shape="m3_rotor_ctrl")  # 4L: Y=110..190 locks 32316+3713+2x6536!
+    model.place_ldu("3713",  LBG,    0.0, 160.0, -30.0, R_GEAR_Y,    custom_shape="m3_rotor_ctrl")  # spacer @ Y=160
+    model.place_ldu("6536",  YELLOW, 0.0, 140.0, -30.0, R_6536_BAY,  custom_shape="m3_rotor_ctrl")  # X-axlehole @ (0, 140, -50)
+    model.place_ldu("6536",  RED,    0.0, 120.0, -30.0, R_6536_BAY,  custom_shape="m3_rotor_ctrl")  # X-axlehole @ (0, 120, -50)
+
+    R_LEV_COLL = rot_x_ldraw(coll_ldu * 2.0)   # Pull YELLOW Collective UP -> raises swashplate & increases blade pitch!
+    R_LEV_CYC  = rot_x_ldraw(-pitch_deg * 1.6) # Deflect RED Cyclic DOWN -> moves grip away from YELLOW & pitches swashplate!
+
+    # 1) YELLOW COLLECTIVE LEVER (32523 3L @ X=-20, Y=+140, Z=-50..-10 — clears 32270 bevel by +16 LDU!) -> YELLOW rocker @ X=+40!
+    model.place_ldu("3705",   BLACK,  10.0, 140.0, -50.0, mat_mul(R_LEV_COLL, R_PIN_X),     custom_shape="m3_rotor_ctrl")  # 4L: X=-30..+50
+    lx, ly, lz = apply_ldraw_rot_math(R_LEV_COLL, 0.0, 0.0, 20.0)
+    model.place_ldu("32523",  YELLOW,-20.0 + lx, 140.0 + ly, -50.0 + lz, mat_mul(R_LEV_COLL, R_BEAM_Z_HX), custom_shape="m3_rotor_ctrl")  # Z=-50..-10
+    kx, ky, kz = apply_ldraw_rot_math(R_LEV_COLL, 0.0, 0.0, 40.0)
+    model.place_ldu("43093",  BLACK, -10.0 + kx, 140.0 + ky, -50.0 + kz, mat_mul(R_LEV_COLL, R_43093_NX),  custom_shape="m3_rotor_ctrl")
+    model.place_ldu("32123b", BLACK,  -5.0 + kx, 140.0 + ky, -50.0 + kz, mat_mul(R_LEV_COLL, R_GEAR_X),    custom_shape="m3_rotor_ctrl")  # grip knob @ Z=-10!
+    rx_c, ry_c, rz_c = apply_ldraw_rot_math(R_LEV_COLL, 0.0, 0.0, 20.0)
+    model.place_ldu("6536",   YELLOW, 40.0 + rx_c, 140.0 + ry_c, -50.0 + rz_c, mat_mul(R_LEV_COLL, R_6536_BAY), custom_shape="m3_rotor_ctrl")  # Z=-59..-21 compact cam-rocker!
+    model.place_ldu("32123b", YELLOW, p_ctrl_A[0], y_ctrl_A - 190.0, p_ctrl_A[2], R_GEAR_Y, custom_shape="m3_rotor_ctrl")  # pushrod foot!
+
+    # 2) RED CYCLIC LEVER + PITCH ROCKER (monolithic 32316 5L @ X=+20, Y=+120, Z=-90..-10) directly engaging Pushrod B (+20,-90)!
+    model.place_ldu("32062",  BLACK,  10.0, 120.0, -50.0, mat_mul(R_LEV_CYC, R_PIN_X),     custom_shape="m3_rotor_ctrl")   # 2L: X=-10..+30
+    model.place_ldu("32316",  RED,    20.0, 120.0, -50.0, mat_mul(R_LEV_CYC, R_BEAM_Z_HX), custom_shape="m3_rotor_ctrl")   # Z=-90..-10!
+    qx, qy, qz = apply_ldraw_rot_math(R_LEV_CYC, 0.0, 0.0, 40.0)
+    model.place_ldu("43093",  BLACK,  10.0 + qx, 120.0 + qy, -50.0 + qz, mat_mul(R_LEV_CYC, R_43093_PX),  custom_shape="m3_rotor_ctrl")
+    model.place_ldu("32123b", BLACK,   5.0 + qx, 120.0 + qy, -50.0 + qz, mat_mul(R_LEV_CYC, R_GEAR_X),    custom_shape="m3_rotor_ctrl")   # grip knob @ Z=-10!
+    model.place_ldu("32123b", RED,    p_ctrl_B[0], y_ctrl_B - 202.0, p_ctrl_B[2], R_GEAR_Y, custom_shape="m3_rotor_ctrl")  # pushrod foot (+153)!
+
+    # --- 3D. 57585 120-DEG LIVE FEATHERING ROTOR HEAD + 3x 32005a PITCH LINKS + 3x SOLID 31L FEATHERING BLADES (99013p02) ---
+    yoke_phase = 15.0
+    hub_ctr = (0.0, Y_HUB, Z_MAST)
+    model.place_ldu("57585", BLACK, 0.0, Y_HUB, Z_MAST, rot_y(yoke_phase), custom_shape="m3_rotor")
+
     for k_b in range(3):
         ang_deg = k_b * 120.0 + yoke_phase
         ang_rad = math.radians(ang_deg)
         ca, sa = math.cos(ang_rad), math.sin(ang_rad)
-        R_RAD_BM = orient_axes((-ca, 0.0, sa), (0.0, 1.0, 0.0), (sa, 0.0, ca))
-        R_BL_31L = orient_axes((-ca, 0.0, sa), (-sa, 0.0, -ca), (0.0, 1.0, 0.0))
-        model.place_ldu("32316",    BLACK,  80.0 * sa, Y_YOKE - 20.0, Z_MAST +  80.0 * ca, R_RAD_BM, custom_shape="m3_rotor")
-        model.place_ldu("43093",    BLACK,  40.0 * sa, Y_YOKE - 10.0, Z_MAST +  40.0 * ca, R_PIN_Y,  custom_shape="m3_rotor")
-        for r_pin in (80.0, 100.0, 120.0):
-            model.place_ldu("2780", BLACK, r_pin * sa, Y_YOKE - 10.0, Z_MAST + r_pin * ca, R_PIN_Y,  custom_shape="m3_rotor")
-        model.place_ldu("99013p02", DBG,   100.0 * sa, Y_YOKE,        Z_MAST + 100.0 * ca, R_BL_31L, custom_shape="m3_rotor")
+        e_rad = (sa, 0.0, ca)
+        e_tan = (ca, 0.0, -sa)
 
-    # COMPACT LOW-PROFILE MATTE-BLACK SPINNER (M3 v6 — Ø120 4x 88293 + 11213 hub disc + flat 14769 nose cap!)
-    # Matches the real MV-22B spinner proportion (75% of Ø160 neck width, blunt nose @ +594 vs v22.ac +596.9 — NO bowling ball!)
-    model.place_ldu("4032a", BLACK, 0.0, 530.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+522..+530 on 3707 mast tip!
-    model.place_ldu("11213", BLACK, 0.0, 538.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+530..+538 Ø120 black hub disc!
+        # Exact analytical IK for pitch-horn towball at r_horn=40.0, d_horn=46.0 (+16 LDU outside 32524 -> ZERO socket graze!)
+        th_rad, p_horn = solve_pitch_ik(sw_ball_world[k_b], hub_ctr, e_rad, e_tan, r_horn=40.0, d_horn=46.0, l_link=100.0)
+        ct, st = math.cos(th_rad), math.sin(th_rad)
+        e_rad_ld = (sa, 0.0, ca)
+        e_tan_ld = (ct * ca, -st, -ct * sa)
+        e_dn_ld  = (st * ca,  ct, -st * sa)
+
+        # Fixed radial feathering spindle (6538b r=10..50 + 3705 4L r=30..110 + 32123b centrifugal bush @ r=95!)
+        R_RAD_AX = orient_axes((sa, 0.0, ca), (0.0, 1.0, 0.0), (-ca, 0.0, sa))  # local +X along e_rad
+        R_BUSH_F = orient_axes(e_tan_ld, e_dn_ld, e_rad_ld)                     # cylindrical OBB aligned to 32524!
+        model.place_ldu("6538b",  BLACK,  30.0 * sa, Y_HUB, Z_MAST +  30.0 * ca, R_BUSH_F, custom_shape="m3_rotor")
+        model.place_ldu("3705",   BLACK,  70.0 * sa, Y_HUB, Z_MAST +  70.0 * ca, R_RAD_AX, custom_shape="m3_rotor")  # 4L: r=30..110
+        model.place_ldu("32123b", YELLOW, 95.0 * sa, Y_HUB, Z_MAST +  95.0 * ca, R_BUSH_F, custom_shape="m3_rotor")
+
+        # 2x 22961 (BLACK) Feathering Bearings @ r=60 & r=80 (built-in male axles along +e_tan_ld into 32524!)
+        R_22961_BRG = orient_axes(e_tan_ld, e_rad_ld, e_dn_ld)
+        for r_brg in (60.0, 80.0):
+            model.place_ldu("22961", BLACK, r_brg * sa, Y_HUB, Z_MAST + r_brg * ca, R_22961_BRG, custom_shape="m3_rotor")
+
+        # Horizontal 32524 (7L, BLACK) Pitch-Horn + Blade-Carrier spanning r=40..160 (centered r=100, t=+20)
+        R_CARRIER_H = orient_axes(e_dn_ld, e_tan_ld, e_rad_ld)
+        c100_x = 100.0 * sa + 20.0 * ct * ca
+        c100_y = Y_HUB + 20.0 * st
+        c100_z = Z_MAST + 100.0 * ca - 20.0 * ct * sa
+        model.place_ldu("32524", BLACK, c100_x, c100_y, c100_z, R_CARRIER_H, custom_shape="m3_rotor")
+
+        # Pitch-Horn Towball 6628 (RED) at r=40, origin t=+36.0: pin [+16..+36] 14 LDU inside 32524, ball @ t=+46.0!
+        R_6628_TAN = orient_axes((-e_tan_ld[0], -e_tan_ld[1], -e_tan_ld[2]), e_rad_ld, e_dn_ld)
+        h_ox = 40.0 * sa + 36.0 * ct * ca
+        h_oy = Y_HUB + 36.0 * st
+        h_oz = Z_MAST + 40.0 * ca - 36.0 * ct * sa
+        model.place_ldu("6628", RED, h_ox, h_oy, h_oz, R_6628_TAN, custom_shape="m3_rotor_ctrl")
+
+        # 32005a (6L = 100.000 LDU, YELLOW) Pitch Link snapping sw_ball_world[k_b] -> p_horn EXACT (R=44.7..55 < 60 neck!)
+        model.place_ldu("32005a", YELLOW, sw_ball_world[k_b][0], sw_ball_world[k_b][1], sw_ball_world[k_b][2],
+                        link_orient_from_to(sw_ball_world[k_b], p_horn), custom_shape="m3_rotor_ctrl")
+
+        # Dual Spaced 6536 Blade Mounts @ r=100 & r=140 (40 LDU apart -> ZERO overlap!) locking feathering 99013p02 @ r=120, 160!
+        R_PIN_TAN  = orient_axes(e_tan_ld, e_rad_ld, e_dn_ld)
+        R_6536_BL  = orient_axes((-e_dn_ld[0], -e_dn_ld[1], -e_dn_ld[2]), e_rad_ld, e_tan_ld)
+        R_43093_DN = orient_axes(e_dn_ld, e_tan_ld, e_rad_ld)
+        for r_bp in (100.0, 140.0):
+            model.place_ldu("2780", BLACK, r_bp*sa + 30.0*ct*ca, Y_HUB + 30.0*st, Z_MAST + r_bp*ca - 30.0*ct*sa, R_PIN_TAN, custom_shape="m3_rotor")
+            model.place_ldu("6536", BLACK, r_bp*sa + 40.0*ct*ca, Y_HUB + 40.0*st, Z_MAST + r_bp*ca - 40.0*ct*sa, R_6536_BL, custom_shape="m3_rotor")
+            ax_x = (r_bp + 20.0)*sa + 40.0*ct*ca + 10.0*e_dn_ld[0]
+            ax_y = Y_HUB + 40.0*st - 10.0*e_dn_ld[1]
+            ax_z = Z_MAST + (r_bp + 20.0)*ca - 40.0*ct*sa + 10.0*e_dn_ld[2]
+            model.place_ldu("43093", BLACK, ax_x, ax_y, ax_z, R_43093_DN, custom_shape="m3_rotor")
+
+        # Solid 1-Piece 31L Feathering Rotor Blade (99013p02) centered @ r=140 (holes @ 120, 140, 160 locked on BOTH 43093 pins!)
+        R_BL_FEATH = orient_axes((-e_tan_ld[0], -e_tan_ld[1], -e_tan_ld[2]), (-e_rad_ld[0], -e_rad_ld[1], -e_rad_ld[2]), e_dn_ld)
+        bl_x = 140.0 * sa + 40.0 * ct * ca + 20.0 * e_dn_ld[0]
+        bl_y = Y_HUB + 40.0 * st - 20.0 * e_dn_ld[1]
+        bl_z = Z_MAST + 140.0 * ca - 40.0 * ct * sa + 20.0 * e_dn_ld[2]
+        model.place_ldu("99013p02", DBG, bl_x, bl_y, bl_z, R_BL_FEATH, custom_shape="m3_rotor")
+
+    # COMPACT LOW-PROFILE MATTE-BLACK SPINNER (Ø120 4x 88293 + 11213 hub disc + 14769 cap — clears feathering pitch links across full travel!)
+    model.place_ldu("4032a", BLACK, 0.0, 534.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+526..+534 (+2 LDU clear above 57585 +524!)
+    model.place_ldu("4032a", BLACK, 0.0, 542.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+534..+542 Ø40 hub spacer clearing 32005a!
+    model.place_ldu("11213", BLACK, 0.0, 550.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+542..+550 Ø120 black hub disc!
     for quad in ("Q1", "Q2", "Q3", "Q4"):
-        _place_qtr_dome(model, "88293", BLACK, Z_MAST, 538.0, quad, "m3_spinner")         # Y=+538..+586 compact Ø120 dome!
-    model.place_ldu("14769", BLACK, 0.0, 594.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+586..+594 flat-blunt cap!
+        _place_qtr_dome(model, "88293", BLACK, Z_MAST, 550.0, quad, "m3_spinner")         # Y=+550..+598 compact Ø120 dome!
+    model.place_ldu("14769", BLACK, 0.0, 606.0, Z_MAST, R_ID, custom_shape="m3_spinner")  # Y=+598..+606!
 
     # =========================================================================
     # 4. DOUBLE-CURVED BARREL MID-BODY SHELL (Y = +10..+330, p = 39..78, DBG 72)
@@ -723,6 +964,15 @@ def build_m3_nacelle() -> LDrawModel:
     for pb in range(39, 79, 5):
         yc = y_plate(pb) + 20.0
         _place_22885_zface(model, -210.0, -1, -80.0, 80.0, pb, COL_CORE, "m3_shell_inboard")
+        if pb in (49, 54):
+            # Recessed 4x4 stud Manual Collective (YELLOW) & Cyclic (RED) Control Bay (X=-40..+40 open, X=±40..±80 solid w/ 15068!)
+            _place_22885_zface(model, 10.0, 1, -80.0, -40.0, pb, COL_CORE, "m3_shell_inboard")
+            _place_22885_zface(model, 10.0, 1,  40.0,  80.0, pb, COL_CORE, "m3_shell_inboard")
+            _ps(model, "93606", COL_UPPER, -40.0, yc, -210.0, N_NZ, N_PX, "m3_shell_inboard")
+            _ps(model, "93606", COL_UPPER,  40.0, yc, -210.0, N_NZ, N_NX, "m3_shell_inboard")
+            _ps(model, "15068", COL_UPPER, -60.0, yc,   10.0, N_PZ, N_PX, "m3_shell_inboard")
+            _ps(model, "15068", COL_UPPER,  60.0, yc,   10.0, N_PZ, N_NX, "m3_shell_inboard")
+            continue
         _place_22885_zface(model,   10.0,  1, -80.0, 80.0, pb, COL_CORE, "m3_shell_inboard")
         if pb in (39, 74):
             # Bottom & top gentle barrel taper (16-LDU arc: 15068 @ ±60 + flush 87079 center @ -40..+40 -> -226 / +26!)
@@ -792,13 +1042,10 @@ def build_m3_nacelle() -> LDrawModel:
         _ps(model, "3070b", COL_UPPER, 70.0 * sx, y_plate(79), -180.0, N_UP, N_PZ,    "m3_intake")
         _ps(model, "3070b", COL_UPPER, 70.0 * sx, y_plate(79), -100.0, N_UP, N_PZ,    "m3_intake")
         _ps(model, "25269", COL_UPPER, 70.0 * sx, y_plate(79),    0.0, N_UP, zh_q_af, "m3_intake")
-    # Inner Neck Floor Lock Ring @ p=80 (Y=+338..+346, strictly inside hollow 30562 R<60) locking rear 4032a hubs & p=79!
-    _fill_rect(model, -40.0,  40.0, -90.0, -70.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=False)
-    _fill_rect(model, -40.0, -20.0, -70.0, -30.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=True)
-    _fill_rect(model,  20.0,  40.0, -70.0, -30.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=True)
-    _fill_rect(model, -40.0,  40.0, -30.0, -10.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=False)
-    # Rotor Mast Collar @ Y_top=+346 (Y=+338..+346) locked to 3707 lower mast!
-    model.place_ldu("4032a", COL_UPPER, 0.0, 346.0, Z_MAST, R_ID, custom_shape="m3_chassis")
+    # Inner Neck Floor Lock Ring @ p=80 (Y=+338..+346, strictly inside hollow 30562 R<60) — clear of pushrods & 6536_A!
+    _fill_rect(model, -40.0,  20.0, -30.0, -10.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=False)
+    # Rotor Mast Collar @ Y_top=+338 (Y=+330..+338, flush inside p=79 pocket -> +13 LDU clear below swashplate!)
+    model.place_ldu("4032a", COL_UPPER, 0.0, 338.0, Z_MAST, R_ID, custom_shape="m3_chassis")
 
     # REAL-PHOTO-CALIBRATED SEAMLESS CIRCULAR OPEN EMPTY EAPS INTAKE (M3 v9 — ZERO ledge staircase, ZERO 90-deg cliff, ZERO bare studs!)
     # 1) Completely EMPTY, 100% studless pitch-black circular cavity floor @ p=80 (Y=+338..+346, strictly inside R<60 of 48092!)
@@ -832,6 +1079,8 @@ def _classify(pp) -> str:
     tag = pp.custom_shape or ""
     if "drivetrain" in tag:
         return "m3_drivetrain_prgb_oei"
+    if "rotor_ctrl" in tag:
+        return "m3_manual_rotor_controls"
     if "rotor_neck" in tag:
         return "m3_cylindrical_rotor_neck"
     if "rotor" in tag:
@@ -850,17 +1099,18 @@ def _classify(pp) -> str:
 
 
 def main():
-    model = build_m3_nacelle()
+    model = build_m3_nacelle(0.0, 0.0, 0.0)
 
     submodel_defs = [
         ("m3_structural_chassis",     "Bilobed Monocoque Floor/Roof Decks & 4032a Tie-Rod Hubs"),
         ("m3_swept_exhaust_tailcone", "Continuous Swept LBG Exhaust Tailcone (93606 + 43710/43711) & IR Nozzle"),
         ("m3_drivetrain_prgb_oei",    "Control+ Large 22169 + Automatic OEI Freewheel + ICDS Bevel + PRGB 3:1 + 60T Turntable"),
+        ("m3_manual_rotor_controls",  "Compact Manual Collective (YELLOW) & Cyclic (RED) Controls, Pushrods, 53585+99009/99010 Swashplate & 3x 32005a Pitch Links"),
         ("m3_cylindrical_rotor_neck", "Seamless Ø160 Cylindrical Rotor Neck (4x 30562 Corner-Round Panels)"),
-        ("m3_rotor_head_blades",      "Rotor Mast, Enclosed 99009/99010 Swashplate, 44374 Yoke & 3x Solid 31L 99013p02 Blades"),
-        ("m3_monolithic_dome_spinner","Monolithic Zero-Step Matte-Black Dome Spinner (4x 30565 + 4x 49612 + 4740)"),
-        ("m3_eaps_intake_scoop",      "Slanted Sculpted D-Shaped EAPS Chin Intake Hood & Recessed Black Grilles"),
-        ("m3_shell_inboard_barrel",   "Double-Curved Barrel Front/Aft/Inboard Shell with 60T Turntable Cutout"),
+        ("m3_rotor_head_blades",      "Unbroken 12L Mast, 57585 120-deg Feathering Rotor Head & 3x Solid 31L Feathering Blades (99013p02)"),
+        ("m3_monolithic_dome_spinner","Compact Low-Profile Ø120 Matte-Black Dome Spinner (4x 88293 + 11213 + 14769)"),
+        ("m3_eaps_intake_scoop",      "Faired Circular Ø160 Empty Black EAPS Intake (48092 + 27507 + 11477 + 25269)"),
+        ("m3_shell_inboard_barrel",   "Double-Curved Barrel Front/Aft/Inboard Shell with 60T Cutout & Recessed Rear Control Bay"),
         ("m3_shell_outboard",         "Removable Cutaway Outboard Double-Curved Barrel Flank & Avionics Vents"),
     ]
 
@@ -880,24 +1130,42 @@ def main():
         classify_fn=_classify,
         open_exclude_groups={"m3_shell_outboard"},
         meta={
-            "title": "V-22 Osprey M3 v4 — Double-Curved SNOT Nacelle, Swept Exhaust, EAPS Scoop, 49612 Dome Spinner & 31L Blades",
+            "title": "V-22 Osprey M3 v10 — Compact Manual Collective & Cyclic Swashplate Nacelle (0 mm Swell)",
             "scale": "1:17.03",
             "tilt_axis_y": Y_TILT,
             "tilt_axis_z": Z_LAY,
         },
     )
 
-    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M3 v4) ===")
+    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M3 v10 Neutral 0/0/0) ===")
     ja = audit_mechanical_joints(model)
-    print(f"M3 v4 Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
+    print(f"M3 v10 (Neutral) Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
           f"components={ja['num_components']}, floating={len(ja['floating_parts'])}, "
           f"zero_joint={len(ja['zero_joint_parts'])}, panels<2={len(ja['under_constrained_panels'])}")
     if ja["floating_parts"]:
         print("  FLOATING SAMPLE:", ja["floating_parts"][:20])
     if ja["zero_joint_parts"]:
         print("  ZERO-JOINT SAMPLE:", ja["zero_joint_parts"][:20])
-    assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0, "M3 v4 must be 100% 1 rigid mechanical chain!"
-    print("M3 v4 STRICT 0/0/0 + 100% RIGID MECHANICAL AUDIT PASSED!")
+    assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0 and len(ja["zero_joint_parts"]) == 0, \
+        "M3 v10 Neutral must be 100% 1 rigid mechanical chain!"
+
+    for label, cl, pt, rl, fname in (
+        ("M3 v10 High Collective (+6 LDU / +18 deg)",   6.0, 0.0, 0.0, "v22_m3_nacelle_collective.ldr"),
+        ("M3 v10 Cyclic Tilt (Pitch +7 / Roll +6 deg)", 0.0, 7.0, 6.0, "v22_m3_nacelle_cyclic.ldr"),
+    ):
+        mp = build_m3_nacelle(cl, pt, rl)
+        obb = audit_technic_obb_collisions(mp)
+        jap = audit_mechanical_joints(mp)
+        print(f"=== KINEMATIC POSE AUDIT: {label} ===")
+        print(f"  OBB overlaps={len(obb)}, rigid={jap['largest_component_size']}/{jap['total_parts']}, "
+              f"comps={jap['num_components']}, floating={len(jap['floating_parts'])}, zero_joint={len(jap['zero_joint_parts'])}")
+        for o in obb[:10]:
+            print("    OBB:", o)
+        mp.export_ldraw(os.path.join(out_dir, fname))
+        assert len(obb) == 0, f"{label} has {len(obb)} OBB collisions!"
+        assert jap["num_components"] == 1 and len(jap["floating_parts"]) == 0 and len(jap["zero_joint_parts"]) == 0, \
+            f"{label} mechanical joint audit failed!"
+    print("M3 v10 STRICT 0/0/0 + 100% RIGID CHAIN PASSED ACROSS ALL 3 LIVE ROTOR POSES!")
 
 
 if __name__ == "__main__":
