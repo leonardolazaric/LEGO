@@ -382,9 +382,15 @@ def audit_technic_obb_collisions(
                         _mk(-10.0, 10.0, -16.0,  0.0, -20.0,  0.0),
                         _mk(-10.0, 10.0, -16.0, -8.0,   0.0, 20.0),
                     ]
+                if pp.part_key == "71771":
+                    # Slope Brick Curved 5x8 without Studs: main 8x4 curved body Z[-90,-10] + centered 4x1 rear tab Z[-10,+10]
+                    return [
+                        _mk(-80.0, 80.0, 0.0, 16.0, -90.0, -10.0),
+                        _mk(-40.0, 40.0, 0.0, 16.0, -10.0,  10.0),
+                    ]
                 return None
 
-            _STEPPED_KEYS = {"18938", "18939", "99009", "99010", "92693", "48989", "22169", "52730", "22961", "67759", "48092", "27507", "30562", "85080", "49612", "88293", "48310", "11477"}
+            _STEPPED_KEYS = {"18938", "18939", "99009", "99010", "92693", "48989", "22169", "52730", "22961", "67759", "48092", "27507", "30562", "85080", "49612", "88293", "48310", "11477", "71771"}
             if ki in _STEPPED_KEYS:
                 if not any(
                     obb_overlap(sub, obbs[j]) and not (kj in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pj, sub))

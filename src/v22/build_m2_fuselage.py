@@ -726,6 +726,8 @@ def _build_main_fuselage_body(model: LDrawModel):
         for zc in (340.0, 380.0):
             _ps(model, "15068", COL_UPPER, 100.0 * sx, y_plate(52), zc, N_UP, zh_in, "m2_dorsal")
             _ps(model, "24309", COL_UPPER, 130.0 * sx, y_plate(49), zc, N_UP, zh_in, "m2_dorsal")
+        # Seal Z=+400..+420 shoulder (X=±100..±160) seamlessly flush with Z=320..400 24309 -> ZERO bare studs!
+        _ps(model, "50950", COL_UPPER, 130.0 * sx, y_plate(49), 410.0, N_UP, zh_in, "m2_dorsal")
     # Sweeping aft dorsal spine descending from Z=+400 (Y=+114) to Z=+560 (Y=+66)
     _fill_rect(model, -160.0, 160.0, 420.0, 560.0, y_plate(43), COL_UPPER, True,  "m2_dorsal", z_strips=True)
     _fill_rect(model, -100.0, 100.0, 420.0, 480.0, y_plate(46), COL_UPPER, True,  "m2_dorsal", z_strips=False)

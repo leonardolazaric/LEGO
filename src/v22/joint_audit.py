@@ -454,6 +454,8 @@ def extract_local_ports(part_key: str) -> dict:
             raw_antistuds.append((np.array([-10.0, 8.0, 10.0]), np.array([0.0, -1.0, 0.0])))
         elif pk in ("41747", "41748"):
             raw_antistuds.append((np.array([0.0, 24.0, -90.0]), np.array([0.0, -1.0, 0.0])))
+        elif pk == "11477":
+            raw_antistuds.append((np.array([0.0, -8.0, 10.0]), np.array([0.0, -1.0, 0.0])))
     elif pk == "61903":
         # Verified from complete.zip 61903.dat: U-joint axle sockets are along Z_local ([-20..+20])!
         raw_axleholes.append((np.array([0.0, 0.0, -20.0]), np.array([0.0, 0.0, 1.0])))
