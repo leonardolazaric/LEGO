@@ -545,6 +545,8 @@ PARTS: Dict[str, PartSpec] = {
                       (-80.0, 80.0, 0.0, 144.0, -80.0, 0.0), (8, 18, 4), shape="cone_half_8x4x6", solid_voxels=False),
     "48092": PartSpec("48092.dat", "48092", "48092", "Brick 4 x 4 Corner Round",
                       (0.0, 80.0, 0.0, 24.0, -80.0, 0.0), (4, 3, 4), shape="cyl_qtr_4x4", solid_voxels=False),
+    "27507": PartSpec("27507.dat", "27507", "27507", "Tile 4 x 4 Corner Round",
+                      (0.0, 80.0, 0.0, 8.0, -80.0, 0.0), (4, 1, 4), shape="tile_qtr_4x4", solid_voxels=False),
     "30562": PartSpec("30562.dat", "30562", "30562", "Panel 4 x 4 x 6 Corner Round",
                       (0.0, 80.0, 0.0, 144.0, -80.0, 0.0), (4, 18, 4), shape="cyl_qtr_4x4x6", solid_voxels=False),
     "85080": PartSpec("85080.dat", "85080", "85080", "Brick 2 x 2 Corner Round",

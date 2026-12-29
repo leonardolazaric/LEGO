@@ -113,8 +113,8 @@ def _ps(model: LDrawModel, pk: str, color: int, x: float, y: float, z: float,
 
 def _place_qtr_cyl(model: LDrawModel, pk: str, color: int, zc: float, y_bot: float,
                    quad: str, tag: str):
-    """Place a 48092 (H=24) or 30562 (H=144) quarter-cylinder centered at (0, zc) on X=[-80..+80]."""
-    h = 24.0 if pk == "48092" else 144.0
+    """Place a 27507 (H=8), 48092 (H=24) or 30562 (H=144) quarter-cylinder centered at (0, zc) on X=[-80..+80]."""
+    h = 8.0 if pk == "27507" else (24.0 if pk == "48092" else 144.0)
     ang = {"Q1": 0.0, "Q2": 90.0, "Q3": 180.0, "Q4": 270.0}[quad]
     model.place_ldu(pk, color, 0.0, y_bot + h, zc, rot_y(ang), custom_shape=tag)
 
@@ -351,14 +351,15 @@ def _fill_monocoque_deck(model: LDrawModel, p: int, color: int, tag: str,
 def _fill_bilobed_plate(model: LDrawModel, p: int, color: int, tag: str,
                         z_strips: bool = False, hole_mast: bool = False,
                         hole_tie_rods: bool = False, include_front_tip: bool = True,
-                        include_aft_tip: bool = True):
+                        include_aft_tip: bool = True, round_front_corners: bool = False):
     """Fill a rounded bilobed plate deck on X=[-80..+80], Z=[-230..+30] on the exact 20-LDU grid."""
     yb = y_plate(p)
     if include_front_tip:
         _fill_rect(model, -40.0, 40.0, -230.0, -210.0, yb, color, False, tag, z_strips=False)
     if include_aft_tip:
         _fill_rect(model, -40.0, 40.0,   10.0,   30.0, yb, color, False, tag, z_strips=False)
-    _fill_rect(model, -80.0, 80.0, -210.0, -190.0, yb, color, False, tag, z_strips=False)
+    x_fr = 60.0 if round_front_corners else 80.0
+    _fill_rect(model, -x_fr, x_fr, -210.0, -190.0, yb, color, False, tag, z_strips=False)
     _fill_rect(model, -80.0, 80.0,  -10.0,   10.0, yb, color, False, tag, z_strips=False)
     if hole_mast and hole_tie_rods:
         # Pockets at (±40,-150) [-170..-130], (±40,-30) [-50..-10], AND mast (0,-50) [-70..-30]!
@@ -768,7 +769,10 @@ def build_m3_nacelle() -> LDrawModel:
     #    & SEAMLESS CYLINDRICAL ROTOR NECK (4x 30562, Y = +338..+482)!
     # =========================================================================
     _fill_bilobed_plate(model, 79, COL_UPPER, "m3_chassis", z_strips=True, hole_mast=True, hole_tie_rods=True,
-                        include_front_tip=True, include_aft_tip=False)
+                        include_front_tip=True, include_aft_tip=False, round_front_corners=True)
+    # Smooth DBG 1x1 tiles capping the rounded front outer corners (±70, -200) cleanly beneath the Ø160 circular lip!
+    for sx in (-1, 1):
+        _ps(model, "3070b", COL_UPPER, 70.0 * sx, y_plate(79), -200.0, N_UP, N_PZ, "m3_intake")
     # Inner Neck Floor Lock Ring @ p=80 (Y=+338..+346, strictly inside hollow 30562 R<60) locking rear 4032a hubs & p=79!
     _fill_rect(model, -40.0,  40.0, -90.0, -70.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=False)
     _fill_rect(model, -40.0, -20.0, -70.0, -30.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=True)
@@ -777,40 +781,31 @@ def build_m3_nacelle() -> LDrawModel:
     # Rotor Mast Collar @ Y_top=+346 (Y=+338..+346) locked to 3707 lower mast!
     model.place_ldu("4032a", COL_UPPER, 0.0, 346.0, Z_MAST, R_ID, custom_shape="m3_chassis")
 
-    # REAL-PHOTO-CALIBRATED OPEN TURBINE EAPS INTAKE WITH UNBROKEN 3-4 LDU (1.2-1.6mm) THIN SHEET-METAL LIP (M3 v7.1 — matches #5 & #7!)
-    # Base floor deck @ p=80 (Y=+338..+346):
-    #   - Single 2x6 DBG plate (X=-60..+60, Z=-230..-190) cross-laps the Z=-210 front-tip seam into 1 rigid chain!
-    #   - Side 1x3 DBG strips (X=±60..±40, Z=-190..-130) + central 4x3 JET-BLACK floor (X=-40..+40, Z=-190..-130)!
-    _fill_rect(model, -60.0,  60.0, -230.0, -190.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)  # 2x6 DBG cross-lap bridge
-    _fill_rect(model, -60.0, -40.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)   # 1x3 DBG left rim base
-    _fill_rect(model,  40.0,  60.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)   # 1x3 DBG right rim base
-    _fill_rect(model, -40.0,  40.0, -190.0, -130.0, y_plate(80), COL_DARK,  False, "m3_intake", z_strips=False)  # 4x3 BLACK open throat floor
-
-    # 1) Unbroken Zero-Notch 3-4 LDU (1.2-1.6mm) Thin-Wall Sheet-Metal Cowling Rim @ p=81 (Y=+346..+370, 6x5 studs: X=-60..+60, Z=-230..-130!)
-    #    Front wall @ Z=-230: 6231 (-60..-40) + single 15207 (-40..+40, 3-LDU wall!) + 6231 (+40..+60) -> ZERO seam, ZERO step!
-    #    Side walls @ X=±60 : 6231 (-230..-210) + single 23950 (-210..-150, 4-LDU wall!) + 6231 (-150..-130) -> ZERO crenellations!
-    _ps(model, "15207", COL_UPPER, 0.0, y_plate(81), -220.0, N_UP, N_NZ, "m3_intake")
+    # REAL-PHOTO-CALIBRATED TRUE CIRCULAR OPEN EMPTY EAPS INTAKE (M3 v8 — matches #5 & #7!)
+    # - ZERO straight perpendicular box walls, ZERO protruding dome/cone inside!
+    # - True circular Ø160 outer / Ø120 empty open cavity (2x 48092 + 2x 27507 DBG 72, Y=+346..+378, 100% studless rim!)
+    # - Completely empty, 32-LDU deep, glass-smooth pitch-black circular interior floor @ p=80 (Y=+338..+346)!
+    # 1) Outer DBG rim base @ p=80 (Y=+338..+346) directly supporting all 6 clutch sockets of 48092 + rear cheeks!
+    _fill_rect(model, -40.0,  40.0, -230.0, -210.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)  # 1x4 DBG front
     for sx in (-1, 1):
-        zh_front_c = N_NZ if sx == 1 else N_NX  # Walls flush on (±X @ ±60, -Z @ -230)!
-        zh_side_w  = N_PX if sx == 1 else N_NX  # 23950 wall flush on ±X @ ±60, Z=-210..-150!
-        zh_rear_c  = N_PX if sx == 1 else N_PZ  # 6231 walls flush on (±X @ ±60, +Z @ -130) meeting 30562!
-        zh_in      = N_NX if sx == 1 else N_PX
-        _ps(model, "6231",  COL_UPPER, 50.0 * sx, y_plate(81), -220.0, N_UP, zh_front_c, "m3_intake")
-        _ps(model, "23950", COL_UPPER, 50.0 * sx, y_plate(81), -180.0, N_UP, zh_side_w,  "m3_intake")
-        _ps(model, "6231",  COL_UPPER, 50.0 * sx, y_plate(81), -140.0, N_UP, zh_rear_c,  "m3_intake")
-        # Smooth aerodynamic cheek taper along outer shoulder (X=±70, Z=-210..-130) sloping up into the Ø120 thin-wall lip!
-        for z_fil in (-200.0, -180.0, -160.0, -140.0):
-            _ps(model, "54200", COL_UPPER, 70.0 * sx, y_plate(80), z_fil, N_UP, zh_in, "m3_intake")
+        _ps(model, "3024", COL_UPPER, 50.0 * sx, y_plate(80), -200.0, N_UP, N_PZ, "m3_intake")                   # 1x1 DBG under 48092 (50,-50)
+    _fill_rect(model, -80.0, -60.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)   # 1x3 DBG left rim base
+    _fill_rect(model,  60.0,  80.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)   # 1x3 DBG right rim base
 
-    # 2) Wide Open Jet-Black Compressor Annulus + Prominent Metallic LBG EAPS Inlet Bullet Cone (matches real photo #7!)
-    #    Central 30367c (2x2 Dome Cylinder, LBG 71, Y=+346..+370) sits flush with the thin cowling lip inside the deep black throat!
-    _ps(model, "30367c", COL_LOWER, 0.0, y_plate(81), -170.0, N_UP, N_PZ, "m3_intake")
-    # Recessed matte-black compressor intake ring @ p=81 (Y=+346..+354 — 16 LDU deep below the Y=+370 thin sheet-metal rim!)
-    for xc_g in (-20.0, 20.0):
-        _ps(model, "2412b", COL_DARK, xc_g, y_plate(81), -200.0, N_UP, N_PZ, "m3_intake")
-        _ps(model, "2412b", COL_DARK, xc_g, y_plate(81), -140.0, N_UP, N_PZ, "m3_intake")
+    # 2) Completely EMPTY, smooth studless pitch-black circular cavity floor @ p=80 (Y=+338..+346, 32 LDU deep below Y=+378 rim!)
+    _ps(model, "2431",  COL_DARK, 0.0, y_plate(80), -200.0, N_UP, N_PZ, "m3_intake")  # 1x4 BLACK smooth tile (X=-40..+40, Z=-210..-190)
+    _ps(model, "69729", COL_DARK, 0.0, y_plate(80), -170.0, N_UP, N_PZ, "m3_intake")  # 2x6 BLACK smooth tile (X=-60..+60, Z=-190..-150)
+    _ps(model, "6636",  COL_DARK, 0.0, y_plate(80), -140.0, N_UP, N_PZ, "m3_intake")  # 1x6 BLACK smooth tile (X=-60..+60, Z=-150..-130)
+
+    # 3) True Circular Ø160 Studless DBG Cowling Lip @ p=81..84 (Y=+346..+378, centered at (0, -150), flush with X=±80 & Z=-230!)
+    #    Each 48092 bridges (±10,-220) <-> (±50,-200) <-> (±70,-160), cross-lapping the front tip into 1 rigid chain!
+    for quad in ("Q1", "Q2"):
+        _place_qtr_cyl(model, "48092", COL_UPPER, -150.0, y_plate(81), quad, "m3_intake")  # Y=+346..+370
+        _place_qtr_cyl(model, "27507", COL_UPPER, -150.0, y_plate(84), quad, "m3_intake")  # Y=+370..+378 studless circular rim!
+    # Smooth side transition joining the circular Ø160 lip (Z=-150) cleanly into the Ø160 PRGB cylinder (Z=-130)
     for sx in (-1, 1):
-        _ps(model, "2412b", COL_DARK, 30.0 * sx, y_plate(81), -170.0, N_UP, N_PX, "m3_intake")
+        _ps(model, "3005",  COL_UPPER, 70.0 * sx, y_plate(81), -140.0, N_UP, N_PZ, "m3_intake")
+        _ps(model, "3070b", COL_UPPER, 70.0 * sx, y_plate(84), -140.0, N_UP, N_PZ, "m3_intake")
 
     # SEAMLESS SMOOTH CYLINDRICAL PRGB GEARBOX NECK (4x 30562 DBG 72, Y=+338..+482 — ZERO brick notches, matches #3, #5, #13!)
     _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q1", "m3_shell_outboard")

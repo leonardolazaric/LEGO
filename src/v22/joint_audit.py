@@ -293,8 +293,8 @@ def extract_local_ports(part_key: str) -> dict:
         for sx in (-130.0, 130.0):
             for sz in (-20.0, 0.0):
                 raw_antistuds.append((np.array([sx, 96.0, sz]), np.array([0.0, -1.0, 0.0])))
-    elif pk in ("48092", "30562"):
-        h_q = 24.0 if pk == "48092" else 144.0
+    elif pk in ("48092", "30562", "27507"):
+        h_q = 8.0 if pk == "27507" else (24.0 if pk == "48092" else 144.0)
         for sx, sz in ((70.0, -10.0), (50.0, -50.0), (10.0, -70.0)):
             raw_antistuds.append((np.array([sx, h_q, sz]), np.array([0.0, -1.0, 0.0])))
     elif pk == "85080":
