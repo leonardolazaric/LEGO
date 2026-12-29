@@ -355,19 +355,33 @@ def _fill_bilobed_plate(model: LDrawModel, p: int, color: int, tag: str,
     """Fill a rounded bilobed plate deck on X=[-80..+80], Z=[-230..+30] on the exact 20-LDU grid."""
     yb = y_plate(p)
     if include_front_tip:
-        _fill_rect(model, -40.0, 40.0, -230.0, -210.0, yb, color, False, tag, z_strips=False)
+        x_tip = 20.0 if round_front_corners else 40.0
+        _fill_rect(model, -x_tip, x_tip, -230.0, -210.0, yb, color, False, tag, z_strips=False)
     if include_aft_tip:
         _fill_rect(model, -40.0, 40.0,   10.0,   30.0, yb, color, False, tag, z_strips=False)
     x_fr = 60.0 if round_front_corners else 80.0
-    _fill_rect(model, -x_fr, x_fr, -210.0, -190.0, yb, color, False, tag, z_strips=False)
-    _fill_rect(model, -80.0, 80.0,  -10.0,   10.0, yb, color, False, tag, z_strips=False)
+    if round_front_corners:
+        # 2-stud-deep DBG plates spanning Z=-210..-170 lock onto the front 22885 wall (Z=-210..-190) -> 100% rigid chain!
+        _fill_rect(model, -60.0, -40.0, -210.0, -170.0, yb, color, False, tag, z_strips=True)
+        _fill_rect(model, -40.0,  40.0, -210.0, -170.0, yb, color, False, tag, z_strips=False)
+        _fill_rect(model,  40.0,  60.0, -210.0, -170.0, yb, color, False, tag, z_strips=True)
+    else:
+        _fill_rect(model, -80.0, 80.0, -210.0, -190.0, yb, color, False, tag, z_strips=False)
+    x_af = 60.0 if round_front_corners else 80.0
+    _fill_rect(model, -x_af, x_af,  -10.0,   10.0, yb, color, False, tag, z_strips=False)
     if hole_mast and hole_tie_rods:
         # Pockets at (±40,-150) [-170..-130], (±40,-30) [-50..-10], AND mast (0,-50) [-70..-30]!
-        _fill_rect(model, -80.0,  80.0, -190.0, -170.0, yb, color, False, tag, z_strips=False)
+        if not round_front_corners:
+            _fill_rect(model, -80.0, 80.0, -190.0, -170.0, yb, color, False, tag, z_strips=False)
         _fill_rect(model, -80.0, -60.0, -170.0, -130.0, yb, color, False, tag, z_strips=True)
         _fill_rect(model, -20.0,  20.0, -170.0, -130.0, yb, color, False, tag, z_strips=True)
         _fill_rect(model,  60.0,  80.0, -170.0, -130.0, yb, color, False, tag, z_strips=True)
-        _fill_rect(model, -80.0,  80.0, -130.0,  -70.0, yb, color, False, tag, z_strips=z_strips)
+        if round_front_corners:
+            _fill_rect(model, -80.0,  80.0, -130.0, -110.0, yb, color, False, tag, z_strips=False)
+            _fill_rect(model, -60.0,  60.0, -110.0,  -90.0, yb, color, False, tag, z_strips=False)
+            _fill_rect(model, -80.0,  80.0,  -90.0,  -70.0, yb, color, False, tag, z_strips=False)
+        else:
+            _fill_rect(model, -80.0,  80.0, -130.0,  -70.0, yb, color, False, tag, z_strips=z_strips)
         _fill_rect(model, -80.0, -20.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
         _fill_rect(model,  20.0,  80.0,  -70.0,  -50.0, yb, color, False, tag, z_strips=False)
         _fill_rect(model, -80.0, -60.0,  -50.0,  -10.0, yb, color, False, tag, z_strips=True)
@@ -770,9 +784,14 @@ def build_m3_nacelle() -> LDrawModel:
     # =========================================================================
     _fill_bilobed_plate(model, 79, COL_UPPER, "m3_chassis", z_strips=True, hole_mast=True, hole_tie_rods=True,
                         include_front_tip=True, include_aft_tip=False, round_front_corners=True)
-    # Smooth DBG 1x1 tiles capping the rounded front outer corners (±70, -200) cleanly beneath the Ø160 circular lip!
+    # Cap front/rear outer barrel corners with curved 25269 & flush 3070b @ p=79 (Y=+330..+338 — ZERO exposed studs anywhere!)
     for sx in (-1, 1):
-        _ps(model, "3070b", COL_UPPER, 70.0 * sx, y_plate(79), -200.0, N_UP, N_PZ, "m3_intake")
+        zh_q_fr = N_PZ if sx == 1 else N_PX  # 25269 curved edge on (+X,-Z) for sx=+1, (-X,-Z) for sx=-1!
+        zh_q_af = N_NX if sx == 1 else N_NZ  # 25269 curved edge on (+X,+Z) for sx=+1, (-X,+Z) for sx=-1!
+        _ps(model, "25269", COL_UPPER, 70.0 * sx, y_plate(79), -200.0, N_UP, zh_q_fr, "m3_intake")
+        _ps(model, "3070b", COL_UPPER, 70.0 * sx, y_plate(79), -180.0, N_UP, N_PZ,    "m3_intake")
+        _ps(model, "3070b", COL_UPPER, 70.0 * sx, y_plate(79), -100.0, N_UP, N_PZ,    "m3_intake")
+        _ps(model, "25269", COL_UPPER, 70.0 * sx, y_plate(79),    0.0, N_UP, zh_q_af, "m3_intake")
     # Inner Neck Floor Lock Ring @ p=80 (Y=+338..+346, strictly inside hollow 30562 R<60) locking rear 4032a hubs & p=79!
     _fill_rect(model, -40.0,  40.0, -90.0, -70.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=False)
     _fill_rect(model, -40.0, -20.0, -70.0, -30.0, y_plate(80), COL_UPPER, False, "m3_chassis", z_strips=True)
@@ -781,31 +800,24 @@ def build_m3_nacelle() -> LDrawModel:
     # Rotor Mast Collar @ Y_top=+346 (Y=+338..+346) locked to 3707 lower mast!
     model.place_ldu("4032a", COL_UPPER, 0.0, 346.0, Z_MAST, R_ID, custom_shape="m3_chassis")
 
-    # REAL-PHOTO-CALIBRATED TRUE CIRCULAR OPEN EMPTY EAPS INTAKE (M3 v8 — matches #5 & #7!)
-    # - ZERO straight perpendicular box walls, ZERO protruding dome/cone inside!
-    # - True circular Ø160 outer / Ø120 empty open cavity (2x 48092 + 2x 27507 DBG 72, Y=+346..+378, 100% studless rim!)
-    # - Completely empty, 32-LDU deep, glass-smooth pitch-black circular interior floor @ p=80 (Y=+338..+346)!
-    # 1) Outer DBG rim base @ p=80 (Y=+338..+346) directly supporting all 6 clutch sockets of 48092 + rear cheeks!
-    _fill_rect(model, -40.0,  40.0, -230.0, -210.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=False)  # 1x4 DBG front
-    for sx in (-1, 1):
-        _ps(model, "3024", COL_UPPER, 50.0 * sx, y_plate(80), -200.0, N_UP, N_PZ, "m3_intake")                   # 1x1 DBG under 48092 (50,-50)
-    _fill_rect(model, -80.0, -60.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)   # 1x3 DBG left rim base
-    _fill_rect(model,  60.0,  80.0, -190.0, -130.0, y_plate(80), COL_UPPER, False, "m3_intake", z_strips=True)   # 1x3 DBG right rim base
-
-    # 2) Completely EMPTY, smooth studless pitch-black circular cavity floor @ p=80 (Y=+338..+346, 32 LDU deep below Y=+378 rim!)
-    _ps(model, "2431",  COL_DARK, 0.0, y_plate(80), -200.0, N_UP, N_PZ, "m3_intake")  # 1x4 BLACK smooth tile (X=-40..+40, Z=-210..-190)
-    _ps(model, "69729", COL_DARK, 0.0, y_plate(80), -170.0, N_UP, N_PZ, "m3_intake")  # 2x6 BLACK smooth tile (X=-60..+60, Z=-190..-150)
+    # REAL-PHOTO-CALIBRATED SEAMLESS CIRCULAR OPEN EMPTY EAPS INTAKE (M3 v9 — ZERO ledge staircase, ZERO 90-deg cliff, ZERO bare studs!)
+    # 1) Completely EMPTY, 100% studless pitch-black circular cavity floor @ p=80 (Y=+338..+346, strictly inside R<60 of 48092!)
+    _ps(model, "3069b", COL_DARK, 0.0, y_plate(80), -200.0, N_UP, N_PZ, "m3_intake")  # 1x2 BLACK smooth tile (X=-20..+20, Z=-210..-190)
+    _ps(model, "2431",  COL_DARK, 0.0, y_plate(80), -180.0, N_UP, N_PZ, "m3_intake")  # 1x4 BLACK smooth tile (X=-40..+40, Z=-190..-170)
+    _ps(model, "6636",  COL_DARK, 0.0, y_plate(80), -160.0, N_UP, N_PZ, "m3_intake")  # 1x6 BLACK smooth tile (X=-60..+60, Z=-170..-150)
     _ps(model, "6636",  COL_DARK, 0.0, y_plate(80), -140.0, N_UP, N_PZ, "m3_intake")  # 1x6 BLACK smooth tile (X=-60..+60, Z=-150..-130)
 
-    # 3) True Circular Ø160 Studless DBG Cowling Lip @ p=81..84 (Y=+346..+378, centered at (0, -150), flush with X=±80 & Z=-230!)
-    #    Each 48092 bridges (±10,-220) <-> (±50,-200) <-> (±70,-160), cross-lapping the front tip into 1 rigid chain!
+    # 2) True Circular Ø160 Studless DBG Cowling Lip sitting DIRECTLY FLUSH on p=79 (Y=+338..+370, ZERO p=80 staircase!)
+    #    Each 48092 locks directly onto (±10,-220), (±50,-200), (±70,-160) on p=79, cross-lapping the front tip into 1 rigid chain!
     for quad in ("Q1", "Q2"):
-        _place_qtr_cyl(model, "48092", COL_UPPER, -150.0, y_plate(81), quad, "m3_intake")  # Y=+346..+370
-        _place_qtr_cyl(model, "27507", COL_UPPER, -150.0, y_plate(84), quad, "m3_intake")  # Y=+370..+378 studless circular rim!
-    # Smooth side transition joining the circular Ø160 lip (Z=-150) cleanly into the Ø160 PRGB cylinder (Z=-130)
+        _place_qtr_cyl(model, "48092", COL_UPPER, -150.0, y_plate(80), quad, "m3_intake")  # Y=+338..+362 directly on p=79!
+        _place_qtr_cyl(model, "27507", COL_UPPER, -150.0, y_plate(83), quad, "m3_intake")  # Y=+362..+370 studless circular rim!
+    # 3) Solid Curved Studless Aerodynamic Rear Fairing (Z=-150..-110 @ X=±70): blends flush from Y=+370 (27507) smoothly into 30562 PRGB!
     for sx in (-1, 1):
-        _ps(model, "3005",  COL_UPPER, 70.0 * sx, y_plate(81), -140.0, N_UP, N_PZ, "m3_intake")
-        _ps(model, "3070b", COL_UPPER, 70.0 * sx, y_plate(84), -140.0, N_UP, N_PZ, "m3_intake")
+        _ps(model, "3023",  COL_UPPER, 70.0 * sx, y_plate(80), -130.0, N_UP, N_PX, "m3_intake")  # 1x2 plate Y=+338..+346 (Z=-150..-110)
+        _ps(model, "3023",  COL_UPPER, 70.0 * sx, y_plate(81), -130.0, N_UP, N_PX, "m3_intake")  # 1x2 plate Y=+346..+354 (Z=-150..-110)
+        _ps(model, "3024",  COL_UPPER, 70.0 * sx, y_plate(82), -140.0, N_UP, N_PZ, "m3_intake")  # 1x1 plate Y=+354..+362 filling 11477 high-end step!
+        _ps(model, "11477", COL_UPPER, 70.0 * sx, y_plate(82), -130.0, N_UP, N_NZ, "m3_intake")  # 2x1 solid curved slope Y=+354..+370 (high @ -150, low @ -110)!
 
     # SEAMLESS SMOOTH CYLINDRICAL PRGB GEARBOX NECK (4x 30562 DBG 72, Y=+338..+482 — ZERO brick notches, matches #3, #5, #13!)
     _place_qtr_cyl(model, "30562", COL_UPPER, Z_MAST, y_plate(80), "Q1", "m3_shell_outboard")

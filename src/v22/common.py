@@ -249,6 +249,19 @@ def audit_technic_obb_collisions(
                     )
                     e = (max(0.2, 0.5 * (x1 - x0) - shrink), max(0.2, 0.5 * (y1 - y0) - shrink), max(0.2, 0.5 * (z1 - z0) - shrink))
                     return (c, axes, e)
+                def _mk_arc45(r_in, r_out, y0, y1, half_w=21.0):
+                    s = 0.7071067811865476
+                    rm = 0.5 * (r_in + r_out)
+                    lcx, lcy, lcz = rm * s, 0.5 * (y0 + y1), -rm * s
+                    c = (
+                        pp.tx + r[0] * lcx + r[1] * lcy + r[2] * lcz,
+                        pp.ty + r[3] * lcx + r[4] * lcy + r[5] * lcz,
+                        pp.tz + r[6] * lcx + r[7] * lcy + r[8] * lcz,
+                    )
+                    ax_u = ((r[0] - r[2]) * s, (r[3] - r[5]) * s, (r[6] - r[8]) * s)
+                    ax_v = ((r[0] + r[2]) * s, (r[3] + r[5]) * s, (r[6] + r[8]) * s)
+                    e = (max(0.2, 0.5 * (r_out - r_in) - shrink), max(0.2, 0.5 * (y1 - y0) - shrink), max(0.2, half_w - shrink))
+                    return (c, (ax_u, axes[1], ax_v), e)
                 if pp.part_key == "18938":
                     return [
                         _mk(-76.7, 76.7, -10.0, 10.0, -76.7, 76.7),
@@ -309,18 +322,19 @@ def audit_technic_obb_collisions(
                         _mk(-140.0,-132.0,  8.0, 88.0,  -30.0,  10.0),   # Left rear glass wall
                         _mk( 132.0, 140.0,  8.0, 88.0,  -30.0,  10.0),   # Right rear glass wall
                     ]
-                if pp.part_key == "48092":
-                    # Quarter-cylinder brick wall (R_in=60, R_out=80, hollow center R<58)
+                if pp.part_key in ("48092", "27507"):
+                    # Exact circular quarter-ring (R_in=60, R_out=80, hollow center R<60)
+                    h_q = 24.0 if pp.part_key == "48092" else 8.0
                     return [
-                        _mk(60.0, 80.0, 0.0, 24.0, -40.0,   0.0),
-                        _mk(40.0, 72.0, 0.0, 24.0, -72.0, -40.0),
-                        _mk( 0.0, 40.0, 0.0, 24.0, -80.0, -60.0),
+                        _mk(60.0, 80.0, 0.0, h_q, -40.0,   0.0),
+                        _mk_arc45(58.5, 80.0, 0.0, h_q, half_w=21.0),
+                        _mk( 0.0, 40.0, 0.0, h_q, -80.0, -60.0),
                     ]
                 if pp.part_key == "30562":
-                    # Quarter-cylinder 4x4x6 tall wall panel (R_in=70, R_out=80, hollow center R<60)
+                    # Exact circular 4x4x6 tall wall panel (R_in=70, R_out=80, hollow center R<60)
                     return [
                         _mk(68.0, 80.0,   0.0, 144.0, -40.0,   0.0),
-                        _mk(42.0, 74.0,   0.0, 144.0, -74.0, -42.0),
+                        _mk_arc45(67.0, 80.0, 0.0, 144.0, half_w=21.0),
                         _mk( 0.0, 40.0,   0.0, 144.0, -80.0, -68.0),
                         _mk(60.0, 80.0,   0.0,   8.0, -20.0,   0.0),
                         _mk( 0.0, 20.0,   0.0,   8.0, -80.0, -60.0),
@@ -362,9 +376,15 @@ def audit_technic_obb_collisions(
                         _mk(-80.0,-56.0,  84.0, 144.0, -56.0,   0.0),
                         _mk( 56.0, 80.0,  84.0, 144.0, -56.0,   0.0),
                     ]
+                if pp.part_key == "11477":
+                    # Slope Brick Curved 2x1: low end Z[-20,0] spans Y[-16,0]; high end Z[0,+20] steps over 1 plate (Y[-16,-8])!
+                    return [
+                        _mk(-10.0, 10.0, -16.0,  0.0, -20.0,  0.0),
+                        _mk(-10.0, 10.0, -16.0, -8.0,   0.0, 20.0),
+                    ]
                 return None
 
-            _STEPPED_KEYS = {"18938", "18939", "99009", "99010", "92693", "48989", "22169", "52730", "22961", "67759", "48092", "30562", "85080", "49612", "88293", "48310"}
+            _STEPPED_KEYS = {"18938", "18939", "99009", "99010", "92693", "48989", "22169", "52730", "22961", "67759", "48092", "27507", "30562", "85080", "49612", "88293", "48310", "11477"}
             if ki in _STEPPED_KEYS:
                 if not any(
                     obb_overlap(sub, obbs[j]) and not (kj in HOLLOW_FRAME_KEYS and _inside_hollow_frame_window(pj, sub))
@@ -614,7 +634,7 @@ SYS_Y_BOT: Dict[str, float] = {
     "43712": 24.0, "43713": 24.0, "49612": 64.0, "88293": 48.0,
     "43710": 24.0, "43711": 24.0, "41747": 24.0, "41748": 24.0, "47753": 24.0,
     "80177": 24.0, "80178": 24.0,
-    "3040b": 24.0, "3039": 24.0, "3038": 24.0, "3037": 24.0, "3045": 24.0,
+    "3040b": 24.0, "28192": 24.0, "25269": 8.0, "3039": 24.0, "3038": 24.0, "3037": 24.0, "3045": 24.0,
     "4286": 24.0, "3298": 24.0, "3675": 24.0, "3660": 24.0, "3665": 24.0, "3747b": 24.0,
     "3700": 24.0, "3701": 24.0, "3702": 24.0, "3703": 24.0, "3894": 24.0, "3895": 24.0,
     "32000": 24.0, "6541": 24.0,
