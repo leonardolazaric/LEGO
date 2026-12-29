@@ -41,7 +41,7 @@ def _clone_part_shifted(p, dx: float, mirror_x: bool = False, tag_prefix: str = 
             "43722": "43723", "43723": "43722",
             "41769": "41770", "41770": "41769",
         }
-        if q.part_key in ("48092", "30562", "85080", "49612", "30565"):
+        if q.part_key in ("48092", "30562", "85080", "49612", "88293", "30565"):
             # Diagonal-symmetric across local x = -z: M_diag = [[0,0,-1],[0,1,0],[-1,0,0]] (det=-1)
             # -> R' = S_x * R * M_diag has det=+1 and maps Q1<->Q2, Q4<->Q3 with 0.000 LDU error!
             q.rot = (
