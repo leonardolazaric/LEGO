@@ -68,9 +68,9 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 3010.dat,3010,3010,Brick 1 x 4,Light Bluish Gray,71,86,2
 3031.dat,3031,3031,Plate 4 x 4,Dark Bluish Gray,72,85,2
 3068b.dat,3068b,3068b,Tile 2 x 2 with Groove,Dark Bluish Gray,72,85,2
-32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Black,0,11,2
 32270.dat,32270,32270,Technic Gear 12 Tooth Double Bevel,Yellow,14,3,2
 32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Light Bluish Gray,71,86,2
+32474.dat,32474,32474,Technic Ball Joint with Axlehole Blind,Black,0,11,2
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Dark Bluish Gray,72,85,2
 3623.dat,3623,3623,Plate 1 x 3,Dark Bluish Gray,72,85,2
 3706.dat,3706,3706,Technic Axle 6,Black,0,11,2
@@ -88,12 +88,12 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 3069b.dat,3069b,3069b,Tile 1 x 2 with Groove,Black,0,11,1
 32062.dat,32062,32062,Technic Axle 2 Notched,Black,0,11,1
 32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Red,4,5,1
-32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Red,4,5,1
-32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Yellow,14,3,1
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Orange,25,4,1
+32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Yellow,14,3,1
 3648b.dat,3648b,3648,Technic Gear 24 Tooth,Light Bluish Gray,71,86,1
 3666.dat,3666,3666,Plate 1 x 6,Dark Bluish Gray,72,85,1
 4032a.dat,4032a,4032,Plate Round 2 x 2 with Axle Hole,Black,0,11,1
+40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Red,4,5,1
 53585.dat,53585,53585,Technic Ball Joint with Through Axle Hole,Light Bluish Gray,71,86,1
 64179.dat,64179,64179,Technic Beam Frame 5 x 7 with 3 x 5 Opening Thick,Black,0,11,1
 6536.dat,6536,6536,Technic Axle and Pin Connector Perpendicular,Light Bluish Gray,71,86,1

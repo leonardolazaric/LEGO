@@ -133,6 +133,7 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 2736.dat,2736,2736,Technic Axle Towball,Light Bluish Gray,71,86,6
 2739a.dat,32005a,2739a,Technic Steering Link 6L,Yellow,14,3,6
 32270.dat,32270,32270,Technic Gear 12 Tooth Double Bevel,Yellow,14,3,6
+32474.dat,32474,32474,Technic Ball Joint with Axlehole Blind,Black,0,11,6
 32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Black,0,11,6
 3623.dat,3623,3623,Plate 1 x 3,Light Bluish Gray,71,86,6
 3706.dat,3706,3706,Technic Axle 6,Black,0,11,6
@@ -153,7 +154,6 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 3010.dat,3010,3010,Brick 1 x 4,Light Bluish Gray,71,86,4
 3039.dat,3039,3039,Slope 45 2 x 2,Trans-Black,40,13,4
 32062.dat,32062,32062,Technic Axle 2 Notched,Black,0,11,4
-32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Black,0,11,4
 3700.dat,3700,3700,Technic Brick 1 x 2,Dark Bluish Gray,72,85,4
 3958.dat,3958,3958,Plate 6 x 6,Dark Bluish Gray,72,85,4
 4162.dat,4162,4162,Tile 1 x 8,Black,0,11,4
@@ -188,15 +188,14 @@ LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLin
 3070b.dat,3070b,3070b,Tile 1 x 1 with Groove,Trans-Light Blue,41,15,2
 32073.dat,32073,32073,Technic Axle 5,Black,0,11,2
 32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Red,4,5,2
-32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Red,4,5,2
-32474.dat,32474,32474,Technic Ball Joint with Axlehole Blind,Black,0,11,2
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Black,0,11,2
-32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Yellow,14,3,2
 32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Orange,25,4,2
+32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Yellow,14,3,2
 32525.dat,32525,32525,Technic Beam 1 x 11 Thick,Dark Bluish Gray,72,85,2
 3623.dat,3623,3623,Plate 1 x 3,Black,0,11,2
 3894.dat,3894,3894,Technic Brick 1 x 6,Dark Bluish Gray,72,85,2
 4032a.dat,4032a,4032,Plate Round 2 x 2 with Axle Hole,Black,0,11,2
+40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Red,4,5,2
 4477.dat,4477,4477,Plate 1 x 10,Black,0,11,2
 4519.dat,4519,4519,Technic Axle 3,Black,0,11,2
 4716.dat,4716,4716,Technic Worm Gear 2L,Black,0,11,2

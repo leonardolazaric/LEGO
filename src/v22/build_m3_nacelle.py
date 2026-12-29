@@ -739,11 +739,13 @@ def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: fl
     model.place_ldu("3708", BLACK, p_ctrl_A[0], y_ctrl_A - 84.0, p_ctrl_A[2], R_PIN_Y, custom_shape="m3_rotor_ctrl")
     model.place_ldu("3708", BLACK, p_ctrl_B[0], y_ctrl_B - 104.0, p_ctrl_B[2], R_PIN_Y, custom_shape="m3_rotor_ctrl")
 
-    # --- 3C. RECESSED REAR MANUAL COLLECTIVE (YELLOW) & CYCLIC (RED) CONTROL BAY (Y=+90..+170, Z <= +34, 0 mm SWELL!) ---
+    # --- 3C. ERGONOMIC REAR MANUAL COLLECTIVE (YELLOW) & CYCLIC (RED) THROTTLE LEVERS (Z=+70, 32474 SPHERICAL KNOBS!) ---
     R_6536_BAY  = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, 1.0, 0.0))  # pinhole Y, -Z offset -> X axlehole!
     R_BEAM_Z_HX = orient_axes((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # length Z, holes X
     R_43093_PX  = orient_axes(( 1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0,  1.0)) # pin +X, axle -X
     R_43093_NX  = orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0)) # pin -X, axle +X
+    R_KNOB_PX   = orient_axes((0.0,  1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0)) # 32474 axlehole faces +X
+    R_KNOB_NX   = orient_axes((0.0, -1.0, 0.0), ( 1.0, 0.0, 0.0), (0.0, 0.0, 1.0)) # 32474 axlehole faces -X
 
     model.place_ldu("32316", DBG,    0.0, 180.0, -30.0, R_BEAM_X_HY, custom_shape="m3_rotor_ctrl")  # X=-40..+40 on rear tie-rods (clears levers!)
     model.place_ldu("3705",  BLACK,  0.0, 150.0, -30.0, R_PIN_Y,     custom_shape="m3_rotor_ctrl")  # 4L: Y=110..190 locks 32316+3713+2x6536!
@@ -754,23 +756,24 @@ def build_m3_nacelle(coll_ldu: float = 0.0, pitch_deg: float = 0.0, roll_deg: fl
     R_LEV_COLL = rot_x_ldraw(coll_ldu * 2.0)   # Pull YELLOW Collective UP -> raises swashplate & increases blade pitch!
     R_LEV_CYC  = rot_x_ldraw(-pitch_deg * 1.6) # Deflect RED Cyclic DOWN -> moves grip away from YELLOW & pitches swashplate!
 
-    # 1) YELLOW COLLECTIVE LEVER (32523 3L @ X=-20, Y=+140, Z=-50..-10 — clears 32270 bevel by +16 LDU!) -> YELLOW rocker @ X=+40!
+    # 1) YELLOW COLLECTIVE LEVER (32524 7L @ X=-20, Y=+140, Z=-50..+70 -> protruding +36 LDU aft w/ 32474 knob!) -> YELLOW rocker @ X=+40!
     model.place_ldu("3705",   BLACK,  10.0, 140.0, -50.0, mat_mul(R_LEV_COLL, R_PIN_X),     custom_shape="m3_rotor_ctrl")  # 4L: X=-30..+50
-    lx, ly, lz = apply_ldraw_rot_math(R_LEV_COLL, 0.0, 0.0, 20.0)
-    model.place_ldu("32523",  YELLOW,-20.0 + lx, 140.0 + ly, -50.0 + lz, mat_mul(R_LEV_COLL, R_BEAM_Z_HX), custom_shape="m3_rotor_ctrl")  # Z=-50..-10
-    kx, ky, kz = apply_ldraw_rot_math(R_LEV_COLL, 0.0, 0.0, 40.0)
-    model.place_ldu("43093",  BLACK, -10.0 + kx, 140.0 + ky, -50.0 + kz, mat_mul(R_LEV_COLL, R_43093_NX),  custom_shape="m3_rotor_ctrl")
-    model.place_ldu("32123b", BLACK,  -5.0 + kx, 140.0 + ky, -50.0 + kz, mat_mul(R_LEV_COLL, R_GEAR_X),    custom_shape="m3_rotor_ctrl")  # grip knob @ Z=-10!
+    lx, ly, lz = apply_ldraw_rot_math(R_LEV_COLL, 0.0, 0.0, 60.0)
+    model.place_ldu("32524",  YELLOW,-20.0 + lx, 140.0 + ly, -50.0 + lz, mat_mul(R_LEV_COLL, R_BEAM_Z_HX), custom_shape="m3_rotor_ctrl")  # Z=-50..+70!
+    kx, ky, kz = apply_ldraw_rot_math(R_LEV_COLL, 0.0, 0.0, 120.0)
+    model.place_ldu("43093",  BLACK, -30.0 + kx, 140.0 + ky, -50.0 + kz, mat_mul(R_LEV_COLL, R_43093_PX),  custom_shape="m3_rotor_ctrl")
+    model.place_ldu("32474",  BLACK, -44.0 + kx, 140.0 + ky, -50.0 + kz, mat_mul(R_LEV_COLL, R_KNOB_PX),   custom_shape="m3_rotor_ctrl")  # ergonomic knob @ Z=+70!
     rx_c, ry_c, rz_c = apply_ldraw_rot_math(R_LEV_COLL, 0.0, 0.0, 20.0)
     model.place_ldu("6536",   YELLOW, 40.0 + rx_c, 140.0 + ry_c, -50.0 + rz_c, mat_mul(R_LEV_COLL, R_6536_BAY), custom_shape="m3_rotor_ctrl")  # Z=-59..-21 compact cam-rocker!
     model.place_ldu("32123b", YELLOW, p_ctrl_A[0], y_ctrl_A - 198.0, p_ctrl_A[2], R_GEAR_Y, custom_shape="m3_rotor_ctrl")  # pushrod foot!
 
-    # 2) RED CYCLIC LEVER + PITCH ROCKER (monolithic 32316 5L @ X=+20, Y=+120, Z=-90..-10) directly engaging Pushrod B (+20,-90)!
+    # 2) RED CYCLIC LEVER + PITCH ROCKER (monolithic 40490 9L @ X=+20, Y=+120, Z=-90..+70 -> protruding +36 LDU aft w/ 32474 knob!)
     model.place_ldu("32062",  BLACK,  10.0, 120.0, -50.0, mat_mul(R_LEV_CYC, R_PIN_X),     custom_shape="m3_rotor_ctrl")   # 2L: X=-10..+30
-    model.place_ldu("32316",  RED,    20.0, 120.0, -50.0, mat_mul(R_LEV_CYC, R_BEAM_Z_HX), custom_shape="m3_rotor_ctrl")   # Z=-90..-10!
-    qx, qy, qz = apply_ldraw_rot_math(R_LEV_CYC, 0.0, 0.0, 40.0)
-    model.place_ldu("43093",  BLACK,  10.0 + qx, 120.0 + qy, -50.0 + qz, mat_mul(R_LEV_CYC, R_43093_PX),  custom_shape="m3_rotor_ctrl")
-    model.place_ldu("32123b", BLACK,   5.0 + qx, 120.0 + qy, -50.0 + qz, mat_mul(R_LEV_CYC, R_GEAR_X),    custom_shape="m3_rotor_ctrl")   # grip knob @ Z=-10!
+    cx, cy, cz = apply_ldraw_rot_math(R_LEV_CYC, 0.0, 0.0, 40.0)
+    model.place_ldu("40490",  RED,    20.0 + cx, 120.0 + cy, -50.0 + cz, mat_mul(R_LEV_CYC, R_BEAM_Z_HX), custom_shape="m3_rotor_ctrl")   # Z=-90..+70!
+    qx, qy, qz = apply_ldraw_rot_math(R_LEV_CYC, 0.0, 0.0, 120.0)
+    model.place_ldu("43093",  BLACK,  30.0 + qx, 120.0 + qy, -50.0 + qz, mat_mul(R_LEV_CYC, R_43093_NX),  custom_shape="m3_rotor_ctrl")
+    model.place_ldu("32474",  BLACK,  44.0 + qx, 120.0 + qy, -50.0 + qz, mat_mul(R_LEV_CYC, R_KNOB_NX),   custom_shape="m3_rotor_ctrl")   # ergonomic knob @ Z=+70!
     model.place_ldu("32123b", RED,    p_ctrl_B[0], y_ctrl_B - 210.0, p_ctrl_B[2], R_GEAR_Y, custom_shape="m3_rotor_ctrl")  # pushrod foot (+153)!
 
     # --- 3D. 57585 120-DEG LIVE FEATHERING ROTOR HEAD + 3x 32005a PITCH LINKS + 3x SOLID 31L FEATHERING BLADES (99013p02) ---
