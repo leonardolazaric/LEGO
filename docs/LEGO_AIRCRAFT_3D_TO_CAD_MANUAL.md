@@ -57,6 +57,12 @@ Quando la fusoliera ha larghezza `≤ 6–8 stud` (tipico dei caccia, idrocorsa 
 | **5** | **Montanti Obliqui Fuori Griglia (Clip + Bar)** | Montanti cabane fusoliera→ala o castello motore a qualunque angolo | `60470b`, `4085d`, `60478`, `63868`, `3023` | `build_clip_bar_strut()` |
 | **6** | **Deriva Sottile (`1 stud`) & Micro-Cilindri** | Timone/deriva sottile con bande colore; doppi montanti galleggianti / scarichi | `87087`, `47905`, `11477`, `64567` (lightsaber hilt), `3062b` | `build_thin_snot_fin()`, `build_twin_hilt_struts()` |
 
+3. **Le 4 Regole di Selezione Pezzi AFOL (da applicare sopra gli idiomi)**:
+   - **Giunto fisico obbligatorio su ogni `LocalFrame` ruotato**: non ruotare mai un sotto-assieme "in aria"; inserire sempre le cerniere reali (`2429`/`2430`) all'origine di rotazione e chiudere la fessura a V risultante con `wedge plate` (`41769`/`41770` o `43722`/`43723`).
+   - **Piastre monolitiche vs strisce parallele**: per ali e ponti strutturali preferire sempre piastre larghe (`3030` 4×10, `3035` 4×8) invece di più file strette affiancate (`2×8`), massimizzando la rigidità flessionale e riducendo i pezzi.
+   - **Matching sul raggio di curvatura reale**: quando il contorno 2D ha un arco continuo di raggio `R ≈ 3–4 stud` (es. tip alari ellittiche), usare i pezzi curvi nativi **`30565` (quarter-round 4×4)** o **`30357` (3×3)** + **`14719` (corner tile 2×2)** anziché approssimare con spezzate dritte.
+   - **Attacchi funzionali integrati**: integrare direttamente i clip (`60470b`) e i punti d'aggancio del modulo successivo già nello strato strutturale del modulo ospite.
+
 ---
 
 ## 2. Fase 1 — Calibrazione della Mesh 3D, Scelta Scala e Contratto di Griglia

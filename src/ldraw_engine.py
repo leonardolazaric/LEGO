@@ -591,6 +591,15 @@ PARTS: Dict[str, PartSpec] = {
                       (-10.0, 50.0, 0.0, 8.0, -10.0, 50.0), (3, 1, 3), shape="plate_round_3x3", solid_voxels=False),
     "99013p02": PartSpec("99013p02.dat", "99013pat0002", "99013pb02", "Technic Rotor Blade 31L with Beam 3L & Yellow Tip",
                          (-49.3, 19.2, -587.8, 29.0, -10.0, 10.0), (4, 31, 1), shape="rotor_blade_31l", solid_voxels=False),
+    # AFOL Hinge, Corner Tile & Clip parts (from MOC-116736 / Section 1.1)
+    "2429": PartSpec("2429.dat", "2429", "2429", "Hinge Plate 1 x 4 Swivel Base",
+                     (-10.0, 30.0, 0.0, 8.0, -10.0, 30.0), (2, 1, 2), shape="hinge_base", solid_voxels=False),
+    "2430": PartSpec("2430.dat", "2430", "2430", "Hinge Plate 1 x 4 Swivel Top",
+                     (-10.0, 30.0, 0.0, 8.0, -10.0, 30.0), (2, 1, 2), shape="hinge_top", solid_voxels=False),
+    "14719": PartSpec("14719.dat", "14719", "14719", "Tile 2 x 2 Corner",
+                      (-20.0, 20.0, 0.0, 8.0, -20.0, 20.0), (2, 1, 2), shape="tile_corner_2x2", solid_voxels=False),
+    "60470b": PartSpec("60470b.dat", "60470b", "60470b", "Plate 1 x 2 with Clips Horizontal (Open O Clips)",
+                       (-20.0, 20.0, 0.0, 8.0, -10.0, 20.0), (2, 1, 1), shape="plate_clip_1x2", solid_voxels=False),
 }
 
 
