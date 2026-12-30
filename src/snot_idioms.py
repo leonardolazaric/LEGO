@@ -270,8 +270,8 @@ def build_hinged_swept_wing(
     # Curved-slope airfoil skin along leading & trailing edges (2x2 curved `15068`)
     for s_idx in range(0, span_studs - 1, 2):
         lx = side * (s_idx + 1.0) * STUD
-        frame.place(model, "15068", color, lx, PLATE, -STUD, local_rot=rot_y(180))
-        frame.place(model, "15068", color, lx, PLATE, +STUD, local_rot=I3)
+        frame.place(model, "15068", color, lx, PLATE, -STUD, local_rot=I3)
+        frame.place(model, "15068", color, lx, PLATE, +STUD, local_rot=rot_y(180))
         placed += 2
 
     return placed

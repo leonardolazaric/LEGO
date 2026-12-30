@@ -10,13 +10,14 @@
 
 Questo manuale codifica la metodologia validata nello sviluppo di modelli aeronautici LEGO complessi in scala da esposizione/tecnica (es. **MV-22B Osprey 1:17,03 — 6.479 pezzi, 4 moduli indipendenti, `0/0/0 CLEAN`, `100%` catena rigida, `EAI 86,6/100`, IoU 3-viste `85,6%`**).
 
-### Le 6 Regole Ferree (da non violare mai)
+### Le 7 Regole Ferree (da non violare mai)
 1. **Zero "muretto di mattoni" e zero buchi**: non usare voxelizzazione grezza (brick-by-brick a scalini) né soli pannelli Technic a curvatura singola che lasciano vuoti. Applicare il **Metodo D (Patch-First Smooth Hybrid)**.
 2. **Solo parti LEGO reali e colori realmente prodotti**: ogni coppia `(part_id, color_id)` deve esistere nel catalogo ufficiale LDraw/Rebrickable/BrickLink.
 3. **Costruibilità fisica al 100%**: nessun pezzo fluttuante, nessun incastro "per magia", nessuna compenetrazione. Ogni modulo deve superare **`0/0/0 CLEAN`** e **`100%` in `1` sola catena meccanica rigida**.
 4. **Riferimenti autentici**: usare **esclusivamente** la mesh 3D target, disegni tecnici originali (3-viste / sezioni) e foto reali del velivolo. **Mai** usare immagini divulgative generate con AI come riferimento geometrico.
 5. **Audit su mesh reale `.dat`, mai su bounding box**: ogni confronto di silhouette, sezione e normali deve caricare i triangoli reali LDraw (`complete.zip`).
 6. **Ispezione visiva obbligatoria**: nessun modulo è "finito" finché i rendering real-mesh (LeoCAD headless, 4 viste + Hero 3/4 + cutaway) e le heatmap di sezione non sono stati **esaminati visivamente** per individuare gradini, spigolosità, gap ottici o disallineamenti.
+7. **VINCOLO ASSOLUTO — Sensore Chiuso sul Render Reale (mai poligoni approssimanti)**: nei progetti LEGO, ogni metrica geometrica (`IoU`, `Area Dislocata`, `Strip-by-Strip`, `Wingtip IoU`, `AR`, `HD95`) e ogni overlay di verifica **DEVE** essere calcolato esclusivamente sulla maschera pixel del **render ortografico reale di LeoCAD** (o sui triangoli reali `.dat` esportati dal `.mpd`). È **vietato** sostituire il modello LEGO con poligoni 2D disegnati a mano o sagome derivate/idealizzate per "fare prima": se il render reale non è stato generato, la metrica non è valida.
 
 ---
 
@@ -196,7 +197,13 @@ Caricare i **triangoli reali** di ogni file `.dat` da `complete.zip` (ricorsivam
    - **Cross-Sections (Station Cuts, `Z = cost`)**: 6–8 stazioni chiave → calcola `IoU %`, `Underfill %`, `Overfill %`, `ΔArea %`.
    - **Waterlines (Piani orizzontali, `Y = cost`)**: verifica la rastremazione in pianta (muso, spalle cabina, fianchi).
    - **Buttock Lines (Piani longitudinali, `X = cost`)**: verifica i profili dorsali/ventrali e la transizione parabrezza→tetto.
-3. **Exterior Aesthetics Index (`EAI`, scala `0–100`)**:
+3. **Metriche Locali di Proporzione & Alta Curvatura (Anti-Appiattimento)**:
+   - L'IoU globale e l'Area Dislocata totale sono sufficienti solo "da lontano": due forme con proporzioni diverse possono avere la stessa area. Per catturare errori di proporzione e punte/raccordi, calcolare sempre:
+     - **Profilo di Proporzioni Locali (Strip-by-Strip)**: dividere la silhouette in `N = 10–20` strisce lungo l'asse principale e misurare l'errore di larghezza/corda locale `|c_LEGO(x) - c_3D(x)| / c_3D(x)` (media e peggior striscia).
+     - **End-Zone / Wingtip IoU**: IoU calcolato solo sul `20%` esterno delle estremità (punte alari, muso, tip di coda), dove la curvatura è massima.
+     - **Errore Aspect Ratio (`ΔAR %`)**: scostamento di `apertura² / area` rispetto alla mesh 3D (target `< 10%`).
+     - **HD95 (Hausdorff 95° percentile)**: peggior distanza sul contorno in `%` della semi-apertura (penalizza picchi e gradini invece di mediarli via).
+4. **Exterior Aesthetics Index (`EAI`, scala `0–100`)**:
    $$\text{EAI} = 0{,}25\,S_{\text{smooth}} + 0{,}25\,S_{\text{norm}} + 0{,}20\,S_{\text{cont}} + 0{,}15\,S_{\text{perc}} + 0{,}15\,S_{\text{sem}}$$
    - **`S_smooth` (25%) — Levigatezza**: `60%` frazione di superficie esterna studless (tile + curved slopes + glass) + `40%` bassa densità di spigoli Sobel sul render Studio (`100 - max(0, edge_density - 0.08) * 320`).
    - **`S_norm` (25%) — Fedeltà delle normali di superficie**: angolo medio tra normale di ogni triangolo esterno LEGO e il triangolo più vicino sulla mesh 3D reale (premia doppie curvature continue e penalizza superfici piatte/a gradoni).
