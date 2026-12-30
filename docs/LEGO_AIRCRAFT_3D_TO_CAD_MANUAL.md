@@ -62,6 +62,7 @@ Quando la fusoliera ha larghezza `≤ 6–8 stud` (tipico dei caccia, idrocorsa 
    - **Piastre monolitiche vs strisce parallele**: per ali e ponti strutturali preferire sempre piastre larghe (`3030` 4×10, `3035` 4×8) invece di più file strette affiancate (`2×8`), massimizzando la rigidità flessionale e riducendo i pezzi.
    - **Matching sul raggio di curvatura reale**: quando il contorno 2D ha un arco continuo di raggio `R ≈ 3–4 stud` (es. tip alari ellittiche), usare i pezzi curvi nativi **`30565` (quarter-round 4×4)** o **`30357` (3×3)** + **`14719` (corner tile 2×2)** anziché approssimare con spezzate dritte.
    - **Attacchi funzionali integrati**: integrare direttamente i clip (`60470b`) e i punti d'aggancio del modulo successivo già nello strato strutturale del modulo ospite.
+   - **Residual-Mask Fitting (lo spazio vuoto chiama il pezzo)**: per riempire un raccordo asimmetrico (es. triangolo residuo tra arco `30565` e bordo d'uscita), calcolare la maschera residua $R = \text{Target}_{2D} \setminus \text{LEGO}_{\text{corrente}}$ sul render reale LeoCAD; il bounding box e il vettore baricentro $(\Delta x, \Delta y)$ di $R$ determinano univocamente il gemello chirale (`43722` vs `43723`), l'orientamento (`0°/90°/180°/270°`) e la posizione a filo (massimizzando `IoU(pezzo, R)` + `Solidity`).
 
 ---
 
