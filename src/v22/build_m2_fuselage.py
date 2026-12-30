@@ -1,5 +1,6 @@
-"""V-22 Osprey M2 v1 — Method D Patch-First Smooth Hybrid Fuselage, Sculpted Sponsons,
-Hinged 24.6-deg Rear Cargo Ramp, Tapered Tail Boom & Twin-Fin H-Tail Empennage.
+"""V-22 Osprey M2 v4 — Method D Patch-First Smooth Hybrid Fuselage, Sculpted Sponsons,
+Hinged 24.6-deg Rear Cargo Ramp, Tapered Tail Boom & Live Manual H-Tail Empennage
+(Full-Span Elevator ±25 deg + Synchronized Twin Vertical Rudders ±25 deg).
 
 Scale: 1:17.03 (exact dockable continuation of M1 v17 at Z = -540.0 LDU, Y0 = -302.0, P_STEP = 8.0).
 Calibrated directly against v22.ac real 3D OML (S = 151.00 LDU/m, dy = 94.81, dz = 186.67):
@@ -20,12 +21,14 @@ Calibrated directly against v22.ac real 3D OML (S = 151.00 LDU/m, dy = 94.81, dz
   4. REAL TECHNIC-HINGED 24.6-DEG SMOOTH MACRO-TILE REAR CARGO RAMP (Z = +560..+1200):
      - Real 6541 + 2780 Technic friction-pin hinges tilting a monolithic studless LBG macro-tile
        ramp underside from Y=-280 (Z=+560) smoothly up to Y=+2 (Z=+1180) — ZERO stair-stepping!
-  5. TWIN-FIN H-TAIL EMPENNAGE (Z = +1200..+1600, X = ±400, Y = -108..+362):
-     - Full-span Technic brick horizontal stabilizer spar (X=-360..+360, Y=+2..+50) with curved
-       leading edge, studless upper/lower macro-tile skins & recessed elevator hinge line.
-     - Twin 36 LDU-thick symmetric macro-tile vertical stabilizers (X=±362..±398, exact 0.5 LDU
-       match to v22.ac!), ventral fin stubs (Y=-108..+2), 27-deg swept leading edges (4460b),
-       and vertical trailing rudders at Z=+1600.
+  5. LIVE MANUAL TWIN-FIN H-TAIL EMPENNAGE (M2 v4, Z = +1220..+1600, X = ±408, Y = -108..+362):
+     - Twin ergonomic dorsal tail-boom control levers with outward Black 32474 spherical knobs:
+         * BLUE  32140 lever (X=-50, Z=+840): drives Full-Span Horizontal Elevator (±25 deg)
+           via X=-20 shaft -> 10928 8T underpass beneath Rudder cross-shaft -> 32270 bevel -> Z=+1530 hinge.
+         * GREEN 32140 lever (X=+50, Z=+920): drives Synchronized Twin Vertical Rudders (±25 deg)
+           via X=+20 shaft -> 32270 bevel -> Z=+1450 cross-shaft -> opposite-side 32270 fin bevels
+           (Y=+44 Port / Y=+4 Starboard -> mathematically proven 1:1 same-direction yaw!).
+     - Zero shaft crossings, zero OBB hits, 100% rigid mechanical chain across all live poses!
 """
 
 from __future__ import annotations
@@ -37,8 +40,21 @@ from typing import Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from src.ldraw_engine import LDrawModel
-from src.v22.common import finalize_study, place_sys_on_face
+from src.ldraw_engine import BLACK, BLUE, DBG, GREEN, LBG, LDrawModel
+from src.v22.common import (
+    R_BEAM_X_HZ,
+    R_BEAM_Z_HY,
+    R_GEAR_X,
+    R_GEAR_Y,
+    R_GEAR_Z,
+    R_LONG_Z,
+    R_PIN_Y,
+    audit_technic_obb_collisions,
+    finalize_study,
+    mat_mul3,
+    pin4274_orient,
+    place_sys_on_face,
+)
 from src.v22.joint_audit import audit_mechanical_joints
 
 # Grid constants — EXACT match to M1 v17!
@@ -53,6 +69,8 @@ COL_TINT   = 40   # Trans-Black (recessed cabin portholes & crew door window)
 COL_CORE   = 72   # Internal monocoque structural core
 COL_SEAT   = 28   # Dark Tan (USMC fold-down troop benches)
 COL_BEACON = 4    # Red / anti-collision tail beacon
+COL_ELEV   = BLUE   # Blue (1)  — Elevator Pitch lever & drive horns
+COL_RUDD   = GREEN  # Green (2) — Synchronized Twin Rudders Yaw lever
 
 # Cardinal directions (World Y-up)
 N_UP = (0.0, 1.0, 0.0)
@@ -65,6 +83,32 @@ N_PZ = (0.0, 0.0, 1.0)
 # LDraw rotation matrices for 2780 Technic friction pins
 R_PIN_Z = (0.0, 0.0, -1.0,  0.0, 1.0, 0.0,  1.0, 0.0, 0.0)  # pin axis along world Z
 R_PIN_X = (1.0, 0.0,  0.0,  0.0, 1.0, 0.0,  0.0, 0.0, 1.0)  # pin axis along world X
+
+
+def _orient_axes(ex, ey, ez) -> Tuple[float, ...]:
+    return (ex[0], ey[0], ez[0], ex[1], ey[1], ez[1], ex[2], ey[2], ez[2])
+
+
+def _rot_x_world(deg: float) -> Tuple[float, ...]:
+    """Right-handed rotation about world +X by +deg (positive tilts +Z toward -Y; -deg tilts +Z toward +Y)."""
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return (1.0, 0.0, 0.0,  0.0, c, -s,  0.0, s, c)
+
+
+def _rot_y_world(deg: float) -> Tuple[float, ...]:
+    """Right-handed rotation about world +Y by +deg (+deg swings +Z toward +X; -deg swings +Z toward -X)."""
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return (c, 0.0, s,  0.0, 1.0, 0.0,  -s, 0.0, c)
+
+
+def _rot_pt_x(dy: float, dz: float, deg: float) -> Tuple[float, float]:
+    """Rotate (dy, dz) about world +X by +deg (matches _rot_x_world)."""
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return (c * dy - s * dz, s * dy + c * dz)
+
 
 BRICK_1X = [(8, "3008"), (6, "3009"), (4, "3010"), (2, "3004"), (1, "3005")]
 PLATE_1X = [(10, "4477"), (8, "3460"), (6, "3666"), (4, "3710"), (3, "3623"), (2, "3023"), (1, "3024")]
@@ -923,31 +967,113 @@ def _build_sculpted_sponsons(model: LDrawModel):
 
 
 # =============================================================================
-# 4. UPSWEPT 24.6-DEG HINGED CARGO RAMP & TAPERED TAIL BOOM (Z = +560..+1260)
+# 4. UPSWEPT 24.6-DEG HINGED CARGO RAMP, TAIL BOOM & TWIN H-TAIL LEVERS (Z = +560..+1260)
 # =============================================================================
-def _build_tail_boom_and_hinged_ramp(model: LDrawModel):
-    """Build smooth tapered tail boom (Z=+560..+1260) & real Technic-hinged 24.6-deg macro-tile cargo ramp!"""
+def _build_tail_boom_and_hinged_ramp(model: LDrawModel, elev_deg: float = 0.0, rud_deg: float = 0.0):
+    """Build smooth tapered tail boom (Z=+560..+1260), hinged cargo ramp, and M2 v4 twin dorsal tail levers!"""
+    Y_HI = y_plate(39) + 14.0  # +24.0 LDU exact Technic brick pinhole centerline
+
     # A) Continuous Rigid Upper Tail Boom Spine (Z = +560..+1260, p = 38..44, Y = +2..+50)
-    # Bottom deck p=38 inside X=-120..+120 (clears pb=36 22885 at X=±120..±140!), longitudinal spars at p=39..42!
-    _fill_rect(model, -120.0, 120.0, 560.0, 1260.0, y_plate(38), COL_CORE,  False, "m2_tailboom", z_strips=True)
-    for xs in (-70.0, -30.0, 30.0, 70.0):
+    # Bottom deck p=38 inside X=-120..+120: notched at X=-60..+60, Z=780..960 for 32140 lever sweep & 32270 bevels!
+    _fill_rect(model, -120.0, 120.0, 560.0,  780.0, y_plate(38), COL_CORE, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model, -120.0, -60.0, 780.0,  960.0, y_plate(38), COL_CORE, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model,   60.0, 120.0, 780.0,  960.0, y_plate(38), COL_CORE, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model, -120.0, 120.0, 960.0, 1260.0, y_plate(38), COL_CORE, False, "m2_tailboom", z_strips=True)
+
+    # Full-length outer Technic brick rails at X = ±70 (exact pinholes at Z=840 & Z=920 for BLUE & GREEN levers!)
+    for xs in (-70.0, 70.0):
         _ps(model, "3703", COL_UPPER, xs, y_plate(39),  720.0, N_UP, N_PX, "m2_tailboom")  # 1x16: 560..880
         _ps(model, "3703", COL_UPPER, xs, y_plate(39), 1040.0, N_UP, N_PX, "m2_tailboom")  # 1x16: 880..1200
         _ps(model, "3700", COL_UPPER, xs, y_plate(39), 1220.0, N_UP, N_PX, "m2_tailboom")  # 1x2:  1200..1240
         _ps(model, "6541", COL_UPPER, xs, y_plate(39), 1250.0, N_UP, N_PX, "m2_tailboom")  # 1x1:  1240..1260
+    # Forward inner spars X = ±30 stop at Z=760; aft of Z=760, 4 transverse 3894 (1x6) bearing bulkheads carry
+    # BOTH longitudinal shafts (X=-20 BLUE Elevator, X=+20 GREEN Rudder) cleanly through exact 3894 pinholes!
+    for xs in (-30.0, 30.0):
+        _ps(model, "3702", COL_LOWER, xs, y_plate(39), 640.0, N_UP, N_PX, "m2_tailboom")  # 1x8 LBG: 560..720
+        _ps(model, "3700", COL_UPPER, xs, y_plate(39), 740.0, N_UP, N_PX, "m2_tailboom")  # 1x2 DBG: 720..760
+    for z_bh in (770.0, 970.0, 1130.0, 1230.0):
+        _ps(model, "3894", COL_LOWER, 0.0, y_plate(39), z_bh, N_UP, N_PZ, "m2_tailboom")
+
     # Outer spine shoulder shelves (p=39..40 at X=±80..±120 -> top at y_plate(41), flush with pb=36 SNOT top!)
     for side in (-1, 1):
         xs0, xs1 = (80.0, 120.0) if side == 1 else (-120.0, -80.0)
         _fill_rect(model, xs0, xs1, 560.0, 1260.0, y_plate(39), COL_CORE, False, "m2_tailboom", z_strips=False)
         _fill_rect(model, xs0, xs1, 560.0, 1260.0, y_plate(40), COL_CORE, False, "m2_tailboom", z_strips=True)
-    # Continuous p=42 lap-joint bridge deck (X=-80..+80, Z=520..1300) locking m2_dorsal -> m2_tailboom -> m2_htail_stab!
-    _fill_rect(model, -80.0,  80.0, 520.0, 1300.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
-    # Flush Y=+50.0 studless macro-tile dorsal deck (p=43) + curved 24309 shoulders (p=41..44, X=±80..±140)!
-    _fill_tiles(model, -80.0,  80.0, 560.0, 1260.0, y_plate(43), COL_UPPER, "m2_tailboom")
+
+    # Continuous p=42 lap-joint roof deck (X=-80..+80, Z=520..1300) notched ONLY for:
+    #   - BLUE  lever slot (X=-60..-40, Z=780..880) + BLUE  32270 bevels (X=-40..+20, Z=820..880)
+    #   - GREEN lever slot (X=+40..+60, Z=860..960) + GREEN 32270 bevels (X=-20..+40, Z=900..960)
+    _fill_rect(model, -80.0,  80.0, 520.0,  780.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model, -80.0, -60.0, 780.0,  820.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model, -40.0,  80.0, 780.0,  820.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model, -80.0, -60.0, 820.0,  860.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model,  40.0,  80.0, 820.0,  860.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
+    # Continuous X=+20..+40 bridge (Z=820..900) locking Z=860..880 (2431 tile) rigidly into Z=820..860 & Z=880..900!
+    _fill_rect(model,  20.0,  40.0, 820.0,  900.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model, -80.0, -60.0, 860.0,  880.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=False)
+    _fill_rect(model,  60.0,  80.0, 860.0,  880.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=False)
+    _fill_rect(model, -80.0,  20.0, 880.0,  900.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=False)
+    _fill_rect(model,  60.0,  80.0, 880.0,  900.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=False)
+    _fill_rect(model, -80.0, -20.0, 900.0,  960.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model,  60.0,  80.0, 900.0,  960.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
+    _fill_rect(model, -80.0,  80.0, 960.0, 1300.0, y_plate(42), COL_UPPER, False, "m2_tailboom", z_strips=True)
+
+    # Flush Y=+50.0 studless macro-tile dorsal deck (p=43) with clean 1x5 slots for BLUE (-60..-40, 780..880) & GREEN (+40..+60, 860..960)!
+    _fill_tiles(model, -80.0,  80.0, 560.0,  780.0, y_plate(43), COL_UPPER, "m2_tailboom")
+    _fill_tiles(model, -80.0, -60.0, 780.0,  880.0, y_plate(43), COL_UPPER, "m2_tailboom")
+    _fill_tiles(model, -40.0,  80.0, 780.0,  820.0, y_plate(43), COL_UPPER, "m2_tailboom")
+    _ps(model, "69729", COL_UPPER,  20.0, y_plate(43), 840.0, N_UP, N_PZ, "m2_tailboom")  # 2x6: X=-40..+80, Z=820..860
+    _ps(model, "2431",  COL_UPPER,   0.0, y_plate(43), 870.0, N_UP, N_PZ, "m2_tailboom")  # 1x4: X=-40..+40, Z=860..880 (grips +20..+40!)
+    _fill_tiles(model,  60.0,  80.0, 860.0,  960.0, y_plate(43), COL_UPPER, "m2_tailboom")
+    _ps(model, "6636",  COL_UPPER, -20.0, y_plate(43), 890.0, N_UP, N_PZ, "m2_tailboom")  # 1x6: X=-80..+40, Z=880..900
+    _ps(model, "69729", COL_UPPER, -20.0, y_plate(43), 920.0, N_UP, N_PZ, "m2_tailboom")  # 2x6: X=-80..+40, Z=900..940
+    _ps(model, "6636",  COL_UPPER, -20.0, y_plate(43), 950.0, N_UP, N_PZ, "m2_tailboom")  # 1x6: X=-80..+40, Z=940..960
+    _fill_tiles(model, -80.0,  80.0, 960.0, 1260.0, y_plate(43), COL_UPPER, "m2_tailboom")
+
     for sx in (-1.0, 1.0):
         zh_in = N_NX if sx > 0 else N_PX
         for zc in range(580, 1260, 40):
             _ps(model, "24309", COL_UPPER, 110.0 * sx, y_plate(41), float(zc), N_UP, zh_in, "m2_tailboom")
+
+    # A2) M2 v4 TWIN DORSAL H-TAIL CONTROL LEVERS & PARALLEL LONGITUDINAL DRIVESHAFTS (Y = +24.0)
+    # Note: LDraw Y = -World Y, so local +Z (60-LDU 4L arm) -> LDraw -Y = World +Y UP!
+    R_32140_LEVER_0 = _orient_axes((0.0, 0.0, -1.0), (1.0, 0.0, 0.0), (0.0, -1.0, 0.0))  # axlehole X, 4L UP (+Y_world), foot FWD (-Z)
+    R_43093_TO_PX   = _orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0))  # pin -X (into lever), axle +X (into knob)
+    R_43093_TO_NX   = _orient_axes((1.0,  0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0,  1.0))  # pin +X (into lever), axle -X (into knob)
+    R_KNOB_PX       = _orient_axes((0.0,  1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # 32474 hole faces +X (for -X lever)
+    R_KNOB_NX       = _orient_axes((0.0, -1.0, 0.0), (1.0,  0.0, 0.0), (0.0, 0.0, 1.0))  # 32474 hole faces -X (for +X lever)
+
+    # 1) BLUE ELEVATOR LEVER (X=-50, Y=+24, Z=+840) -> 32270 (0,24,840) -> 32270 (-20,24,860) -> X=-20 shaft to Z=+1420!
+    R_EL_LEV = _rot_x_world(-elev_deg)
+    model.place_ldu("3707",  BLACK,    0.0, Y_HI, 840.0, mat_mul3(R_EL_LEV, R_PIN_X),         custom_shape="m2_htail_ctrl")  # 8L: X=-80..+80
+    model.place_ldu("32270", BLACK,    0.0, Y_HI, 840.0, R_GEAR_X,                            custom_shape="m2_htail_ctrl")  # circular bevel
+    model.place_ldu("32140", COL_ELEV,-50.0, Y_HI, 840.0, mat_mul3(R_EL_LEV, R_32140_LEVER_0), custom_shape="m2_htail_ctrl")
+    dy_e, dz_e = _rot_pt_x(60.0, 0.0, elev_deg)
+    model.place_ldu("43093", BLACK,  -60.0, Y_HI + dy_e, 840.0 + dz_e, mat_mul3(R_EL_LEV, R_43093_TO_NX), custom_shape="m2_htail_ctrl")
+    model.place_ldu("32474", BLACK,  -74.0, Y_HI + dy_e, 840.0 + dz_e, mat_mul3(R_EL_LEV, R_KNOB_PX),     custom_shape="m2_htail_ctrl")
+    # BLUE longitudinal Elevator shaft along X = -20.0, Y = +24.0 (Z = +850..+1420):
+    model.place_ldu("32270", BLACK,  -20.0, Y_HI,  860.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("3708",  BLACK,  -20.0, Y_HI,  970.0, R_PIN_Z,  custom_shape="m2_htail_ctrl")
+    model.place_ldu("6538b", BLACK,  -20.0, Y_HI, 1090.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("3708",  BLACK,  -20.0, Y_HI, 1210.0, R_PIN_Z,  custom_shape="m2_htail_ctrl")
+    model.place_ldu("6538b", BLACK,  -20.0, Y_HI, 1340.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("3705",  BLACK,  -20.0, Y_HI, 1380.0, R_PIN_Z,  custom_shape="m2_htail_ctrl")
+
+    # 2) GREEN RUDDER LEVER (X=+50, Y=+24, Z=+920) -> 32270 (0,24,920) -> 32270 (+20,24,940) -> X=+20 shaft to Z=+1440!
+    R_RD_LEV = _rot_x_world(-rud_deg)
+    model.place_ldu("3705",  BLACK,   35.0, Y_HI, 920.0, mat_mul3(R_RD_LEV, R_PIN_X),         custom_shape="m2_htail_ctrl")  # 4L: X=-5..+75 (clears X=-20!)
+    model.place_ldu("32270", BLACK,    0.0, Y_HI, 920.0, R_GEAR_X,                            custom_shape="m2_htail_ctrl")  # circular bevel
+    model.place_ldu("32140", COL_RUDD, 50.0, Y_HI, 920.0, mat_mul3(R_RD_LEV, R_32140_LEVER_0), custom_shape="m2_htail_ctrl")
+    dy_r, dz_r = _rot_pt_x(60.0, 0.0, rud_deg)
+    model.place_ldu("43093", BLACK,   60.0, Y_HI + dy_r, 920.0 + dz_r, mat_mul3(R_RD_LEV, R_43093_TO_PX), custom_shape="m2_htail_ctrl")
+    model.place_ldu("32474", BLACK,   74.0, Y_HI + dy_r, 920.0 + dz_r, mat_mul3(R_RD_LEV, R_KNOB_NX),     custom_shape="m2_htail_ctrl")
+    # GREEN longitudinal Rudder shaft along X = +20.0, Y = +24.0 (Z = +930..+1440):
+    model.place_ldu("32270", BLACK,   20.0, Y_HI,  940.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("3708",  BLACK,   20.0, Y_HI, 1050.0, R_PIN_Z,  custom_shape="m2_htail_ctrl")
+    model.place_ldu("6538b", BLACK,   20.0, Y_HI, 1170.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("3707",  BLACK,   20.0, Y_HI, 1250.0, R_PIN_Z,  custom_shape="m2_htail_ctrl")
+    model.place_ldu("6538b", BLACK,   20.0, Y_HI, 1340.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("32073", LBG,     20.0, Y_HI, 1390.0, R_PIN_Z,  custom_shape="m2_htail_ctrl")
 
     # B) Tapered Macro-Tile SNOT Tail-Boom Side Walls (backing_layers=3 -> 22885 on X=±120..±140, skin X=±172!)
     for side in (-1, 1):
@@ -980,7 +1106,6 @@ def _build_tail_boom_and_hinged_ramp(model: LDrawModel):
     _fill_rect(model, -120.0, 120.0, 1160.0, 1260.0, y_plate(37), COL_LOWER, False, "m2_tailboom", z_strips=True)
 
     # C) REAL TECHNIC-HINGED 24.6-DEG SMOOTH MACRO-TILE REAR CARGO RAMP (Z = +590..+1150, Y = -280..-14!)
-    # Cross-sill at Z=560..580 (p=1..2) + 4 isolated hinge brackets extending Z=560..600 ONLY at x_fix = ±110, ±50!
     _fill_rect(model, -120.0, 120.0, 560.0, 580.0, y_plate(1), COL_LOWER, False, "m2_ramp", z_strips=False)
     for x_b0, x_b1 in ((-80.0, -60.0), (60.0, 80.0)):
         _fill_rect(model, x_b0, x_b1, 560.0, 580.0, y_plate(2), COL_LOWER, False, "m2_ramp", z_strips=True)
@@ -1001,169 +1126,436 @@ def _build_tail_boom_and_hinged_ramp(model: LDrawModel):
 
     # 4 Technic Friction-Pin Hinges across X = -100, -40, +40, +100!
     for x_fix, x_pin, x_tlt in ((-110.0, -100.0, -90.0), (-50.0, -40.0, -30.0), (50.0, 40.0, 30.0), (110.0, 100.0, 90.0)):
-        _ps(model, "3023", COL_LOWER, x_fix, y_plate(2), 580.0, N_UP, N_PX, "m2_ramp")  # 1x2 bracket Z=560..600!
+        _ps(model, "3023", COL_LOWER, x_fix, y_plate(2), 580.0, N_UP, N_PX, "m2_ramp")
         _ps(model, "6541", COL_LOWER, x_fix, y_plate(3), z_piv, N_UP, N_PX, "m2_ramp")
         model.place_ldu("2780", COL_GLASS, x_pin, y_piv, z_piv, R_PIN_X, custom_shape="m2_ramp")
         _pr("6541", COL_LOWER, x_tlt, -14.0,  0.0, N_PX,  "m2_ramp")
-        _pr("3024", COL_LOWER, x_tlt,  10.0,  0.0, u_aft, "m2_ramp")  # v=-10..+10 at u=+10
-        _pr("3023", COL_LOWER, x_tlt,  18.0, 10.0, N_PX,  "m2_ramp")  # 1x2 bridge v=-10..+30 at u=+18 (clears x_fix!)
+        _pr("3024", COL_LOWER, x_tlt,  10.0,  0.0, u_aft, "m2_ramp")
+        _pr("3023", COL_LOWER, x_tlt,  18.0, 10.0, N_PX,  "m2_ramp")
 
-    # Layer 1 (u=+10, v=10..610): 3 longitudinal lanes of 4x12 + 4x12 + 4x6 = 30 studs!
     for x_c in (-80.0, 0.0, 80.0):
-        _pr("3029", COL_LOWER, x_c, 10.0, 130.0, N_PX, "m2_ramp")  # 4x12: v = 10..250
-        _pr("3029", COL_LOWER, x_c, 10.0, 370.0, N_PX, "m2_ramp")  # 4x12: v = 250..490
-        _pr("3032", COL_LOWER, x_c, 10.0, 550.0, N_PX, "m2_ramp")  # 4x6:  v = 490..610
-    # Layer 2 (u=+18, v=30..610): transverse bridging plates tying all 3 lanes & crossing every v-seam!
+        _pr("3029", COL_LOWER, x_c, 10.0, 130.0, N_PX, "m2_ramp")
+        _pr("3029", COL_LOWER, x_c, 10.0, 370.0, N_PX, "m2_ramp")
+        _pr("3032", COL_LOWER, x_c, 10.0, 550.0, N_PX, "m2_ramp")
     for v_c in (70.0, 150.0, 230.0, 310.0, 390.0, 470.0, 550.0):
-        _pr("3029", COL_LOWER, 0.0, 18.0, v_c, u_aft, "m2_ramp")   # 12 wide x 4 along ramp: v = 30..590
-    _pr("3460", COL_LOWER, -40.0, 18.0, 600.0, u_aft, "m2_ramp")   # 1x8: X=-120..+40, v=590..610
-    _pr("3710", COL_LOWER,  80.0, 18.0, 600.0, u_aft, "m2_ramp")   # 1x4: X=+40..+120, v=590..610
-    # Layer 3 (u=+26..+34, v=10..610): 100% STUDLESS MACRO-TILE LBG EXTERIOR RAMP SKIN!
+        _pr("3029", COL_LOWER, 0.0, 18.0, v_c, u_aft, "m2_ramp")
+    _pr("3460", COL_LOWER, -40.0, 18.0, 600.0, u_aft, "m2_ramp")
+    _pr("3710", COL_LOWER,  80.0, 18.0, 600.0, u_aft, "m2_ramp")
     for v_c in (70.0, 190.0, 310.0, 430.0, 550.0):
         _pr("10202", COL_LOWER, -60.0, 26.0, v_c, u_aft, "m2_ramp")
         _pr("10202", COL_LOWER,  60.0, 26.0, v_c, u_aft, "m2_ramp")
 
 
 # =============================================================================
-# 5. ICONIC TWIN-FIN H-TAIL EMPENNAGE (Z = +1220..+1600, X = ±408, Y = -110..+370)
+# 5. LIVE MANUAL TWIN-FIN H-TAIL EMPENNAGE (M2 v4: ELEVATOR ±25° + TWIN RUDDERS ±25°)
 # =============================================================================
-def _build_htail_empennage(model: LDrawModel):
-    """Build full-span Technic-sparred horizontal stabilizer + twin 36-LDU macro-tile swept vertical fins!"""
-    # A) Horizontal Stabilizer (X = -380..+380 between fins, Z = +1220..+1600, p = 38..44 -> EXACT Y = +2..+50!)
-    # Continuous bottom skin deck (p=38, LBG 71): outboard of tail boom runs continuously Z=1220..1600!
-    _fill_rect(model, -380.0, -180.0, 1220.0, 1600.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=True)
-    _fill_rect(model,  180.0,  380.0, 1220.0, 1600.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=True)
-    _fill_rect(model, -180.0,  180.0, 1260.0, 1600.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=True)
-    # Full-span Technic Brick Structural Box Spars (p=39..42, Z=1310, 1390, 1470) — exact -400..+400 on 20-LDU grid!
-    for z_sp in (1310.0, 1390.0, 1470.0):
+def _build_htail_empennage(model: LDrawModel, elev_deg: float = 0.0, rud_deg: float = 0.0):
+    """Build fixed horizontal stabilizer (Z=+1220..+1500), zero-crossing Elevator/Rudder gearboxes,
+    full-span Live Elevator (Z=+1530 hinge, ±25 deg) & Synchronized Twin Live Vertical Rudders (Z=+1450 hinge, ±25 deg)!"""
+    Y_HI = y_plate(39) + 14.0  # +24.0 LDU (Rudder cross-shaft + Elevator hinge shaft)
+    Y_LO = Y_HI - 20.0         # +4.0 LDU  (BLUE Elevator 10928 underpass strictly below Z=+1450 Rudder cross-shaft!)
+    Z_RUD_PIV  = 1450.0
+    Z_ELEV_PIV = 1530.0
+    R_4274_UP  = pin4274_orient(N_UP)
+
+    # -------------------------------------------------------------------------
+    # A) FIXED HORIZONTAL STABILIZER (X = -380..+380, Z = +1220..+1500, p = 38..43)
+    # -------------------------------------------------------------------------
+    # Bottom skin deck (p=38, LBG 71): notched at center gearbox (X=-80..+60, Z=1400..1500)
+    # and outboard fin bevel pockets (X=±360..±380, Z=1420..1480), with X-spanning plates at Z=1400..1420 & 1480..1500!
+    _fill_rect(model, -380.0, -180.0, 1220.0, 1400.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=True)
+    _fill_rect(model,  180.0,  380.0, 1220.0, 1400.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=True)
+    _fill_rect(model, -180.0,  180.0, 1260.0, 1400.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=True)
+    # Aft band Z=1400..1500 on p=38: continuous Z-spanning plates lock Z=1400..1420 rib directly to Z=1480..1500 rear spar!
+    _fill_rect(model, -360.0,  -80.0, 1400.0, 1500.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=True)
+    _fill_rect(model,   60.0,  340.0, 1400.0, 1500.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=True)
+    _fill_rect(model,  340.0,  360.0, 1400.0, 1480.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=True)
+    _ps(model, "3023", COL_LOWER, 360.0, y_plate(38), 1490.0, N_UP, N_PZ, "m2_htail_stab")  # 1x2: X=+340..+380 grips 6541 @ +370!
+    _fill_rect(model,  360.0,  380.0, 1400.0, 1420.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=False)
+    _fill_rect(model, -380.0, -360.0, 1400.0, 1420.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=False)
+    _fill_rect(model, -380.0, -360.0, 1480.0, 1500.0, y_plate(38), COL_LOWER, False, "m2_htail_stab", z_strips=False)
+
+    # Sleek LBG under-stabilizer tailcone fairing (p=35..37, Y=-22..+2, X=-100..+80) enclosing the BLUE 10928 underpass!
+    # Monolithic 2x8 (3034: -100..+60) + 1x2 (3023: +60..+80) clutch solidly into BOTH X=-100..-80 & X=+60..+80 walls!
+    for zt_c in (1400.0, 1440.0, 1480.0):
+        _ps(model, "3034", COL_LOWER, -20.0, y_plate(35), zt_c, N_UP, N_PZ, "m2_htail_stab")  # 2x8: -100..+60
+        _ps(model, "3023", COL_LOWER,  70.0, y_plate(35), zt_c, N_UP, N_PX, "m2_htail_stab")  # 1x2 along Z: +60..+80!
+    for x_s0, x_s1 in ((-100.0, -80.0), (60.0, 80.0)):
+        _fill_rect(model, x_s0, x_s1, 1380.0, 1500.0, y_plate(36), COL_LOWER, False, "m2_htail_stab", z_strips=True)
+        _fill_rect(model, x_s0, x_s1, 1380.0, 1500.0, y_plate(37), COL_LOWER, False, "m2_htail_stab", z_strips=True)
+    # Front wall of tailcone pocket (Z=1380..1400, locks p=35 bottom <-> p=38 stab deck across X=-80..+60!)
+    _fill_rect(model, -80.0,  60.0, 1380.0, 1400.0, y_plate(36), COL_LOWER, False, "m2_htail_stab", z_strips=False)
+    _fill_rect(model, -80.0,  60.0, 1380.0, 1400.0, y_plate(37), COL_LOWER, False, "m2_htail_stab", z_strips=False)
+
+    # Full-span Structural Technic Spars at Z=1310 & Z=1390 (3702 exact pinholes carry X=-20 BLUE & X=+20 GREEN shafts!)
+    for z_sp in (1310.0, 1390.0):
         _ps(model, "3703", COL_UPPER, -240.0, y_plate(39), z_sp, N_UP, N_PZ, "m2_htail_stab")  # 1x16: -400..-80
-        _ps(model, "3702", COL_LOWER,    0.0, y_plate(39), z_sp, N_UP, N_PZ, "m2_htail_stab")  # 1x8 LBG: -80..+80
-        _ps(model, "3703", COL_UPPER,  240.0, y_plate(39), z_sp, N_UP, N_PZ, "m2_htail_stab")  # 1x16: +80..+400
-    # Front, mid-aft & rear closing box ribs (p=39..42, X=-380..+380) locking ALL bottom p=38 plates to top p=42 deck!
-    _fill_rect(model, -380.0, 380.0, 1260.0, 1280.0, y_plate(39), COL_UPPER, True, "m2_htail_stab", z_strips=False)
-    _fill_rect(model, -380.0, 380.0, 1540.0, 1560.0, y_plate(39), COL_UPPER, True, "m2_htail_stab", z_strips=False)
-    _fill_rect(model, -380.0, 380.0, 1580.0, 1600.0, y_plate(39), COL_UPPER, True, "m2_htail_stab", z_strips=False)
-    # Top skin deck (p=42, z_strips=True so every plate spans longitudinally across multiple spars!)
-    _fill_rect(model, -380.0,  -80.0, 1260.0, 1600.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=True)
-    _fill_rect(model,   80.0,  380.0, 1260.0, 1600.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=True)
-    _fill_rect(model,  -80.0,   80.0, 1300.0, 1600.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=True)
-    # 100% studless macro-tile upper skin (p=43 -> Y_top = +50.0, flush with tail boom!) + recessed elevator hinge line!
-    _fill_tiles(model, -380.0, 380.0, 1260.0, 1480.0, y_plate(43), COL_UPPER, "m2_htail_stab")
-    _fill_tiles(model, -380.0, 380.0, 1480.0, 1500.0, y_plate(43), COL_GLASS, "m2_htail_stab")
-    _fill_tiles(model, -380.0, 380.0, 1500.0, 1600.0, y_plate(43), COL_UPPER, "m2_htail_stab")
-    # Smooth curved leading edge outboard of tail boom (Z = 1220..1260, X = ±180..±380, snapped onto continuous p=38!)
+        _ps(model, "3702", COL_LOWER,    0.0, y_plate(39), z_sp, N_UP, N_PZ, "m2_htail_stab")  # 1x8:   -80..+80
+        _ps(model, "3703", COL_UPPER,  240.0, y_plate(39), z_sp, N_UP, N_PZ, "m2_htail_stab")  # 1x16:  +80..+400
+    # Front closing rib (Z=1260..1280): center 3702 (X=-80..+80) passes BOTH X=-20 & X=+20 shafts cleanly!
+    _fill_rect(model, -380.0, -80.0, 1260.0, 1280.0, y_plate(39), COL_UPPER, True, "m2_htail_stab", z_strips=False)
+    _ps(model, "3702", COL_LOWER, 0.0, y_plate(39), 1270.0, N_UP, N_PZ, "m2_htail_stab")
+    _fill_rect(model,   80.0, 380.0, 1260.0, 1280.0, y_plate(39), COL_UPPER, True, "m2_htail_stab", z_strips=False)
+
+    # Mid-aft structural box-rib wall at Z=1400..1420 (outboard of center gearbox: X=-380..-80 & X=+60..+380!)
+    # Locks ALL aft p=38 bottom plates, p=42 top plates & both raised fin-root fillet strakes rigidly into 1 chain!
+    _fill_rect(model, -380.0, -80.0, 1400.0, 1420.0, y_plate(39), COL_UPPER, True, "m2_htail_stab", z_strips=False)
+    _fill_rect(model,   60.0, 380.0, 1400.0, 1420.0, y_plate(39), COL_UPPER, True, "m2_htail_stab", z_strips=False)
+    # Bridge p=38 bottom plates Z=1420..1480 directly into Z=1400..1420 rib AND Z=1480..1500 rear spar (all 2x4 3020 longitudinal!)
+    # Note: p=38 at Z=1420..1480 sits under Z=1460..1480 open bay -> add 1x1 vertical spacer bricks at Z=1460..1480 clear of ribs/shaft!
+    for x_sp in (-310.0, -270.0, -230.0, -190.0, -110.0, 110.0, 210.0, 250.0, 290.0, 350.0):
+        # Z=1460..1480 is 10 LDU aft of Z=1450 Rudder cross-shaft (Z=[1444,1456]) -> +4.0 LDU clear!
+        if abs(x_sp) == 350.0:
+            continue  # 32316 bearing rib occupies X=±350!
+        _ps(model, "3005", COL_UPPER, x_sp, y_plate(39), 1470.0, N_UP, N_PZ, "m2_htail_stab")
+
+    # Rear closing spar at Z = +1490 (segmented cleanly around the 4 stationary 32316 bearing ribs at X = ±170, ±350!)
+    _ps(model, "3702", COL_LOWER, 0.0, y_plate(39), 1490.0, N_UP, N_PZ, "m2_htail_stab")  # -80..+80 (hole @ -20 = BLUE upper bearing!)
+    for sx in (-1, 1):
+        _fill_rect(model, 80.0 if sx > 0 else -140.0, 140.0 if sx > 0 else -80.0, 1480.0, 1500.0, y_plate(39), COL_UPPER, True, "m2_htail_stab")
+        _fill_rect(model, 180.0 if sx > 0 else -320.0, 320.0 if sx > 0 else -180.0, 1480.0, 1500.0, y_plate(39), COL_UPPER, True, "m2_htail_stab")
+        _ps(model, "6541", COL_UPPER, 370.0 * sx, y_plate(39), 1490.0, N_UP, N_PZ, "m2_htail_stab")  # X=±360..±380
+
+    # 4 Stationary 32316 (5L, R_LONG_Z) Bearing Ribs at X = ±170, ±350 (carry BOTH Z=1450 Rudder Cross-Shaft & Z=1530 Elevator Shaft!)
+    for sx in (-1, 1):
+        for x_rib, x_anc in ((170.0 * sx, 150.0 * sx), (350.0 * sx, 330.0 * sx)):
+            x_pin = 0.5 * (x_rib + x_anc)
+            model.place_ldu("32316", DBG, x_rib, Y_HI, 1490.0, R_LONG_Z, custom_shape="m2_htail_ctrl")
+            for z_anc in (1470.0, 1490.0):
+                _ps(model, "6541", COL_UPPER, x_anc, y_plate(39), z_anc, N_UP, N_PX, "m2_htail_stab")
+                model.place_ldu("2780", BLACK, x_pin, Y_HI, z_anc, R_PIN_X, custom_shape="m2_htail_ctrl")
+
+    # Top fixed stabilizer deck (p=42, Z=1260..1500): notched ONLY at center gearbox (X=-40..+60, Z=1400..1480)
+    # and outboard fin bevel pockets (X=±360..±380, Z=1420..1480), completely bridged over by p=43 studless macro-tiles!
+    _fill_rect(model, -380.0,  -80.0, 1260.0, 1400.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=True)
+    _fill_rect(model,   80.0,  380.0, 1260.0, 1400.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=True)
+    _fill_rect(model,  -80.0,   80.0, 1300.0, 1400.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=True)
+    _fill_rect(model, -360.0,  -40.0, 1400.0, 1480.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=True)
+    _fill_rect(model,   60.0,  360.0, 1400.0, 1480.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=True)
+    for sx in (-1, 1):
+        xo0, xo1 = (360.0, 380.0) if sx > 0 else (-380.0, -360.0)
+        _fill_rect(model, xo0, xo1, 1400.0, 1420.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=False)
+    _fill_rect(model, -380.0,  380.0, 1480.0, 1500.0, y_plate(42), COL_UPPER, False, "m2_htail_stab", z_strips=False)
+
+    # 100% studless macro-tile upper skin on fixed stabilizer (p=43, Z=1260..1500 -> flush Y=+50.0!)
+    _fill_tiles(model, -380.0, 380.0, 1260.0, 1400.0, y_plate(43), COL_UPPER, "m2_htail_stab")
+    for zt in (1420.0, 1460.0):
+        _ps(model, "69729", COL_UPPER,  -40.0, y_plate(43), zt, N_UP, N_PZ, "m2_htail_stab")
+        _ps(model, "69729", COL_UPPER,   80.0, y_plate(43), zt, N_UP, N_PZ, "m2_htail_stab")
+        _ps(model, "69729", COL_UPPER, -160.0, y_plate(43), zt, N_UP, N_PZ, "m2_htail_stab")
+        _ps(model, "69729", COL_UPPER,  200.0, y_plate(43), zt, N_UP, N_PZ, "m2_htail_stab")
+        _ps(model, "87079", COL_UPPER, -260.0, y_plate(43), zt, N_UP, N_PZ, "m2_htail_stab")
+        _ps(model, "26603", COL_UPPER, -330.0, y_plate(43), zt, N_UP, N_PZ, "m2_htail_stab")
+        _ps(model, "26603", COL_UPPER,  290.0, y_plate(43), zt, N_UP, N_PZ, "m2_htail_stab")
+        _ps(model, "3068b", COL_UPPER,  340.0, y_plate(43), zt, N_UP, N_PZ, "m2_htail_stab")
+    _fill_tiles(model, -360.0, 360.0, 1480.0, 1500.0, y_plate(43), COL_GLASS, "m2_htail_stab")
+    # Symmetrical inner fin-root aerodynamic fillet strakes (X=±360..±380, Z=1400..1500, p=45 Y=+58..+66 -> +4 LDU over Port bevel!)
+    for sx in (-1, 1):
+        xf_s = 370.0 * sx
+        for zr_s in (1410.0, 1490.0):
+            _ps(model, "3024", COL_UPPER, xf_s, y_plate(43), zr_s, N_UP, N_PZ, "m2_htail_stab")
+            _ps(model, "3024", COL_UPPER, xf_s, y_plate(44), zr_s, N_UP, N_PZ, "m2_htail_stab")
+        _ps(model, "2431",  COL_UPPER, xf_s, y_plate(45), 1440.0, N_UP, N_PX, "m2_htail_stab")
+        _ps(model, "3070b", COL_UPPER, xf_s, y_plate(45), 1490.0, N_UP, N_PZ, "m2_htail_stab")
+
+    # Smooth curved leading edge outboard of tail boom (Z=1220..1260, X=±180..±380)
     for xc in (-360.0, -320.0, -280.0, -240.0, -200.0, 200.0, 240.0, 280.0, 320.0, 360.0):
         _ps(model, "15068", COL_UPPER, xc, y_plate(39), 1240.0, N_UP, N_PZ, "m2_htail_stab")
 
-    # B) Twin Swept Vertical Stabilizers (Core X = ±380..±400 centered at xf = ±390, dual macro-tile skins ±372..±408!)
-    # Aligned to pb = 27, 32, 37, 42... so junction tier pb=37 puts 47905 at p=39..42 (EXACT flush with 3703 spars!)
-    fin_tiers = [
-        # Ventral fin stub (below horizontal stabilizer, Y=-86..-6, counter-shaded LBG!)
-        (27, 1300.0, 1600.0, COL_LOWER),  # Y=-86..-46
-        (32, 1280.0, 1600.0, COL_LOWER),  # Y=-46..-6 (clears stab p=38 at Y=+2 completely!)
-        # Horizontal stabilizer junction tier (p=37..42, 3703 spars & 47905 share exact p=39..42!)
-        (37, 1260.0, 1600.0, COL_UPPER),  # Y=-6..+34
-        # Tall 27-deg swept upper vertical fin (Y=+34..+354, cap Y=+362.0 = exact v22.ac!)
-        (42, 1280.0, 1600.0, COL_UPPER),  # Y=+34..+74 (p=42..43 locks directly over 3703 spars!)
-        (47, 1300.0, 1600.0, COL_UPPER),  # Y=+74..+114
-        (52, 1320.0, 1600.0, COL_UPPER),  # Y=+114..+154
-        (57, 1340.0, 1600.0, COL_UPPER),  # Y=+154..+194
-        (62, 1360.0, 1600.0, COL_UPPER),  # Y=+194..+234
-        (67, 1380.0, 1600.0, COL_UPPER),  # Y=+234..+274
-        (72, 1400.0, 1600.0, COL_UPPER),  # Y=+274..+314
-        (77, 1400.0, 1600.0, COL_UPPER),  # Y=+314..+354
+    # -------------------------------------------------------------------------
+    # B) ZERO-CROSSING REAR GEARBOX: BLUE 10928 UNDERPASS + GREEN RUDDER CROSS-SHAFT
+    # -------------------------------------------------------------------------
+    model.place_ldu("10928", DBG,   -20.0, Y_HI, 1410.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("10928", DBG,   -20.0, Y_LO, 1410.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("3705",  BLACK, -20.0, Y_LO, 1440.0, R_PIN_Z,  custom_shape="m2_htail_ctrl")
+    model.place_ldu("10928", DBG,   -20.0, Y_LO, 1470.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("10928", DBG,   -20.0, Y_HI, 1470.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    R_6536_VERT = _orient_axes((1.0, 0.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, -1.0))
+    model.place_ldu("6536",  LBG,   -60.0, Y_LO, 1470.0, R_6536_VERT, custom_shape="m2_htail_ctrl")
+    model.place_ldu("2780",  BLACK, -60.0, Y_HI, 1480.0, R_PIN_Z,     custom_shape="m2_htail_ctrl")
+    model.place_ldu("2780",  BLACK, -60.0, Y_LO, 1460.0, R_PIN_Z,     custom_shape="m2_htail_ctrl")
+    model.place_ldu("32523", DBG,   -40.0, Y_LO, 1450.0, R_BEAM_X_HZ, custom_shape="m2_htail_ctrl")
+    model.place_ldu("4519",  LBG,   -20.0, Y_HI, 1490.0, R_PIN_Z,  custom_shape="m2_htail_ctrl")
+    model.place_ldu("32270", BLACK, -20.0, Y_HI, 1510.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+
+    model.place_ldu("32270", BLACK,  20.0, Y_HI, 1430.0, R_GEAR_Z, custom_shape="m2_htail_ctrl")
+    model.place_ldu("32270", BLACK,  40.0, Y_HI, Z_RUD_PIV, R_GEAR_X, custom_shape="m2_htail_ctrl")
+    model.place_ldu("3707",  BLACK,   0.0, Y_HI, Z_RUD_PIV, R_PIN_X,  custom_shape="m2_htail_ctrl")
+    for sx in (-1, 1):
+        model.place_ldu("6538b", BLACK,  80.0 * sx, Y_HI, Z_RUD_PIV, R_GEAR_X, custom_shape="m2_htail_ctrl")
+        model.place_ldu("3708",  BLACK, 200.0 * sx, Y_HI, Z_RUD_PIV, R_PIN_X,  custom_shape="m2_htail_ctrl")
+        model.place_ldu("6538b", BLACK, 320.0 * sx, Y_HI, Z_RUD_PIV, R_GEAR_X, custom_shape="m2_htail_ctrl")
+        model.place_ldu("4519",  LBG,   350.0 * sx, Y_HI, Z_RUD_PIV, R_PIN_X,  custom_shape="m2_htail_ctrl")
+        model.place_ldu("32270", BLACK, 370.0 * sx, Y_HI, Z_RUD_PIV, R_GEAR_X, custom_shape="m2_htail_ctrl")
+
+    # -------------------------------------------------------------------------
+    # C) LIVE FULL-SPAN HORIZONTAL ELEVATOR (X = -340..+340, Pivot Z=+1530, Y=+24, ±25 deg!)
+    # -------------------------------------------------------------------------
+    R_EL = _rot_x_world(+elev_deg)
+    el_ey = (0.0, math.cos(math.radians(-elev_deg)), math.sin(math.radians(-elev_deg)))
+    el_ez = (0.0, -math.sin(math.radians(-elev_deg)), math.cos(math.radians(-elev_deg)))
+    R_32140_ELEV = _orient_axes((0.0, 1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+    R_48989_ELEV = _orient_axes((1.0, 0.0, 0.0), ( 0.0, 0.0, 1.0), (0.0,-1.0, 0.0))
+    R_4274_EL    = pin4274_orient(el_ey)
+
+    def _el_pt(x: float, vy: float, vw: float):
+        dy, dz = _rot_pt_x(vy, vw, -elev_deg)
+        return (x, Y_HI + dy, Z_ELEV_PIV + dz)
+
+    def _el_sys(pk: str, col: int, x: float, vy: float, vw: float, zh_vec=None):
+        wx, wy, wz = _el_pt(x, vy, vw)
+        _ps(model, pk, col, wx, wy, wz, el_ey, el_ez if zh_vec is None else zh_vec, "m2_htail_elev")
+
+    model.place_ldu("32270", BLACK, 0.0, Y_HI, Z_ELEV_PIV, R_GEAR_X, custom_shape="m2_htail_elev")  # circular bevel
+    model.place_ldu("3707",  BLACK, 0.0, Y_HI, Z_ELEV_PIV, mat_mul3(R_EL, R_PIN_X),  custom_shape="m2_htail_elev")
+    for sx in (-1, 1):
+        model.place_ldu("6538b", BLACK,  80.0 * sx, Y_HI, Z_ELEV_PIV, R_GEAR_X, custom_shape="m2_htail_elev")
+        model.place_ldu("3708",  BLACK, 200.0 * sx, Y_HI, Z_ELEV_PIV, mat_mul3(R_EL, R_PIN_X),  custom_shape="m2_htail_elev")
+        model.place_ldu("6538b", BLACK, 320.0 * sx, Y_HI, Z_ELEV_PIV, R_GEAR_X, custom_shape="m2_htail_elev")
+        model.place_ldu("32062", BLACK, 340.0 * sx, Y_HI, Z_ELEV_PIV, mat_mul3(R_EL, R_PIN_X),  custom_shape="m2_htail_elev")
+
+    for sx in (-1, 1):
+        for x_horn, x_48 in ((110.0 * sx, 130.0 * sx), (250.0 * sx, 270.0 * sx)):
+            x_p = 0.5 * (x_horn + x_48)
+            model.place_ldu("32140", COL_ELEV, x_horn, Y_HI, Z_ELEV_PIV, mat_mul3(R_EL, R_32140_ELEV), custom_shape="m2_htail_elev")
+            w48 = _el_pt(x_48, 0.0, 40.0)
+            model.place_ldu("48989", LBG, w48[0], w48[1], w48[2], mat_mul3(R_EL, R_48989_ELEV), custom_shape="m2_htail_elev")
+            for vw_p in (20.0, 60.0):
+                wp = _el_pt(x_p, 0.0, vw_p)
+                model.place_ldu("2780", BLACK, wp[0], wp[1], wp[2], mat_mul3(R_EL, R_PIN_X), custom_shape="m2_htail_elev")
+            w42 = _el_pt(x_48, 10.0, 40.0)
+            model.place_ldu("4274", LBG, w42[0], w42[1], w42[2], R_4274_EL, custom_shape="m2_htail_elev")
+
+    def _el_strip_1x(x0: float, x1: float, vy: float, vw_c: float, is_tile: bool):
+        table = TILE_1X if is_tile else PLATE_1X
+        nx = int(round((x1 - x0) / 20.0))
+        ix = 0
+        while ix < nx:
+            rem = nx - ix
+            for w, pk in table:
+                if rem >= w:
+                    _el_sys(pk, COL_UPPER, x0 + (ix + 0.5 * w) * 20.0, vy, vw_c)
+                    ix += w
+                    break
+
+    def _el_strip_2x(x0: float, x1: float, vy: float, vw_c: float, is_tile: bool):
+        table = TILE_2X if is_tile else PLATE_2X
+        nx = int(round((x1 - x0) / 20.0))
+        ix = 0
+        while ix < nx:
+            rem = nx - ix
+            for w, pk in table:
+                if rem >= w and (rem - w == 0 or rem - w >= 2):
+                    _el_sys(pk, COL_UPPER, x0 + (ix + 0.5 * w) * 20.0, vy, vw_c)
+                    ix += w
+                    break
+            else:
+                _el_sys("3069b" if is_tile else "3023", COL_UPPER, x0 + (ix + 0.5) * 20.0, vy, vw_c, N_PX)
+                ix += 1
+
+    _el_strip_1x(-340.0, -20.0, 10.0, 20.0, is_tile=False)
+    _el_strip_1x(  20.0, 340.0, 10.0, 20.0, is_tile=False)
+    _el_strip_2x(-340.0, 340.0, 10.0, 50.0, is_tile=False)
+    _el_strip_2x(-340.0, 340.0, 18.0, 30.0, is_tile=True)
+    _el_strip_1x(-340.0, 340.0, 18.0, 60.0, is_tile=True)
+
+    # -------------------------------------------------------------------------
+    # D) TWIN SWEPT VERTICAL STABILIZERS + SYNCHRONIZED LIVE VERTICAL RUDDERS (±25 deg!)
+    # -------------------------------------------------------------------------
+    fixed_fin_tiers = [
+        (27, 1300.0, 1600.0, COL_LOWER),
+        (32, 1280.0, 1600.0, COL_LOWER),
+        (37, 1260.0, 1600.0, COL_UPPER),
+        (42, 1280.0, 1600.0, COL_UPPER),
+        (47, 1300.0, 1440.0, COL_UPPER),
+        (52, 1320.0, 1440.0, COL_UPPER),
+        (57, 1340.0, 1440.0, COL_UPPER),
+        (62, 1360.0, 1440.0, COL_UPPER),
+        (67, 1380.0, 1440.0, COL_UPPER),
+        (72, 1400.0, 1440.0, COL_UPPER),
     ]
+
+    R_RUD = _rot_y_world(-rud_deg)
+    a_r = math.radians(-rud_deg)
+    cr, sr = math.cos(a_r), math.sin(a_r)
+    rud_ex = (cr, 0.0, -sr)
+    rud_ez = (sr, 0.0,  cr)
+    R_6536_RUD = _orient_axes((0.0, 1.0, 0.0), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0))
+
+    def _skin_strip(x_f: float, nf, yc: float, z_a: float, z_b: float, col_t: int, upper_only: bool, tag: str = "m2_htail_fin"):
+        nz_s = int(round((z_b - z_a) / 20.0))
+        if nz_s <= 0:
+            return
+        iz = 0
+        if upper_only:
+            while iz < nz_s:
+                rem = nz_s - iz
+                for w, pk in TILE_1X:
+                    if rem >= w:
+                        _ps(model, pk, col_t, x_f, yc + 10.0, z_a + (iz + 0.5 * w) * 20.0, nf, N_UP, tag)
+                        iz += w
+                        break
+        else:
+            while iz < nz_s:
+                rem = nz_s - iz
+                placed = False
+                for w, pk in TILE_2X:
+                    if rem >= w and (rem - w == 0 or rem - w >= 2):
+                        _ps(model, pk, col_t, x_f, yc, z_a + (iz + 0.5 * w) * 20.0, nf, N_UP, tag)
+                        iz += w
+                        placed = True
+                        break
+                if not placed:
+                    _ps(model, "3069b", col_t, x_f, yc, z_a + (iz + 0.5) * 20.0, nf, N_PZ, tag)
+                    iz += 1
 
     for side in (-1, 1):
         xf = 390.0 * side
-        x_in  = xf - 10.0 * side   # Inner SNOT face (X = ±380 -> tile ±372)
-        x_out = xf + 10.0 * side   # Outer SNOT face (X = ±400 -> tile ±408)
+        x_in  = xf - 10.0 * side
+        x_out = xf + 10.0 * side
         n_in  = N_NX if side == 1 else N_PX
         n_out = N_PX if side == 1 else N_NX
 
-        # Ventral keel tip extension (p=25..26 -> Y=-102..-86, matching v22.ac -108!)
         _fill_rect(model, xf - 10.0, xf + 10.0, 1320.0, 1600.0, y_plate(25), COL_LOWER, False, "m2_htail_fin", z_strips=True)
         _fill_rect(model, xf - 10.0, xf + 10.0, 1320.0, 1600.0, y_plate(26), COL_LOWER, False, "m2_htail_fin", z_strips=True)
-        # Inverted 45-deg ventral leading-edge bevels (3665 LBG) beneath pb=32 & pb=37!
-        _ps(model, "3665", COL_LOWER, xf, y_plate(29), 1290.0, N_UP, N_PZ, "m2_htail_fin")  # Z=1260..1300 -> grips pb=32 (1280..1300)!
-        _ps(model, "3665", COL_LOWER, xf, y_plate(34), 1270.0, N_UP, N_PZ, "m2_htail_fin")  # Z=1240..1280 -> grips pb=37 (1260..1280)!
+        _ps(model, "3665", COL_LOWER, xf, y_plate(29), 1290.0, N_UP, N_PZ, "m2_htail_fin")
+        _ps(model, "3665", COL_LOWER, xf, y_plate(34), 1270.0, N_UP, N_PZ, "m2_htail_fin")
 
-        for idx_t, (pb, z_le, z_te, col_t) in enumerate(fin_tiers):
+        for pb, z_le, z_te, col_t in fixed_fin_tiers:
             yc = y_plate(pb) + 20.0
-            spar_zs = {1310, 1390, 1470} if pb == 37 else set()
-            _fill_rect(model, xf - 10.0, xf + 10.0, z_le, z_te, y_plate(pb),     col_t, False, "m2_htail_fin", z_strips=True)
-            _fill_rect(model, xf - 10.0, xf + 10.0, z_le, z_te, y_plate(pb + 1), col_t, False, "m2_htail_fin", z_strips=True)
-            nz_f = int(round((z_te - z_le) / 20.0))
+            if pb == 37:
+                zn0, zn1 = (1420.0, 1480.0) if side < 0 else (1440.0, 1460.0)
+                _fill_rect(model, xf - 10.0, xf + 10.0, z_le, zn0, y_plate(pb),     col_t, False, "m2_htail_fin", z_strips=True)
+                _fill_rect(model, xf - 10.0, xf + 10.0, z_le, zn0, y_plate(pb + 1), col_t, False, "m2_htail_fin", z_strips=True)
+                _fill_rect(model, xf - 10.0, xf + 10.0, zn1, z_te, y_plate(pb),     col_t, False, "m2_htail_fin", z_strips=True)
+                _fill_rect(model, xf - 10.0, xf + 10.0, zn1, z_te, y_plate(pb + 1), col_t, False, "m2_htail_fin", z_strips=True)
+                skip_zs = ({1310, 1390, 1430, 1450, 1470} if side < 0 else {1310, 1390, 1450})
+                z_core_te = z_te
+            elif pb == 42:
+                zn0, zn1 = (1420.0, 1480.0) if side > 0 else (1440.0, 1460.0)
+                _fill_rect(model, xf - 10.0, xf + 10.0, z_le, zn0, y_plate(pb),     col_t, False, "m2_htail_fin", z_strips=True)
+                _fill_rect(model, xf - 10.0, xf + 10.0, z_le, zn0, y_plate(pb + 1), col_t, False, "m2_htail_fin", z_strips=True)
+                _fill_rect(model, xf - 10.0, xf + 10.0, zn1, z_te, y_plate(pb),     col_t, False, "m2_htail_fin", z_strips=True)
+                _fill_rect(model, xf - 10.0, xf + 10.0, zn1, z_te, y_plate(pb + 1), col_t, False, "m2_htail_fin", z_strips=True)
+                skip_zs = ({1410, 1430, 1450, 1470} if side > 0 else {1410, 1430, 1450})
+                z_core_te = z_te
+            elif pb in (47, 52, 57, 62, 67, 72):
+                # Continuous authentic V-22 recessed rudder hinge cove across the full upper fixed fin:
+                # core stops at Z=1420 (+17.6 LDU clear at ±25 deg!) while outer macro-tiles extend flush to Z=1440!
+                z_core_te = 1420.0
+                _fill_rect(model, xf - 10.0, xf + 10.0, z_le, z_core_te, y_plate(pb),     col_t, False, "m2_htail_fin", z_strips=True)
+                _fill_rect(model, xf - 10.0, xf + 10.0, z_le, z_core_te, y_plate(pb + 1), col_t, False, "m2_htail_fin", z_strips=True)
+                skip_zs = set()
+            else:
+                z_core_te = z_te
+                _fill_rect(model, xf - 10.0, xf + 10.0, z_le, z_te, y_plate(pb),     col_t, False, "m2_htail_fin", z_strips=True)
+                _fill_rect(model, xf - 10.0, xf + 10.0, z_le, z_te, y_plate(pb + 1), col_t, False, "m2_htail_fin", z_strips=True)
+                skip_zs = set()
+
+            nz_f = int(round((z_core_te - z_le) / 20.0))
             for iz in range(nz_f):
                 zc = int(round(z_le + (iz + 0.5) * 20.0))
-                if zc in spar_zs:
+                if zc in skip_zs:
                     continue
                 _ps(model, "47905", col_t, xf, y_plate(pb + 2), float(zc), N_UP, N_PX, "m2_htail_fin")
 
             if pb == 37:
-                faces_to_skin = [(x_out, n_out, False)]
+                _skin_strip(x_out, n_out, yc, z_le,   1400.0, col_t, False)
+                _skin_strip(x_out, n_out, yc, 1520.0, z_te,   col_t, False)
             elif pb == 42:
-                faces_to_skin = [(x_in, n_in, True), (x_out, n_out, False)]
+                _skin_strip(x_in,  n_in,  yc, z_le,   1400.0, col_t, True)
+                _skin_strip(x_in,  n_in,  yc, 1500.0, z_te,   col_t, True)
+                _skin_strip(x_out, n_out, yc, z_le,   1400.0, col_t, False)
+                _skin_strip(x_out, n_out, yc, 1520.0, z_te,   col_t, False)
             else:
-                faces_to_skin = [(x_in, n_in, False), (x_out, n_out, False)]
+                _skin_strip(x_in,  n_in,  yc, z_le, z_te, col_t, False)
+                _skin_strip(x_out, n_out, yc, z_le, z_te, col_t, False)
 
-            for x_f, nf, upper_only in faces_to_skin:
-                for z_a, z_b in ((z_le, 1500.0), (1500.0, z_te)):
-                    nz_s = int(round((z_b - z_a) / 20.0))
-                    iz = 0
-                    if upper_only:
-                        while iz < nz_s:
-                            rem = nz_s - iz
-                            for w, pk in TILE_1X:
-                                if rem >= w:
-                                    _ps(model, pk, col_t, x_f, yc + 10.0, z_a + (iz + 0.5 * w) * 20.0, nf, N_UP, "m2_htail_fin")
-                                    iz += w
-                                    break
-                    else:
-                        while iz < nz_s:
-                            rem = nz_s - iz
-                            placed = False
-                            for w, pk in TILE_2X:
-                                if rem >= w:
-                                    _ps(model, pk, col_t, x_f, yc, z_a + (iz + 0.5 * w) * 20.0, nf, N_UP, "m2_htail_fin")
-                                    iz += w
-                                    placed = True
-                                    break
-                            if not placed:
-                                _ps(model, "3069b", col_t, x_f, yc, z_a + (iz + 0.5) * 20.0, nf, N_PZ, "m2_htail_fin")
-                                iz += 1
+            if pb in (37, 42):
+                _ps(model, "3023",  col_t, x_out,              yc, 1410.0, n_out, N_PZ, "m2_htail_fin")
+                _ps(model, "3023",  col_t, x_out,              yc, 1510.0, n_out, N_PZ, "m2_htail_fin")
+                _ps(model, "69729", col_t, x_out + 8.0 * side, yc, 1460.0, n_out, N_UP, "m2_htail_fin")
 
-        # Continuous Razor-Sharp 65-deg Aerodynamic Vertical Fin Leading Edge (exact v22.ac match, ZERO pinholes!)
-        # 6x stacked 60481 (p=42..78, Z_high=1270..1370) + top 3040b/54200 (p=78..83, Z=1390), sealed cleanly behind!
+        # Opposite-side Vertical 32270 Rudder Bevel (circular bevel unrotated around bore -> exact R=15 envelope!)
+        y_bev_fin = (Y_HI + 20.0) if side > 0 else (Y_HI - 20.0)
+        model.place_ldu("32270", BLACK, xf, y_bev_fin, Z_RUD_PIV, R_GEAR_Y, custom_shape="m2_htail_ctrl")
+
+        # Lower (Y=+64) & Upper (Y=+336) Stationary 32523 Vertical Rudder Shaft Bearings (anchored via 2x 4274 UP studs!)
+        model.place_ldu("32523", DBG, xf,  64.0, 1430.0, R_BEAM_Z_HY, custom_shape="m2_htail_ctrl")
+        model.place_ldu("4274",  LBG, xf,  74.0, 1410.0, R_4274_UP,   custom_shape="m2_htail_ctrl")
+        model.place_ldu("4274",  LBG, xf,  74.0, 1430.0, R_4274_UP,   custom_shape="m2_htail_ctrl")
+
+        model.place_ldu("32523", DBG, xf, 336.0, 1430.0, R_BEAM_Z_HY, custom_shape="m2_htail_ctrl")
+        model.place_ldu("4274",  LBG, xf, 346.0, 1410.0, R_4274_UP,   custom_shape="m2_htail_ctrl")
+        model.place_ldu("4274",  LBG, xf, 346.0, 1430.0, R_4274_UP,   custom_shape="m2_htail_ctrl")
+
+        # Vertical Rudder Hinge Shaft (X=±390, Z=+1450, Y=-4..+340: 3708 + cylindrical 6538b + 32073!)
+        model.place_ldu("3708",  BLACK, xf, 116.0, Z_RUD_PIV, mat_mul3(R_RUD, R_PIN_Y), custom_shape="m2_htail_rudd")
+        model.place_ldu("6538b", BLACK, xf, 236.0, Z_RUD_PIV, R_GEAR_Y,                 custom_shape="m2_htail_rudd")
+        model.place_ldu("32073", LBG,   xf, 290.0, Z_RUD_PIV, mat_mul3(R_RUD, R_PIN_Y), custom_shape="m2_htail_rudd")
+
+        # Continuous Razor-Sharp 65-deg Aerodynamic Vertical Fin Leading Edge (60481 x6 + 3040b + 54200, Z=1260..1400)
         for k in range(6):
             p_s = 42 + 6 * k
             z_hc = 1270.0 + 20.0 * k
             _ps(model, "60481", COL_UPPER, xf, y_plate(p_s), z_hc, N_UP, N_PZ, "m2_htail_fin")
-            # Seal the exact triangular backing pocket between 6-plate 60481 top & 5-plate SNOT fin tier behind it!
-            # For tier t_aft starting at z_le = 1280 + 20*k (p=42+5k..47+5k), fill [47+5k..p_s+6] behind z_hc+10!
             p_gap_lo = 47 + 5 * k
             p_gap_hi = p_s + 6
             for pg in range(p_gap_lo, p_gap_hi):
                 _ps(model, "3024", COL_UPPER, xf, y_plate(pg), z_hc + 20.0, N_UP, N_PZ, "m2_htail_fin")
         _ps(model, "3040b", COL_UPPER, xf, y_plate(78), 1390.0, N_UP, N_PZ, "m2_htail_fin")  # p=78..81, Z=1360..1400
-        _ps(model, "54200", COL_UPPER, xf, y_plate(81), 1390.0, N_UP, N_PZ, "m2_htail_fin")  # p=81..83, Z=1380..1400 (flush!)
+        # Bridge fixed fin-tip cap (p=81, Y=+346..+354: 3710 1x4 spanning Z=1380..1460 locks 3040b <-> upper 32523 bearing!)
+        _ps(model, "3710",  COL_UPPER,  xf, y_plate(81), 1420.0, N_UP, N_PX, "m2_htail_fin")  # 1x4: Z=1380..1460!
+        _ps(model, "54200", COL_UPPER,  xf, y_plate(82), 1390.0, N_UP, N_PZ, "m2_htail_fin")  # sleek tip slope Z=1380..1400
+        _ps(model, "3069b", COL_UPPER,  xf, y_plate(82), 1420.0, N_UP, N_PX, "m2_htail_fin")  # 1x2 tile Z=1400..1440
+        _ps(model, "3024",  COL_UPPER,  xf, y_plate(82), 1450.0, N_UP, N_PZ, "m2_htail_fin")  # beacon mount Z=1440..1460
+        _ps(model, "6141",  COL_BEACON, xf, y_plate(83), 1450.0, N_UP, N_PZ, "m2_greeble")    # Red anti-collision beacon!
+        # Bridge p=77..78 beneath 3040b at Z=1380..1400? Wait: k=5 puts 60481 at p=72..78, Z=1360..1380 & 3024 at p=72..78, Z=1380..1400!
+        # So p=78 3040b (Z=1360..1400) already sits directly on 60481 (Z=1360..1380) + 3024 (Z=1380..1400) — 100% locked!
 
-        # Smooth Fin Tip Cap at Y = +362.0 (p = 82, exact v22.ac match!) + Tail Beacon!
-        _fill_tiles(model, xf - 10.0, xf + 10.0, 1400.0, 1580.0, y_plate(82), COL_UPPER, "m2_htail_fin")
-        _ps(model, "3024", COL_UPPER,  xf, y_plate(82), 1590.0, N_UP, N_PZ, "m2_htail_fin")
-        _ps(model, "6141", COL_BEACON, xf, y_plate(83), 1590.0, N_UP, N_PZ, "m2_greeble")
+        # LIVE SYNCHRONIZED VERTICAL RUDDER BLADE (pb=48..73, Y=+82..+322 = 240 LDU tall, rz=+10..+150 = 7 studs = 140 LDU!)
+        def _rud_pt(rx: float, ry: float, rz: float):
+            return (xf + rx * rud_ex[0] + rz * rud_ez[0], ry, Z_RUD_PIV + rx * rud_ex[2] + rz * rud_ez[2])
+
+        def _rud_sys(pk: str, col: int, rx: float, ry: float, rz: float, n_up, z_hi):
+            wx, wy, wz = _rud_pt(rx, ry, rz)
+            _ps(model, pk, col, wx, wy, wz, n_up, z_hi, "m2_htail_rudd")
+
+        n_r_px = rud_ex
+        n_r_nx = (-rud_ex[0], -rud_ex[1], -rud_ex[2])
+        R_4274_RPX = pin4274_orient(n_r_px)
+        R_4274_RNX = pin4274_orient(n_r_nx)
+
+        # 4 Axle-Locked 6536 Drive Hubs + 4274 Stud Couplers at exact upper anti-stud row (ry = y_plate(pb)+30 = +112, +152, +272, +312!)
+        for pb_h, dir_s in ((48, +1), (53, -1), (68, +1), (73, -1)):
+            ry_h = y_plate(pb_h) + 30.0
+            model.place_ldu("6536", LBG, xf, ry_h, Z_RUD_PIV, mat_mul3(R_RUD, R_6536_RUD), custom_shape="m2_htail_rudd")
+            w42 = _rud_pt(10.0 * dir_s, ry_h, 20.0)
+            model.place_ldu("4274", LBG, w42[0], w42[1], w42[2], R_4274_RPX if dir_s > 0 else R_4274_RNX, custom_shape="m2_htail_rudd")
+
+        # 6x 5-plate SNOT Rudder Tiers (pb=48..73, Y=+82..+322): 1-stud core (rz=+30..+150) + dual studless macro-tile skins (rz=+10..+150)!
+        for pb_r in (48, 53, 58, 63, 68, 73):
+            yc_r = y_plate(pb_r) + 20.0
+            _rud_sys("3666", COL_UPPER, 0.0, y_plate(pb_r),     90.0, N_UP, n_r_px)
+            _rud_sys("3666", COL_UPPER, 0.0, y_plate(pb_r + 1), 90.0, N_UP, n_r_px)
+            for rz_b in (40.0, 60.0, 80.0, 100.0, 120.0, 140.0):
+                _rud_sys("47905", COL_UPPER, 0.0, y_plate(pb_r + 2), rz_b, N_UP, n_r_px)
+            for rx_f, nf_r in ((-10.0, n_r_nx), (+10.0, n_r_px)):
+                _rud_sys("26603", COL_UPPER, rx_f, yc_r,  40.0, nf_r, N_UP)
+                _rud_sys("87079", COL_UPPER, rx_f, yc_r, 110.0, nf_r, N_UP)
 
 
-def build_m2_fuselage() -> LDrawModel:
+def build_m2_fuselage(elev_deg: float = 0.0, rud_deg: float = 0.0) -> LDrawModel:
     model = LDrawModel(
-        "V-22 Osprey M2 v1 — Smooth Hybrid Fuselage, Sculpted Sponsons, Hinged Cargo Ramp & H-Tail (1:17.03)"
+        f"V-22 Osprey M2 v4 — Smooth Hybrid Fuselage, Sponsons, Hinged Ramp & Live H-Tail "
+        f"(Elev={elev_deg:+.0f} deg, Rud={rud_deg:+.0f} deg, 1:17.03)"
     )
 
     _build_keel_and_cabin_floor(model)
     _build_main_fuselage_body(model)
     _build_sculpted_sponsons(model)
-    _build_tail_boom_and_hinged_ramp(model)
-    _build_htail_empennage(model)
+    _build_tail_boom_and_hinged_ramp(model, elev_deg=elev_deg, rud_deg=rud_deg)
+    _build_htail_empennage(model, elev_deg=elev_deg, rud_deg=rud_deg)
 
     return model
 
@@ -1184,6 +1576,12 @@ def _classify(pp) -> str:
         return "m2_hinged_cargo_ramp"
     if "tailboom" in tag:
         return "m2_tail_boom"
+    if "htail_ctrl" in tag:
+        return "m2_htail_controls"
+    if "htail_elev" in tag:
+        return "m2_htail_elevator"
+    if "htail_rudd" in tag:
+        return "m2_htail_rudders"
     if "htail_stab" in tag:
         return "m2_htail_stabilizer"
     if "htail_fin" in tag:
@@ -1196,7 +1594,7 @@ def _classify(pp) -> str:
 
 
 def main():
-    model = build_m2_fuselage()
+    model = build_m2_fuselage(0.0, 0.0)
 
     submodel_defs = [
         ("m2_forward_docking",     "Forward M1 Docking Bulkhead (Z=-540)"),
@@ -1208,8 +1606,11 @@ def main():
         ("m2_dorsal_wing_fairing", "Dorsal Wing-Stow Carousel Bay, Technic Wing Mounts & Aft Dolphin Spine"),
         ("m2_tail_boom",           "Tapered Macro-Tile Tail Boom & Continuous Technic Structural Spine"),
         ("m2_hinged_cargo_ramp",   "Real Technic-Hinged 24.6-deg Studless LBG Rear Cargo Ramp"),
-        ("m2_htail_stabilizer",    "Full-Span Technic-Sparred Horizontal Stabilizer & Elevator Seam"),
-        ("m2_htail_twin_fins",     "Twin 36-LDU Symmetric Macro-Tile Swept Vertical Stabilizers & Ventral Stubs"),
+        ("m2_htail_stabilizer",    "Full-Span Technic-Sparred Horizontal Stabilizer & Tailcone Underpass Fairing"),
+        ("m2_htail_controls",      "Live H-Tail Twin Dorsal Levers (BLUE/GREEN), Bevels & 10928 Underpass"),
+        ("m2_htail_elevator",      "Live Full-Span Horizontal Elevator (Z=+1530 Hinge, ±25 deg)"),
+        ("m2_htail_twin_fins",     "Twin 36-LDU Symmetric Macro-Tile Swept Vertical Stabilizers & Actuator Pods"),
+        ("m2_htail_rudders",       "Live Synchronized Twin Vertical Rudders (Z=+1450 Hinge, ±25 deg)"),
         ("m2_glazing_greebling",   "Recessed Trans-Black Troop Portholes, Louvers & Tail Beacons"),
     ]
 
@@ -1229,25 +1630,38 @@ def main():
         classify_fn=_classify,
         open_exclude_groups={"m2_dorsal_wing_fairing"},
         meta={
-            "title": "V-22 Osprey M2 v1 — Smooth Hybrid Fuselage, Sculpted Sponsons, Hinged 24.6-deg Ramp & H-Tail",
+            "title": "V-22 Osprey M2 v4 — Smooth Hybrid Fuselage, Sponsons, Hinged Ramp & Live Manual H-Tail",
             "scale": "1:17.03",
             "docking_z": -540.0,
         },
     )
 
-    print("=== STRICT REAL-JOINT MECHANICAL AUDIT (M2 v1) ===")
-    ja = audit_mechanical_joints(model)
-    print(f"M2 v1 Joint Audit: {ja['largest_component_size']}/{ja['total_parts']} in 1 rigid chain, "
-          f"components={ja['num_components']}, floating={len(ja['floating_parts'])}, "
-          f"zero_joint={len(ja['zero_joint_parts'])}, panels<2={len(ja['under_constrained_panels'])}")
-    if ja["floating_parts"]:
-        print("  FLOATING SAMPLE:", ja["floating_parts"][:20])
-    if ja["zero_joint_parts"]:
-        print("  ZERO_JOINT SAMPLE:", ja["zero_joint_parts"][:20])
-    if ja["under_constrained_panels"]:
-        print("  UNDERCONSTRAINED SAMPLE:", ja["under_constrained_panels"][:20])
-    assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0 and len(ja["zero_joint_parts"]) == 0, \
-        "M2 v1 mechanical joint audit failed!"
+    print("=== STRICT 3-POSE LIVE KINEMATIC & REAL-JOINT MECHANICAL AUDIT (M2 v4) ===")
+    poses = [
+        ("NEUTRAL (0/+0)",               0.0,   0.0, None),
+        ("PITCH_UP_YAW_RIGHT (+25/+25)", +25.0, +25.0, os.path.join(out_dir, "v22_m2_fuselage_pitchup_yawright.ldr")),
+        ("PITCH_DN_YAW_LEFT  (-25/-25)", -25.0, -25.0, os.path.join(out_dir, "v22_m2_fuselage_pitchdn_yawleft.ldr")),
+    ]
+    for label, ed, rd, ldr_path in poses:
+        mp = model if (ed == 0.0 and rd == 0.0) else build_m2_fuselage(ed, rd)
+        if ldr_path:
+            mp.export_ldraw(ldr_path)
+        obb = audit_technic_obb_collisions(mp)
+        ja = audit_mechanical_joints(mp)
+        print(f"  [{label}] parts={len(mp.parts)}, OBB={len(obb)}, "
+              f"rigid={ja['largest_component_size']}/{ja['total_parts']}, "
+              f"comp={ja['num_components']}, float={len(ja['floating_parts'])}, "
+              f"zero={len(ja['zero_joint_parts'])}, panels<2={len(ja['under_constrained_panels'])}")
+        if obb:
+            for item in obb[:15]:
+                print("    OBB:", item)
+        if ja["floating_parts"]:
+            print("    FLOATING SAMPLE:", ja["floating_parts"][:15])
+        if ja["zero_joint_parts"]:
+            print("    ZERO_JOINT SAMPLE:", ja["zero_joint_parts"][:15])
+        assert len(obb) == 0, f"M2 v4 OBB collision in {label}!"
+        assert ja["num_components"] == 1 and len(ja["floating_parts"]) == 0 and len(ja["zero_joint_parts"]) == 0, \
+            f"M2 v4 mechanical joint audit failed in {label}!"
 
 
 if __name__ == "__main__":

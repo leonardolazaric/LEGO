@@ -1,12 +1,12 @@
-"""V-22 Osprey Full Modular Assembly (M1 v17 + M2 v1 + M4 v1 + M3 Port + M3 Starboard, Scale 1:17.03).
+"""V-22 Osprey Full Modular Assembly v13.0 (M1 v17 + M2 v4 + M4 v7 + M3 v10.4 Port & Starboard, Scale 1:17.03).
 
 Unifies all 4 independently audited Method D modules into one complete, collision-checked
 MV-22B Osprey airframe in VTOL hover configuration:
-  - M1 v17: Nose & Cockpit with Full Interior (944 pcs)
-  - M2 v1 : Fuselage, Sponsons, Hinged Ramp & H-Tail (3,275 pcs)
-  - M4 v1 : -5.89 deg Forward-Swept Wing, MWGB, XL Tilt Motor, ICDS & 60T Wingtips (1,092 pcs)
-  - M3 v1 : Port (+X = +1065.89) & Starboard (-X = -1065.89) Motorized Nacelles (2 x 584 = 1,168 pcs)
-Total: 6,479 parts (~1.06 m length x ~1.13 m rotor-tip span x ~0.36 m height).
+  - M1 v17   : Nose & Cockpit with Full Interior (954 pcs)
+  - M2 v4    : Fuselage, Sponsons, Hinged Ramp & Live Manual H-Tail (3,440 pcs: Elevator ±25° + Twin Rudders ±25°)
+  - M4 v7    : -5.89 deg Forward-Swept Wing, MWGB, XL Tilt Motor, ICDS & Dual-Lever Flaperons (1,466 pcs)
+  - M3 v10.4 : Port (+X = +1065.89) & Starboard (-X = -1065.89) Motorized Nacelles w/ Live Swashplate & Rotor Levers (2 x 647 = 1,294 pcs)
+Total: 7,154 parts (237 unique lots, ~1.06 m length x ~1.13 m rotor-tip span x ~0.36 m height).
 """
 
 from __future__ import annotations
@@ -95,7 +95,7 @@ def _clone_part_shifted(p, dx: float, mirror_x: bool = False, tag_prefix: str = 
 def build_v22_full_assembly() -> LDrawModel:
     """Assemble M1 + M2 + M4 + M3_Port + M3_Starboard into one unified LDrawModel."""
     full = LDrawModel(
-        "V-22 Osprey Full Modular Assembly (M1 v17 + M2 v1 + M4 v1 + M3 Port/Starboard, Scale 1:17.03)"
+        "V-22 Osprey Full Modular Assembly v13.0 (M1 v17 + M2 v4 + M4 v7 + M3 v10.4 Port/Starboard, Scale 1:17.03)"
     )
 
     m1 = build_m1_nose_cockpit()
