@@ -38,6 +38,24 @@ Il Metodo D combina la fedeltà volumetrica della scultura su mesh 3D con la pul
    - **Parabrezza/Canopy**: preferire sempre un pezzo trasparente nativo continuo (es. `67759`, `65633`, `4176`, ecc.) o pannelli trasparenti a filo incorniciati senza "toppe" oblique posticce.
    - **Dettagli che "fanno l'aereo"**: griglie prese d'aria incassate (`2412b` nero), linee di separazione superfici mobili (alettoni/flap/timoni evidenziati da tile scuri o fessure controllate), ogive/spinner centrati su asse reale, luci di navigazione (rosso a sinistra, verde a destra), contromimetizzazione inferiore/superiore (es. DBG sopra, LBG sotto).
 
+### 1.1 Architettura "Core & Shells" e Catalogo dei 6 Idiomi SNOT (Scala Compatta / Minifigure 1:22–1:35)
+
+Quando la fusoliera ha larghezza `≤ 6–8 stud` (tipico dei caccia, idrocorsa e modelli minifigure-scale come il Savoia S.21F / Macchi M.33), l'affettatura a strati orizzontali produce inevitabilmente un effetto "a mattoni". In questi casi applicare l'architettura **Core & Shells** (validata sul reverse-engineering di `MOC-116736`):
+
+1. **Separazione netta Struttura / Pelle**:
+   - **Core (Spina dorsale interna)**: larga `2 stud`, composta da brick SNOT (`22885`, `87087`, `4733`, `32952`) che espongono stud su tutti e 4 i lati (`±X`, `+Y`, `-Y`).
+   - **Shells (Gusci esterni 2D)**: fiancata SX, fiancata DX, chiglia inferiore e dorso vengono progettati *in piano* facendo il fitting 2D dei profili della mesh 3D con `curved slope` e `wedge plate`, e poi applicati lateralmente/inferiormente alla spina.
+2. **Catalogo dei 6 Idiomi Costruttivi Parametrici** (implementati in [`src/snot_idioms.py`](file:///home/antigravity/leonardolazaric/LEGO/src/snot_idioms.py)):
+
+| # | Idioma | Quando attivarlo dalla mesh 3D | Parti LDraw chiave | Funzione Python |
+| :-: | :--- | :--- | :--- | :--- |
+| **1** | **Spina SNOT Core (`2 stud`)** | Fusoliera snella (`larghezza ≤ 8 stud`) con fiancate curve | `22885`, `87087`, `4733`, `3023`, `3022` | `build_snot_spine()` |
+| **2** | **Chiglia / Coda Inclinata su Cerniera** | Profilo inferiore o coda rastremata con pendenza continua `8°–20°` | `2429c01`/`2430`, `3937`/`3938`, `3020`, `11477`/`24309` | `build_hinged_keel()` |
+| **3** | **Guscio Laterale Scolpito con Intagli** | Fiancate a doppia curvatura attraversate da montanti/ali | `43722`/`43723`, `41769`/`41770`, `11477`, `15068`, `93606` | `build_sculpted_side_shell()` |
+| **4** | **Ala a Freccia su Cerniere + Airfoil** | Ala con angolo di freccia `3°–25°` e profilo alare arrotondato | `2429`/`2430` (pivot radice), `15068` (2×2 curved), `25269`/`30357` (tip) | `build_hinged_swept_wing()` |
+| **5** | **Montanti Obliqui Fuori Griglia (Clip + Bar)** | Montanti cabane fusoliera→ala o castello motore a qualunque angolo | `60470b`, `4085d`, `60478`, `63868`, `3023` | `build_clip_bar_strut()` |
+| **6** | **Deriva Sottile (`1 stud`) & Micro-Cilindri** | Timone/deriva sottile con bande colore; doppi montanti galleggianti / scarichi | `87087`, `47905`, `11477`, `64567` (lightsaber hilt), `3062b` | `build_thin_snot_fin()`, `build_twin_hilt_struts()` |
+
 ---
 
 ## 2. Fase 1 — Calibrazione della Mesh 3D, Scelta Scala e Contratto di Griglia
