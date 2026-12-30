@@ -209,6 +209,7 @@ Caricare i **triangoli reali** di ogni file `.dat` da `complete.zip` (ricorsivam
      - **End-Zone / Wingtip IoU**: IoU calcolato solo sul `20%` esterno delle estremità (punte alari, muso, tip di coda), dove la curvatura è massima.
      - **Errore Aspect Ratio (`ΔAR %`)**: scostamento di `apertura² / area` rispetto alla mesh 3D (target `< 10%`).
      - **HD95 (Hausdorff 95° percentile)**: peggior distanza sul contorno in `%` della semi-apertura (penalizza picchi e gradini invece di mediarli via).
+     - **Regolarizzazione Anti-Gradino & Parsimonia del Contorno**: per evitare che l'ottimizzatore aggiunga scalini a `90°` pur di guadagnare `+1%` di IoU, valutare i candidati con `Score = Fit_locale - λ_step · N_gradini_90° - λ_pcs · N_pezzi_bordo` (con `λ_step ≈ 2,5%`, `λ_pcs ≈ 1,0%`), privilegiando un singolo pezzo inclinato/curvo continuo (`wedge` o `quarter-round`) rispetto a più pezzi sfalsati a gradino.
 4. **Exterior Aesthetics Index (`EAI`, scala `0–100`)**:
    $$\text{EAI} = 0{,}25\,S_{\text{smooth}} + 0{,}25\,S_{\text{norm}} + 0{,}20\,S_{\text{cont}} + 0{,}15\,S_{\text{perc}} + 0{,}15\,S_{\text{sem}}$$
    - **`S_smooth` (25%) — Levigatezza**: `60%` frazione di superficie esterna studless (tile + curved slopes + glass) + `40%` bassa densità di spigoli Sobel sul render Studio (`100 - max(0, edge_density - 0.08) * 320`).
