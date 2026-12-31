@@ -64,15 +64,16 @@ def build_unified_explorer_html(bundle_path: str) -> str:
       <div class="flex flex-wrap items-center gap-2">
         <h1 class="text-sm font-bold tracking-tight">Leonardo AW609 — Insieme Meccanico Completo 3D</h1>
         <span class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
-          {meta['part_count']} pz · {meta['unique_parts']} mesh .dat ({meta['unique_tris']:,} tri)
+          {meta['part_count']} pz · {meta['unique_parts']} mesh .dat ({meta['unique_tris']:,} tri) · 2× PCA Lineari
         </span>
       </div>
       <p class="text-xs text-[var(--muted-foreground)] hidden md:block">
-        PRGB 5:1 + Frizioni OEI 40-40-60 + TRGB Coassiale (0°–95°) + ICDS Controrotante + MWGB + 2× Teste Rotore 5-DOF (Ciclico Skew 67.38°).
+        2× Attuatori Lineari PCA 92693 + Albero Sincronizzatore Alare + PRGB 5:1 + Frizioni OEI + TRGB Coassiale (0°–95°) + ICDS + MWGB + 2× Teste Rotore 5-DOF.
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-1.5 text-xs">
       <button onclick="setCam('iso')"   class="px-2 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">Insieme ISO</button>
+      <button onclick="setCam('pca')"   class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom PCA Lineari</button>
       <button onclick="setCam('oei')"   class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom PRGB &amp; OEI</button>
       <button onclick="setCam('trgb')"  class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom TRGB &amp; MWGB</button>
       <button onclick="setCam('head')"  class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom Testa SX (67°)</button>
@@ -94,10 +95,10 @@ def build_unified_explorer_html(bundle_path: str) -> str:
       </div>
 
       <!-- Desktop Live Telemetry HUD -->
-      <div class="hidden sm:block absolute bottom-3 left-3 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono space-y-1 pointer-events-none max-w-[380px]">
+      <div class="hidden sm:block absolute bottom-3 left-3 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono space-y-1 pointer-events-none max-w-[420px]">
         <div class="flex justify-between gap-4">
-          <span class="text-[var(--muted-foreground)]">Assetto Nacelle (TRGB):</span>
-          <strong id="hud-tilt">90.0° (Helicopter)</strong>
+          <span class="text-[var(--muted-foreground)]">Assetto Nacelle / PCA 92693:</span>
+          <strong id="hud-tilt">90° Heli · PCA 164.9 LDU ✓</strong>
         </div>
         <div class="flex justify-between gap-4">
           <span class="text-[var(--muted-foreground)]">Motori / OEI / Freno:</span>
@@ -296,6 +297,22 @@ function actMatYup(p_trun_up, p_eye_up, trun_axis_ld){{
   const m_bev = ldrawToYupMat4(r_ld, [p_bev[0], -p_bev[1], p_bev[2]]);
   return {{ m_body, m_pist, m_bev, L: len3(sub3(p_eye_up, p_trun_up)) }};
 }}
+function pcaActMatYup(p_trun_up, p_eye_up){{
+  const u_up = norm3(sub3(p_eye_up, p_trun_up));
+  const ez = [u_up[0], -u_up[1], u_up[2]];
+  let ex = [1, 0, 0];
+  const ey = norm3(cross3(ez, ex));
+  ex = cross3(ey, ez);
+  const r_ld = orientLD(ex, ey, ez);
+  const r_bev = orientLD([-ex[0], -ex[1], -ex[2]], ey, [-ez[0], -ez[1], -ez[2]]);
+  const p_bev = sub3(p_trun_up, mulS3(u_up, 10.0));
+  return {{
+    m_body: ldrawToYupMat4(r_ld, [p_trun_up[0], -p_trun_up[1], p_trun_up[2]]),
+    m_pist: ldrawToYupMat4(r_ld, [p_eye_up[0], -p_eye_up[1], p_eye_up[2]]),
+    m_bev:  ldrawToYupMat4(r_bev, [p_bev[0], -p_bev[1], p_bev[2]]),
+    L: len3(sub3(p_eye_up, p_trun_up)),
+  }};
+}}
 function beam32523MatYup(pA, pB){{
   const mid_ld = [0.5*(pA[0]+pB[0]), -0.5*(pA[1]+pB[1]), 0.5*(pA[2]+pB[2])];
   const u = norm3(sub3(pB, pA));
@@ -476,16 +493,34 @@ function computeUnifiedMatrices(){{
   const mastDeg = {{ LH: layDeg.LH / 5.0, RH: layDeg.RH / 5.0 }};
   const pto_deg = -(16.0 / 24.0) * icds_deg;
 
+  // Exact 92693 PCA linear actuator stroke & cross-wing synchronization shaft spin (1 turn = 5 LDU lead)
+  const aRad = -(90.0 - STATE.tilt) * DEG;
+  const ca = Math.cos(aRad), sa = Math.sin(aRad);
+  const dy0 = D.Y_PCA_EYE0 - D.Y_SPINDLE, dz0 = D.Z_PCA_EYE0 - D.Z_SPINDLE;
+  const yPcaEye = D.Y_SPINDLE + dy0 * ca - dz0 * sa;
+  const zPcaEye = D.Z_SPINDLE + dy0 * sa + dz0 * ca;
+  const pcaLRest = Math.hypot(D.Y_PCA_EYE0 - D.Y_PCA_TRUN, D.Z_PCA_EYE0 - D.Z_PCA_TRUN);
+  const pcaLNow  = Math.hypot(yPcaEye - D.Y_PCA_TRUN, zPcaEye - D.Z_PCA_TRUN);
+  const pcaSyncDeg = (pcaLNow - pcaLRest) * 72.0;
+
   const grpM = {{
     "wing_static": I4,
     "mwgb_pto": rigidAround(rotX(pto_deg), [0,0,0], [20, 140, 20]),
     "mwgb_brake": STATE.brake ? rigidAround(rotX(24.0), [0,0,0], [-20, 180, 40]) : I4,
     "icds_shaft": rigidAround(rotX(icds_deg), [0,0,0], [0, D.Y_SPINDLE, D.Z_SPINDLE]),
+    "pca_mot_out": rigidAround(rotZ(pcaSyncDeg), [0,0,0], [0, D.Y_PCA_TRUN, 220]),
+    "pca_sync_shaft": rigidAround(rotX(pcaSyncDeg), [0,0,0], [0, D.Y_PCA_TRUN, D.Z_PCA_TRUN]),
   }};
   const directM = {{}};
   let hudLH = null;
 
   for(const [side, s] of [["LH", -1.0], ["RH", +1.0]]){{
+    // Live 92693 PCA Linear Actuator + coaxial 6589 single-bevel input gear
+    const laPca = pcaActMatYup([s * D.X_PCA, D.Y_PCA_TRUN, D.Z_PCA_TRUN], [s * D.X_PCA, yPcaEye, zPcaEye]);
+    directM[`pca_la_body_${{side}}`]   = laPca.m_body;
+    directM[`pca_la_bev_${{side}}`]    = laPca.m_bev;
+    directM[`pca_la_piston_${{side}}`] = laPca.m_pist;
+
     const xn = s * D.X_NAC;
     const M_tilt = rigidAround(rotX(-(90.0 - STATE.tilt)), [0,0,0], [xn, D.Y_SPINDLE, D.Z_SPINDLE]);
     const isDis = (side === "LH" && STATE.oei);
@@ -522,13 +557,13 @@ function computeUnifiedMatrices(){{
   }}
 
   // Update Telemetry HUD
-  const modeStr = STATE.tilt >= 85 ? "Helicopter" : (STATE.tilt <= 5 ? "Airplane" : "Conversion");
-  document.getElementById("hud-tilt").textContent = `${{STATE.tilt.toFixed(0)}}° (${{modeStr}})`;
+  const modeStr = STATE.tilt >= 85 ? "Heli" : (STATE.tilt <= 5 ? "Airplane" : "Conv");
+  document.getElementById("hud-tilt").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(1)}} LDU ✓`;
   document.getElementById("hud-oei").textContent  = STATE.brake ? "🔒 FRENO ROTORE INSERITO" : (STATE.oei ? "⚠ OEI: Motore SX Spento (ICDS Active)" : "Twin-Engine Normale ✓");
   document.getElementById("hud-rpm").textContent  = `${{(mastDeg.LH%360).toFixed(0)}}° / ${{(mastDeg.RH%360).toFixed(0)}}° (ICDS ${{(icds_deg%360).toFixed(0)}}°)`;
   document.getElementById("hud-la").textContent   = `${{hudLH.laCycL.toFixed(1)}} / ${{hudLH.laCollL.toFixed(1)}} LDU ✓`;
   document.getElementById("hud-blades").textContent = `${{hudLH.pitches[0].toFixed(1)}}° / ${{hudLH.pitches[1].toFixed(1)}}° / ${{hudLH.pitches[2].toFixed(1)}}°`;
-  document.getElementById("hud-m-mode").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · ${{STATE.oei ? "OEI" : "Twin"}}`;
+  document.getElementById("hud-m-mode").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(0)}}`;
   document.getElementById("hud-m-blades").textContent = `Pale ${{hudLH.pitches[0].toFixed(0)}}°/${{hudLH.pitches[1].toFixed(0)}}°/${{hudLH.pitches[2].toFixed(0)}}°`;
 
   return {{ grpM, directM }};
@@ -544,6 +579,7 @@ let INSTS = [];
 const STATE = {{ tilt: 90, az: 0, coll: 0, cyc: 0, fp: 0, fr: 0, oei: false, brake: false, spin: false }};
 const VIS = {{
   "Ala Fissa & MWGB": true,
+  "Sistema Conversione PCA": true,
   "Albero ICDS & TRGB": true,
   "PRGB & Motore LH": true,
   "Frizione OEI LH": true,
@@ -554,14 +590,15 @@ const VIS = {{
   "Testa Rotore RH (Comandi)": true,
   "Testa Rotore RH (Gimbal & Pale)": true,
 }};
-const CAM = {{ yaw: 0.42, pitch: 0.34, dist: 1580, tx: 0, ty: 340, tz: 0 }};
+const CAM = {{ yaw: 0.42, pitch: 0.34, dist: 1680, tx: 0, ty: 340, tz: 20 }};
 
 function setCam(preset){{
-  if(preset==='iso')   Object.assign(CAM, {{ yaw: 0.42, pitch: 0.34, dist: 1580, tx: 0, ty: 340, tz: 0 }});
-  if(preset==='oei')   Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -340, ty: 215, tz: 75 }});
-  if(preset==='trgb')  Object.assign(CAM, {{ yaw: -0.45, pitch: 0.38, dist: 820, tx: -90, ty: 145, tz: 60 }});
-  if(preset==='head')  Object.assign(CAM, {{ yaw: 0.35, pitch: 0.85, dist: 720, tx: -320, ty: 440, tz: -60 }});
-  if(preset==='front') Object.assign(CAM, {{ yaw: 0.0, pitch: 0.22, dist: 1620, tx: 0, ty: 340, tz: 0 }});
+  if(preset==='iso')   Object.assign(CAM, {{ yaw: 0.42, pitch: 0.34, dist: 1680, tx: 0, ty: 340, tz: 20 }});
+  if(preset==='pca')   Object.assign(CAM, {{ yaw: 2.75, pitch: 0.42, dist: 920, tx: 0, ty: 100, tz: 150 }});
+  if(preset==='oei')   Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -380, ty: 215, tz: 75 }});
+  if(preset==='trgb')  Object.assign(CAM, {{ yaw: -0.45, pitch: 0.38, dist: 840, tx: -100, ty: 145, tz: 60 }});
+  if(preset==='head')  Object.assign(CAM, {{ yaw: 0.35, pitch: 0.85, dist: 720, tx: -380, ty: 440, tz: -60 }});
+  if(preset==='front') Object.assign(CAM, {{ yaw: 0.0, pitch: 0.22, dist: 1740, tx: 0, ty: 340, tz: 20 }});
 }}
 function toggleSidebar(){{
   const sb = document.getElementById("sidebar");
