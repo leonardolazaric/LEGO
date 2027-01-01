@@ -252,17 +252,24 @@ def build_full_rotor_head(
         # Green Pivot Tower (32524 7L, Y=[80..200]) -> TOP HOLE Y=200 holds Swashplate Fixed Pivot Pin!
         m.place_ldu("32524", GREEN, sx + s * 20.0, 140.0, 0.0, R_BEAM_Y_HX, custom_shape="coll_pivot_tower_32524")
 
-    # (a) Rear Direct Vertical Collective Piston Eye on Green Carriage: twin ears at (X=±40, Y=200, Z=+100) (+8 mm clear of 92694!)
-    for sx in (-40.0, 40.0):
-        m.place_ldu("32316", GREEN, sx, 120.0,  80.0, R_BEAM_Z_HY, custom_shape="coll_rear_ext_32316")   # Z=[+40..+120]
-        m.place_ldu("2780",  BLACK, sx, 110.0,  40.0, R_PIN_Y,     custom_shape="coll_rear_ext_pin_lo")
-        m.place_ldu("2780",  BLACK, sx, 130.0,  40.0, R_PIN_Y,     custom_shape="coll_rear_ext_pin_hi")
-        m.place_ldu("43093", BLACK, sx, 130.0, 100.0, R_PIN_Y,     custom_shape="coll_rear_ear_axpin")
-        m.place_ldu("32013", GREEN, sx, 160.0, 100.0, r_32013_sock_dn_pin_x, custom_shape="coll_rear_ear_32013")
-        s_in = -1.0 if sx > 0 else 1.0
-        m.place_ldu("2780",  BLACK, sx + s_in * 10.0, 160.0, 100.0, R_PIN_X,     custom_shape="coll_rear_riser_pin")
-        m.place_ldu("32523", GREEN, sx + s_in * 20.0, 180.0, 100.0, R_BEAM_Y_HX, custom_shape="coll_rear_riser_32523")  # X=±20, Y=[160..200] (above 92694 barrel!)
-    m.place_ldu("4519", RED, 0.0, 200.0, 100.0, R_PIN_X, custom_shape="coll_carr_eye_axle")  # X=[-30..+30] -> locks both risers ±20 & 92696 eye @ 0!
+    # (a) Rear Direct Vertical Collective Piston Eye on Green Carriage: 100% RIGID 2-pinned 32526 L-beam cage at X=±40 (+8.4 mm clear of 92694!)
+    #     Zero floppy hinges: twin 32523 bridges at (X=±20, Y=80, Z=+40..+80) carry twin 32013s at (Y=120, Z=+60 & +80) locking 32526 (3x5) at X=±40!
+    #     Note: 32526.dat has corner at Z_local=+80 (short 3-hole arm +X_loc at Z_loc=+80), so place origin at Y=200 with +Z_loc DOWN (+Y_ld) -> short arm at Y=120!
+    r_32526_coll_rear = orient_axes((0.0, 0.0, -1.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0))  # 5-hole DOWN (Y=200..120 @ Z=+100), 3-hole -Z (Z=+100,+80,+60 @ Y=120)
+    for sx in (-20.0, 20.0):
+        s_out = 1.0 if sx > 0 else -1.0
+        m.place_ldu("32523", GREEN, sx,  80.0,  60.0, R_BEAM_Z_HY, custom_shape="coll_rear_bridge_32523")  # Z=[+40..+80], stops clear of 92694 @ +100!
+        m.place_ldu("2780",  BLACK, sx,  90.0,  40.0, R_PIN_Y,     custom_shape="coll_rear_bridge_pin")    # locks up to coll_carr_cross_32525 @ Y=100, Z=+40
+        for zb in (60.0, 80.0):
+            m.place_ldu("43093", BLACK, sx,  90.0, zb, R_PIN_Y, custom_shape="coll_rear_ear_axpin")
+            m.place_ldu("32013", GREEN, sx, 120.0, zb, r_32013_sock_dn_pin_x, custom_shape="coll_rear_ear_32013")
+        m.place_ldu("2780",  BLACK, sx + s_out * 10.0, 120.0,  80.0, R_PIN_X, custom_shape="coll_rear_L_pin_z80")
+        m.place_ldu("32526", GREEN, sx + s_out * 20.0, 200.0, 100.0, r_32526_coll_rear, custom_shape="coll_rear_L_32526")  # X=±40: +8.4mm clear of 92694!
+    # Monolithic lower cross-tie axle at (Y=120, Z=+60) tying X=-40,-20,+20,+40 + upper eye axle at (Y=200, Z=+100) with centering bushes!
+    m.place_ldu("3706", BLACK, 0.0, 120.0,  60.0, R_PIN_X,  custom_shape="coll_rear_tie_axle_3706")
+    m.place_ldu("3706", RED,   0.0, 200.0, 100.0, R_PIN_X,  custom_shape="coll_carr_eye_axle")        # X=[-50..+50] -> locks both 32526 @ ±40 & 92696 @ 0!
+    for sx in (-20.0, 20.0):
+        m.place_ldu("3713", LBG, sx, 200.0, 100.0, R_GEAR_X, custom_shape="coll_carr_eye_bush")       # centers 92696 piston eye (+10mm above 92694 top!)
 
     # (b) Front Decoupled Cyclic Actuator Clevis ON Green Carriage at P_CLEV_CYC_REST = (+40, 80, -100) (skew 68.2°!)
     #     Plus sliding 6589 bevel train on stationary vertical splined axle (-40, Y, -100)!
@@ -324,18 +331,27 @@ def build_full_rotor_head(
         m.place_ldu("4519", BLACK, sx + s * 30.0, Y_SWASH_0, 0.0, R_PIN_X,  custom_shape="sw_fixed_pivot_pin_4519")
         m.place_ldu("3713", RED,   sx + s * 50.0, Y_SWASH_0, 0.0, R_GEAR_X, custom_shape="sw_fixed_pivot_cap")
 
-    # COMPACT 68.2° SKEWED CYCLIC HORN ON BLUE SWASHPLATE -> Red 4519 Eye Pin at P_CYC_EYE_REST = (+40, 220, -100)!
-    # Twin Blue 32316 arms (Z=[-100..-20], centered -60) at X=+20 & +60, Y=160 -> pinned UP to sw_cradle_tie_blue @ Z=-40 & rising to Y=220 @ Z=-100!
-    r_32013_fwd_px = cyc_mod.orient_32013((1.0, 0.0, 0.0), (0.0, 0.0, +1.0))  # pinhole X, socket +Z (into sw_cradle_tie_blue @ Z=-40!)
+    # 100% MONOLITHIC ZERO-HINGE 68.2° CYCLIC HORN ON BLUE SWASHPLATE -> Red 3706 Eye Axle at P_CYC_EYE_REST = (+40, 220, -100)!
+    # Entire space below Y=210 at Z=-100 (X in [10..70]) is 100% WIDE OPEN AIR around 92694 cylinder (+8.4mm side clearance, +3.2mm top clearance)!
+    # Note: 32526.dat corner is at Z_local=+80 -> place origin at (+80, 180, -60) with +Z_loc along -X -> 3-hole vertical arm lands at X=0 (Y=180..220)!
+    r_32526_cyc_L  = orient_axes((0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (-1.0, 0.0, 0.0))  # 5-hole -X (X=+80..0 @ Y=180), 3-hole +Y_up (Y=180..220 @ X=0)
+    r_32013_fwd_px = cyc_mod.orient_32013((1.0, 0.0, 0.0), (0.0, 0.0, +1.0))           # pinhole X, socket +Z (into Z=-60 frame!)
+    m.place_ldu("32526", BLUE, 80.0, 180.0, -60.0, r_32526_cyc_L, custom_shape="sw_cyc_L_left_32526")
+    for xp in (0.0, 20.0, 60.0, 80.0):
+        m.place_ldu("2780", BLACK, xp, 180.0, -50.0, R_PIN_Z, custom_shape="sw_cyc_L_lockpin")
+    # Right rigid vertical post at (X=+80, Y=200..240, Z=-60) spliced by 2-pinned vertical beam at (X=+80, Y=160..200, Z=-80)!
+    m.place_ldu("32523", BLUE, 80.0, 220.0, -60.0, R_BEAM_Y_HZ, custom_shape="sw_cyc_post_R_32523")     # Y=[200..240] @ X=+80, Z=-60 (R=100 LDU clear of swrot!)
+    m.place_ldu("32523", BLUE, 80.0, 180.0, -80.0, R_BEAM_Y_HZ, custom_shape="sw_cyc_splice_R_32523")   # Y=[160..200] @ X=+80, Z=-80 (stops below Y=220!)
+    m.place_ldu("2780",  BLACK, 80.0, 180.0, -70.0, R_PIN_Z, custom_shape="sw_cyc_splice_pin_lo")       # locks splice to 32526 @ (80,180)
+    m.place_ldu("2780",  BLACK, 80.0, 200.0, -70.0, R_PIN_Z, custom_shape="sw_cyc_splice_pin_hi")       # locks splice to post_R @ (80,200) -> ZERO hinge!
+    # Twin forward clevis arms high up at Y=220 (X=0 & X=+80, Z=-60 -> -100) + Red 3706 eye axle & centering bushes!
+    for sx in (0.0, 80.0):
+        m.place_ldu("43093", BLACK, sx, 220.0,  -70.0, R_PIN_Z, custom_shape="sw_cyc_arm_axpin")
+        m.place_ldu("32013", BLUE,  sx, 220.0, -100.0, r_32013_fwd_px, custom_shape="sw_cyc_arm_32013")
+    m.place_ldu("3706", RED, 40.0, 220.0, -100.0, R_PIN_X, custom_shape="sw_cyc_eye_pin_3706")          # X=[-10..+90] -> locks both 32013 @ 0 & +80 + 92696 @ +40!
     for sx in (20.0, 60.0):
-        s_out = 1.0 if sx > 40.0 else -1.0
-        m.place_ldu("43093", BLACK, sx, Y_SWASH_0 - 20.0, -50.0, R_PIN_Z, custom_shape="sw_cyc_arm_axpin")
-        m.place_ldu("32013", BLUE,  sx, Y_SWASH_0 - 20.0, -80.0, r_32013_fwd_px, custom_shape="sw_cyc_arm_32013")
-        m.place_ldu("2780",  BLACK, sx + s_out * 10.0, Y_SWASH_0 - 20.0,  -80.0, R_PIN_X,     custom_shape="sw_cyc_arm_pin")
-        m.place_ldu("32523", BLUE,  sx + s_out * 20.0, Y_SWASH_0 - 20.0, -100.0, R_BEAM_Z_HX, custom_shape="sw_cyc_ext_z")
-        m.place_ldu("2780",  BLACK, sx + s_out * 10.0, Y_SWASH_0 - 20.0, -100.0, R_PIN_X,     custom_shape="sw_cyc_riser_pin")
-        m.place_ldu("32523", BLUE,  sx,                Y_SWASH_0,        -100.0, R_BEAM_Y_HX, custom_shape="sw_cyc_riser_y")
-    m.place_ldu("4519", RED, 40.0, 220.0, -100.0, R_PIN_X, custom_shape="sw_cyc_eye_pin_4519")
+        m.place_ldu("3713", LBG, sx, 220.0, -100.0, R_GEAR_X, custom_shape="sw_cyc_eye_bush")           # centers 92696 piston eye (+3.2mm clear of 92694 @ -8°!)
+
 
     # =========================================================================
     # 5. ROTATING SWASHPLATE RING (99010 + Wide +-40x+-40 Window + 6x 10288 + 3x 32526 + 3x 6628)
