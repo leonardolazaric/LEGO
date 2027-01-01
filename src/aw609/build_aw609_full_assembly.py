@@ -67,7 +67,10 @@ import build_aw609_full_rotor_head as rh_mod
 Y_SPINDLE = 140.0
 Z_SPINDLE =  60.0
 Z_MAST    =   0.0
-Z_ENG     = 120.0
+Z_OEI_PIV = 120.0   # Shared OEI clutch pivot Z (LH = direct engine shaft, RH = extra 16T reversing stage!)
+Z_ENG     = 120.0   # Legacy alias (= Z_OEI_PIV)
+Z_ENG_LH  = 120.0   # LH PT6C-67A shaft (3-gear odd train: mot + -> OEI - -> lay +)
+Z_ENG_RH  = 160.0   # RH PT6C-67A shaft (4-gear even train: mot + -> rev 16T - -> OEI + -> lay -)
 X_TWR     = 260.0   # Wingtip Spindle Tower X (±260)
 X_TT      = 280.0   # Coaxial 99009/99010 28T Tilt Spindle X (±280)
 X_INNER   = 300.0   # Tilting PRGB inner mounting wall X (±300)
@@ -405,8 +408,14 @@ def build_aw609_full_assembly(
         for y_tp in (120.0, 160.0):
             m.place_ldu("6558", BLUE, s * X_INNER, y_tp, Z_SPINDLE, R_PIN_Z, custom_shape=f"prgb_99010_lockpin_{side}")
 
+        z_eng_s = Z_ENG_RH if side == "RH" else Z_ENG_LH
         for y_deck, tag_d in ((Y_PRGB_LO, "lo"), (Y_PRGB_HI, "hi")):
-            m.place_ldu("32524", LBG if tag_d == "hi" else DBG, xn, y_deck, 60.0, R_BEAM_Z_HY, custom_shape=f"prgb_deck_z_{tag_d}_{side}")
+            if side == "RH":
+                # Handed RH PRGB: 9L beam (40490, Z=[0..160]) carries Mast (0), Layshaft (60), Reversing/OEI (120) & PT6C-67A (160)!
+                m.place_ldu("40490", LBG if tag_d == "hi" else DBG, xn, y_deck, 80.0, R_BEAM_Z_HY, custom_shape=f"prgb_deck_z_{tag_d}_{side}")
+            else:
+                # Handed LH PRGB: 7L beam (32524, Z=[0..120]) carries Mast (0), Layshaft (60) & PT6C-67A/OEI (120)!
+                m.place_ldu("32524", LBG if tag_d == "hi" else DBG, xn, y_deck, 60.0, R_BEAM_Z_HY, custom_shape=f"prgb_deck_z_{tag_d}_{side}")
 
         # Lower & Upper Cross-Bars spanning X = [s*300 .. s*420] (7L 32524 centered at s*360 -> spans [300..420]!)
         for zb, z_out, z_pin in ((40.0, 20.0, 30.0), (80.0, 100.0, 90.0)):
@@ -431,20 +440,20 @@ def build_aw609_full_assembly(
             m.place_ldu("2780", BLACK, s * X_PCA_LUG, 170.0, z_p, R_PIN_Y, custom_shape=f"pca_lug_rail_pin_{side}")
         m.place_ldu("43093", BLACK, s * X_PCA_LUG, 150.0, Z_PCA_EYE0, r_43093_pin_up, custom_shape=f"pca_lug_axpin_{side}")
         m.place_ldu("32013", RED,   s * X_PCA_LUG, Y_PCA_EYE0, Z_PCA_EYE0, r_32013_up_hx, custom_shape=f"pca_lug_32013_{side}")
-        # Red 4519 (3L) PCA Lever Pin centered at s*330 (spans [300..360] -> locks pca_lug_32013 @ 340 + 92696 PCA eye @ 320!)
-        m.place_ldu("4519",  RED,   s * 330.0, Y_PCA_EYE0, Z_PCA_EYE0, R_PIN_X, custom_shape=f"pca_eye_pin_4519_{side}")
-        m.place_ldu("3713",  LBG,   s * 300.0, Y_PCA_EYE0, Z_PCA_EYE0, R_GEAR_X, custom_shape=f"pca_eye_bush_in_{side}")  # wait s*300 is prgb_inner_post! Put bush at s*305? No, center 4519 at s*335? Even cleaner: 4519 @ s*330 spans [300..360] -> put retaining bush on OUTER side s*360? Better: 32062 (2L) or 4519 @ s*330 with bush @ s*355? Keep 4519 @ s*330 -> ends at 300 (kisses inner_post without overlapping? No, inner_post spans [290..310]!).
-        # Center 4519 (3L = 60 LDU) at s*340 -> spans [310..370] -> engages 92696 eye @ 320 ([310..330]) AND pca_lug_32013 @ 340 ([330..350]) + LBG 3713 cap @ s*360 ([350..370]), 100% CLEAR of prgb_inner_post [290..310]!!
-        m.parts = [p for p in m.parts if p.custom_shape not in (f"pca_eye_pin_4519_{side}", f"pca_eye_bush_in_{side}")]
+        # Red 4519 (3L) PCA Lever Pin centered at s*340 -> spans [310..370] -> engages 92696 eye @ 320 + pca_lug_32013 @ 340 + LBG 3713 cap @ 360!
         m.place_ldu("4519", RED, s * 340.0, Y_PCA_EYE0, Z_PCA_EYE0, R_PIN_X,  custom_shape=f"pca_eye_pin_4519_{side}")
         m.place_ldu("3713", LBG, s * 360.0, Y_PCA_EYE0, Z_PCA_EYE0, R_GEAR_X, custom_shape=f"pca_eye_bush_out_{side}")
 
-        # PT6C-67A Engine 58120 + OEI Blue Stop
-        m.place_ldu("58120", LBG, xn, 190.0, Z_ENG, r_mot_up, custom_shape=f"pt6c_motor_58120_{side}")
+        # PT6C-67A Engine 58120 + OEI Blue Stop (identical motor orientation & spin direction on BOTH LH & RH!)
+        m.place_ldu("58120", LBG, xn, 190.0, z_eng_s, r_mot_up, custom_shape=f"pt6c_motor_58120_{side}")
         for dx_m in (-20.0, 20.0):
-            m.place_ldu("32523", DBG,   xn + dx_m, 200.0, 100.0, R_BEAM_Z_HY, custom_shape=f"pt6c_strap_{side}")
-            m.place_ldu("2780",  BLACK, xn + dx_m, 190.0, 100.0, R_PIN_Y,     custom_shape=f"pt6c_strap_pin_{side}")
-            m.place_ldu("2780",  BLACK, xn + dx_m, 190.0, 120.0, R_PIN_Y,     custom_shape=f"pt6c_mot_pin_{side}")
+            if side == "RH":
+                # 5L 32316 strap spanning Z=[80..160] -> pinned at Z=100 (prgb_cross_lo) & Z=160 (58120 face)!
+                m.place_ldu("32316", DBG,   xn + dx_m, 200.0, 120.0, R_BEAM_Z_HY, custom_shape=f"pt6c_strap_{side}")
+            else:
+                m.place_ldu("32523", DBG,   xn + dx_m, 200.0, 100.0, R_BEAM_Z_HY, custom_shape=f"pt6c_strap_{side}")
+            m.place_ldu("2780",  BLACK, xn + dx_m, 190.0, 100.0,   R_PIN_Y, custom_shape=f"pt6c_strap_pin_{side}")
+            m.place_ldu("2780",  BLACK, xn + dx_m, 190.0, z_eng_s, R_PIN_Y, custom_shape=f"pt6c_mot_pin_{side}")
         m.place_ldu("3705", BLACK, xn + s * 40.0, 215.0,     100.0, R_PIN_Y,  custom_shape=f"oei_stop_axle_{side}")
         m.place_ldu("3713", BLUE,  xn + s * 40.0, Y_PRGB_S2, 100.0, R_GEAR_Y, custom_shape=f"oei_stop_post_{side}")
         # Structural tie pins connecting PRGB Upper Deck & prgb_cross_hi to Rotor Head Stand!
@@ -452,23 +461,40 @@ def build_aw609_full_assembly(
         m.place_ldu("2780", BLACK, s * 340.0, 290.0,  60.0, R_PIN_Y, custom_shape=f"prgb_to_head_pin_r1_{side}")
         m.place_ldu("2780", BLACK, s * 340.0, 290.0, 100.0, R_PIN_Y, custom_shape=f"prgb_to_head_pin_r2_{side}")
 
-        # 4B. PT6C-67A Engine Output Shaft & 16T
+        # 4B. PT6C-67A Engine Output Shaft & 16T (BOTH LH & RH motors spin in the SAME '+' direction like real PT6C-67A!)
         is_dis = (side == "LH" and oei_lh_disengaged)
-        eng_spin = 0.0 if is_dis else lay_deg[side]
+        if side == "LH":
+            # LH odd 3-gear train (mot + -> OEI - -> lay +): engine directly drives OEI pivot at Z=120!
+            oei_piv_spin = 0.0 if is_dis else lay_deg["LH"]
+            eng_spin = oei_piv_spin  # +icds_deg + d_tilt_deg
+        else:
+            # RH even 4-gear train (mot + -> rev 16T - -> OEI + -> lay -): extra 16T reversing gear at Z=120!
+            oei_piv_spin = lay_deg["RH"]   # -icds_deg + d_tilt_deg
+            eng_spin = -oei_piv_spin       # +icds_deg - d_tilt_deg (SAME '+' direction as LH motor!)
+
         m.next_step(f"Albero Motore PT6C-67A {side}", f"PRGB Engine Shaft {side}")
         es = len(m.parts)
-        m.place_ldu("3705",  BLACK, xn, 215.0,     Z_ENG, R_PIN_Y,  custom_shape=f"pt6c_out_axle_{side}")
-        m.place_ldu("94925", BLACK, xn, Y_PRGB_S1, Z_ENG, R_GEAR_Y, custom_shape=f"pt6c_out_16t_{side}")
+        m.place_ldu("3705",  BLACK, xn, 225.0 if side == "RH" else 215.0, z_eng_s, R_PIN_Y,  custom_shape=f"pt6c_out_axle_{side}")
+        m.place_ldu("94925", BLACK, xn, Y_PRGB_S1,                        z_eng_s, R_GEAR_Y, custom_shape=f"pt6c_out_16t_{side}")
         for pp in m.parts[es:]:
-            _apply_spin(pp, "y", eng_spin, np.array([xn, Y_PRGB_S1, Z_ENG]))
+            _apply_spin(pp, "y", eng_spin, np.array([xn, Y_PRGB_S1, z_eng_s]))
 
-        # 4C. Automatic One-Way OEI Overrunning Clutch
+        # 4B-bis. RH-ONLY Extra 16T Reversing Stage at Z_OEI_PIV = 120 (real AW609 handed PRGB counter-rotation!)
+        if side == "RH":
+            m.next_step("Stadio Invertitore PRGB DX (16T)", "PRGB Reversing Gear RH")
+            inv_s = len(m.parts)
+            m.place_ldu("3705",  BLACK, xn, 225.0,     Z_OEI_PIV, R_PIN_Y,  custom_shape="prgb_inv_axle_RH")
+            m.place_ldu("94925", LBG,   xn, Y_PRGB_S1, Z_OEI_PIV, R_GEAR_Y, custom_shape="prgb_inv_16t_RH")
+            for pp in m.parts[inv_s:]:
+                _apply_spin(pp, "y", oei_piv_spin, np.array([xn, Y_PRGB_S1, Z_OEI_PIV]))
+
+        # 4C. Automatic One-Way OEI Overrunning Clutch (pivots at Z_OEI_PIV = 120 on BOTH sides!)
         theta_deg = 55.0 if is_dis else owc_theta_engaged
         theta_rad = math.radians(theta_deg)
         x_idl = xn + s * 40.0 * math.sin(theta_rad)
-        z_idl = Z_ENG - 40.0 * math.cos(theta_rad)
+        z_idl = Z_OEI_PIV - 40.0 * math.cos(theta_rad)
         x_arm = 0.5 * (xn + x_idl)
-        z_arm = 0.5 * (Z_ENG + z_idl)
+        z_arm = 0.5 * (Z_OEI_PIV + z_idl)
         m.next_step(f"Frizione OEI {side}", f"PRGB OEI Clutch {side}")
         m.place_ldu("32523", ORANGE, x_arm, Y_PRGB_S2, z_arm, rot_y_mat(-s * theta_deg), custom_shape=f"oei_clutch_arm_{side}")
         m.place_ldu("6558",  BLUE,   x_idl, Y_PRGB_S1, z_idl, R_PIN_Y, custom_shape=f"oei_idler_pin_{side}")
@@ -476,7 +502,7 @@ def build_aw609_full_assembly(
         id_s = len(m.parts)
         m.place_ldu("6542b", DBG, x_idl, Y_PRGB_S1, z_idl, R_GEAR_Y, custom_shape=f"oei_idler_16t_{side}")
         for pp in m.parts[id_s:]:
-            _apply_spin(pp, "y", -eng_spin, np.array([x_idl, Y_PRGB_S1, z_idl]))
+            _apply_spin(pp, "y", -oei_piv_spin, np.array([x_idl, Y_PRGB_S1, z_idl]))
 
         # 4D. High-Speed PRGB Layshaft
         m.next_step(f"Albero Intermedio PRGB {side}", f"PRGB Layshaft {side}")
@@ -642,6 +668,8 @@ def export_unified_bundle(m_rest: LDrawModel, out_json: str) -> Dict:
                 return f"prgb_frame_{side}", f"PRGB & Motore {side}"
             if sec == f"PRGB Engine Shaft {side}":
                 return f"prgb_eng_{side}", f"PRGB & Motore {side}"
+            if sec == f"PRGB Reversing Gear {side}":
+                return f"prgb_inv_{side}", f"PRGB & Motore {side}"
             if sec == f"PRGB OEI Clutch {side}":
                 if cs == f"oei_idler_16t_{side}":
                     return f"oei_idler_{side}", f"Frizione OEI {side}"
@@ -712,7 +740,7 @@ def export_unified_bundle(m_rest: LDrawModel, out_json: str) -> Dict:
 
     bundle = {
         "meta": {
-            "title": "Leonardo AW609 — Insieme Completo + 2x Attuatori PCA Lineari (PRGB + OEI + TRGB + ICDS + 2x Teste 5-DOF)",
+            "title": "Leonardo AW609 — Insieme Completo + 2x PCA Lineari + PRGB DX Invertitrice 16T (Motori Concordi)",
             "part_count": len(instances),
             "unique_parts": len(meshes),
             "unique_tris": total_tris,
@@ -720,7 +748,10 @@ def export_unified_bundle(m_rest: LDrawModel, out_json: str) -> Dict:
                 "Y_SPINDLE": Y_SPINDLE,
                 "Z_SPINDLE": Z_SPINDLE,
                 "Z_MAST": Z_MAST,
+                "Z_OEI_PIV": Z_OEI_PIV,
                 "Z_ENG": Z_ENG,
+                "Z_ENG_LH": Z_ENG_LH,
+                "Z_ENG_RH": Z_ENG_RH,
                 "X_NAC": X_NAC,
                 "X_PCA": X_PCA,
                 "Y_PCA_TRUN": Y_PCA_TRUN,

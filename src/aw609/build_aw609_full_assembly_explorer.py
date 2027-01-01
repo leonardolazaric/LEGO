@@ -68,16 +68,17 @@ def build_unified_explorer_html(bundle_path: str) -> str:
         </span>
       </div>
       <p class="text-xs text-[var(--muted-foreground)] hidden md:block">
-        2× Attuatori Lineari PCA 92693 + Albero Sincronizzatore Alare + PRGB 5:1 + Frizioni OEI + TRGB Coassiale (0°–95°) + ICDS + MWGB + 2× Teste Rotore 5-DOF.
+        Motori PT6C-67A Concordi (+/+) con PRGB DX Invertitrice 16T + 2× PCA Lineari 92693 + Albero Sync + Frizioni OEI + TRGB (0°–95°) + ICDS + 2× Teste 5-DOF.
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-1.5 text-xs">
-      <button onclick="setCam('iso')"   class="px-2 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">Insieme ISO</button>
-      <button onclick="setCam('pca')"   class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom PCA Lineari</button>
-      <button onclick="setCam('oei')"   class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom PRGB &amp; OEI</button>
-      <button onclick="setCam('trgb')"  class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom TRGB &amp; MWGB</button>
-      <button onclick="setCam('head')"  class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom Testa SX (67°)</button>
-      <button onclick="setCam('front')" class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Fronte</button>
+      <button onclick="setCam('iso')"     class="px-2 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">Insieme ISO</button>
+      <button onclick="setCam('pca')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom PCA</button>
+      <button onclick="setCam('prgb_rh')" class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom PRGB DX (16T)</button>
+      <button onclick="setCam('oei')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom PRGB SX</button>
+      <button onclick="setCam('trgb')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom TRGB</button>
+      <button onclick="setCam('head')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Testa SX (67°)</button>
+      <button onclick="setCam('front')"   class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Fronte</button>
       <button id="btn-panel" onclick="toggleSidebar()" class="sm:hidden px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)]">Controlli</button>
     </div>
   </header>
@@ -524,18 +525,23 @@ function computeUnifiedMatrices(){{
     const xn = s * D.X_NAC;
     const M_tilt = rigidAround(rotX(-(90.0 - STATE.tilt)), [0,0,0], [xn, D.Y_SPINDLE, D.Z_SPINDLE]);
     const isDis = (side === "LH" && STATE.oei);
-    const engSpin = isDis ? 0.0 : layDeg[side];
+    const zEng = (side === "RH") ? D.Z_ENG_RH : D.Z_ENG_LH;
+    const oeiPivSpin = isDis ? 0.0 : layDeg[side];
+    const engSpin = (side === "RH") ? -oeiPivSpin : oeiPivSpin;
     const th0 = D.OWC_ENGAGED_DEG;
     const thNow = isDis ? D.OWC_DISENGAGED_DEG : th0;
 
-    const M_engSpin = rigidAround(rotY(engSpin), [0,0,0], [xn, D.Y_PRGB_S1, D.Z_ENG]);
-    const M_oeiSwing = rigidAround(rotY(-s * (thNow - th0)), [0,0,0], [xn, D.Y_PRGB_S1, D.Z_ENG]);
+    const M_engSpin = rigidAround(rotY(engSpin), [0,0,0], [xn, D.Y_PRGB_S1, zEng]);
+    const M_oeiSwing = rigidAround(rotY(-s * (thNow - th0)), [0,0,0], [xn, D.Y_PRGB_S1, D.Z_OEI_PIV]);
     const xIdl0 = xn + s * 40.0 * Math.sin(th0 * DEG);
-    const zIdl0 = D.Z_ENG - 40.0 * Math.cos(th0 * DEG);
-    const M_idlSpin = rigidAround(rotY(-engSpin), [0,0,0], [xIdl0, D.Y_PRGB_S1, zIdl0]);
+    const zIdl0 = D.Z_OEI_PIV - 40.0 * Math.cos(th0 * DEG);
+    const M_idlSpin = rigidAround(rotY(-oeiPivSpin), [0,0,0], [xIdl0, D.Y_PRGB_S1, zIdl0]);
 
     grpM[`prgb_frame_${{side}}`] = M_tilt;
     grpM[`prgb_eng_${{side}}`]   = mat4Mul(M_tilt, M_engSpin);
+    if(side === "RH"){{
+      grpM["prgb_inv_RH"] = mat4Mul(M_tilt, rigidAround(rotY(oeiPivSpin), [0,0,0], [xn, D.Y_PRGB_S1, D.Z_OEI_PIV]));
+    }}
     grpM[`oei_arm_${{side}}`]    = mat4Mul(M_tilt, M_oeiSwing);
     grpM[`oei_idler_${{side}}`]  = mat4Mul(M_tilt, mat4Mul(M_oeiSwing, M_idlSpin));
     grpM[`prgb_lay_${{side}}`]   = mat4Mul(M_tilt, rigidAround(rotY(layDeg[side]), [0,0,0], [xn, D.Y_PRGB_S1, D.Z_SPINDLE]));
@@ -559,7 +565,7 @@ function computeUnifiedMatrices(){{
   // Update Telemetry HUD
   const modeStr = STATE.tilt >= 85 ? "Heli" : (STATE.tilt <= 5 ? "Airplane" : "Conv");
   document.getElementById("hud-tilt").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(1)}} LDU ✓`;
-  document.getElementById("hud-oei").textContent  = STATE.brake ? "🔒 FRENO ROTORE INSERITO" : (STATE.oei ? "⚠ OEI: Motore SX Spento (ICDS Active)" : "Twin-Engine Normale ✓");
+  document.getElementById("hud-oei").textContent  = STATE.brake ? "🔒 FRENO ROTORE INSERITO" : (STATE.oei ? "⚠ OEI: Motore SX Spento (ICDS Active)" : "Twin-Engine Concordi (+/+) ✓");
   document.getElementById("hud-rpm").textContent  = `${{(mastDeg.LH%360).toFixed(0)}}° / ${{(mastDeg.RH%360).toFixed(0)}}° (ICDS ${{(icds_deg%360).toFixed(0)}}°)`;
   document.getElementById("hud-la").textContent   = `${{hudLH.laCycL.toFixed(1)}} / ${{hudLH.laCollL.toFixed(1)}} LDU ✓`;
   document.getElementById("hud-blades").textContent = `${{hudLH.pitches[0].toFixed(1)}}° / ${{hudLH.pitches[1].toFixed(1)}}° / ${{hudLH.pitches[2].toFixed(1)}}°`;
@@ -593,12 +599,13 @@ const VIS = {{
 const CAM = {{ yaw: 0.42, pitch: 0.34, dist: 1680, tx: 0, ty: 340, tz: 20 }};
 
 function setCam(preset){{
-  if(preset==='iso')   Object.assign(CAM, {{ yaw: 0.42, pitch: 0.34, dist: 1680, tx: 0, ty: 340, tz: 20 }});
-  if(preset==='pca')   Object.assign(CAM, {{ yaw: 2.75, pitch: 0.42, dist: 920, tx: 0, ty: 100, tz: 150 }});
-  if(preset==='oei')   Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -380, ty: 215, tz: 75 }});
-  if(preset==='trgb')  Object.assign(CAM, {{ yaw: -0.45, pitch: 0.38, dist: 840, tx: -100, ty: 145, tz: 60 }});
-  if(preset==='head')  Object.assign(CAM, {{ yaw: 0.35, pitch: 0.85, dist: 720, tx: -380, ty: 440, tz: -60 }});
-  if(preset==='front') Object.assign(CAM, {{ yaw: 0.0, pitch: 0.22, dist: 1740, tx: 0, ty: 340, tz: 20 }});
+  if(preset==='iso')     Object.assign(CAM, {{ yaw: 0.42, pitch: 0.34, dist: 1680, tx: 0, ty: 340, tz: 20 }});
+  if(preset==='pca')     Object.assign(CAM, {{ yaw: 2.75, pitch: 0.42, dist: 920, tx: 0, ty: 100, tz: 150 }});
+  if(preset==='oei')     Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -380, ty: 215, tz: 75 }});
+  if(preset==='prgb_rh') Object.assign(CAM, {{ yaw: -2.25, pitch: 0.42, dist: 560, tx: 380, ty: 215, tz: 105 }});
+  if(preset==='trgb')    Object.assign(CAM, {{ yaw: -0.45, pitch: 0.38, dist: 840, tx: -100, ty: 145, tz: 60 }});
+  if(preset==='head')    Object.assign(CAM, {{ yaw: 0.35, pitch: 0.85, dist: 720, tx: -380, ty: 440, tz: -60 }});
+  if(preset==='front')   Object.assign(CAM, {{ yaw: 0.0, pitch: 0.22, dist: 1740, tx: 0, ty: 340, tz: 20 }});
 }}
 function toggleSidebar(){{
   const sb = document.getElementById("sidebar");
