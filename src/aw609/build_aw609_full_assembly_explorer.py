@@ -78,6 +78,7 @@ def build_unified_explorer_html(bundle_path: str) -> str:
       <button onclick="setCam('oei')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom PRGB SX</button>
       <button onclick="setCam('trgb')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom TRGB</button>
       <button onclick="setCam('head')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Testa SX (68°)</button>
+      <button onclick="setCam('cyc')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom Ciclico</button>
       <button onclick="setCam('front')"   class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Fronte</button>
       <button id="btn-panel" onclick="toggleSidebar()" class="sm:hidden px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)]">Controlli</button>
     </div>
@@ -96,10 +97,10 @@ def build_unified_explorer_html(bundle_path: str) -> str:
       </div>
 
       <!-- Desktop Live Telemetry HUD -->
-      <div class="hidden sm:block absolute bottom-3 left-3 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono space-y-1 pointer-events-none max-w-[420px]">
+      <div class="hidden sm:block absolute bottom-3 left-3 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono space-y-1 pointer-events-none max-w-[460px]">
         <div class="flex justify-between gap-4">
           <span class="text-[var(--muted-foreground)]">Assetto Nacelle / PCA 92693:</span>
-          <strong id="hud-tilt">90° Heli · PCA 156.2 LDU ✓</strong>
+          <strong id="hud-tilt">90° Heli · PCA 156.2 LDU (0.00 giri) ✓</strong>
         </div>
         <div class="flex justify-between gap-4">
           <span class="text-[var(--muted-foreground)]">Motori / OEI / Freno:</span>
@@ -110,8 +111,8 @@ def build_unified_explorer_html(bundle_path: str) -> str:
           <strong id="hud-rpm">0° / 0° (ICDS 0°)</strong>
         </div>
         <div class="flex justify-between gap-4">
-          <span class="text-[var(--muted-foreground)]">92693 Cyc(68.2°) / Coll:</span>
-          <strong id="hud-la">140.0 / 140.0 LDU ✓</strong>
+          <span class="text-[var(--muted-foreground)]">92693 Cyc / Coll (Vite 92695):</span>
+          <strong id="hud-la">140.0 (0.00g) / 140.0 (0.00g) ✓</strong>
         </div>
         <div class="flex justify-between gap-4">
           <span class="text-[var(--muted-foreground)]">Passo Pale SX (P0/P1/P2):</span>
@@ -148,7 +149,7 @@ def build_unified_explorer_html(bundle_path: str) -> str:
 
         <div class="space-y-1 text-xs">
           <div class="flex justify-between font-mono">
-            <label for="sl-tilt" class="font-semibold">Conversione Nacelle (TRGB)</label>
+            <label for="sl-tilt" class="font-semibold">Conversione Nacelle (Motore PCA)</label>
             <span id="val-tilt" class="font-bold">90°</span>
           </div>
           <input id="sl-tilt" type="range" min="0" max="95" step="1" value="90" class="w-full" />
@@ -176,11 +177,11 @@ def build_unified_explorer_html(bundle_path: str) -> str:
 
       <!-- Rotor Head 4-DOF Controls -->
       <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
-        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Comandi Teste Rotore (SX &amp; DX)</div>
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Comandi Teste Rotore (Catena Motore → Vite)</div>
 
         <div class="space-y-1 text-xs">
           <div class="flex justify-between font-mono">
-            <label for="sl-coll" class="font-semibold">Collettivo (Slitta Verde)</label>
+            <label for="sl-coll" class="font-semibold">Motore Collettivo → Slitta</label>
             <span id="val-coll" class="font-bold">0.0°</span>
           </div>
           <input id="sl-coll" type="range" min="-30" max="30" step="0.5" value="0" class="w-full" />
@@ -188,8 +189,8 @@ def build_unified_explorer_html(bundle_path: str) -> str:
 
         <div class="space-y-1 text-xs">
           <div class="flex justify-between font-mono">
-            <label for="sl-cyc" class="font-semibold">Ciclico Longitudinale (68.2°)</label>
-            <span id="val-cyc" class="font-bold">0.0°</span>
+            <label for="sl-cyc" class="font-semibold">Motore Ciclico (92693 → Piatto)</label>
+            <span id="val-cyc" class="font-bold">0.0° (140.0)</span>
           </div>
           <input id="sl-cyc" type="range" min="-8" max="8" step="0.2" value="0" class="w-full" />
         </div>
@@ -298,7 +299,7 @@ function actMatYup(p_trun_up, p_eye_up, trun_axis_ld){{
   const m_bev = ldrawToYupMat4(r_ld, [p_bev[0], -p_bev[1], p_bev[2]]);
   return {{ m_body, m_pist, m_bev, L: len3(sub3(p_eye_up, p_trun_up)) }};
 }}
-function pcaActMatYup(p_trun_up, p_eye_up){{
+function pcaActMatYup(p_trun_up, p_eye_up, screwDeg){{
   const u_up = norm3(sub3(p_eye_up, p_trun_up));
   const ez = [u_up[0], -u_up[1], u_up[2]];
   let ex = [1, 0, 0];
@@ -307,12 +308,38 @@ function pcaActMatYup(p_trun_up, p_eye_up){{
   const r_ld = orientLD(ex, ey, ez);
   const r_bev = orientLD([-ex[0], -ex[1], -ex[2]], ey, [-ez[0], -ez[1], -ez[2]]);
   const p_bev = sub3(p_trun_up, mulS3(u_up, 10.0));
+  const m_body = ldrawToYupMat4(r_ld, [p_trun_up[0], -p_trun_up[1], p_trun_up[2]]);
+  const m_bev0 = ldrawToYupMat4(r_bev, [p_bev[0], -p_bev[1], p_bev[2]]);
+  let m_drive = m_body, m_bev = m_bev0;
+  if(screwDeg && Math.abs(screwDeg) > 1e-9){{
+    const M_scr = rigidAround(rotAxis(u_up, screwDeg * DEG), [0,0,0], p_trun_up);
+    m_drive = mat4Mul(M_scr, m_body);
+    m_bev   = mat4Mul(M_scr, m_bev0);
+  }}
   return {{
-    m_body: ldrawToYupMat4(r_ld, [p_trun_up[0], -p_trun_up[1], p_trun_up[2]]),
+    m_body,
+    m_drive,
     m_pist: ldrawToYupMat4(r_ld, [p_eye_up[0], -p_eye_up[1], p_eye_up[2]]),
-    m_bev:  ldrawToYupMat4(r_bev, [p_bev[0], -p_bev[1], p_bev[2]]),
+    m_bev,
     L: len3(sub3(p_eye_up, p_trun_up)),
   }};
+}}
+function cycStrokeFromDeg(cyc_deg, D){{
+  const pivot_sw = [0, D.Y_SWASH_0, 0];
+  const p_eye = add3(pivot_sw, mat3Vec(rotX(cyc_deg), sub3(D.P_CYC_EYE_REST, pivot_sw)));
+  return len3(sub3(p_eye, D.P_CLEV_CYC_REST));
+}}
+function solveCycDegFromStroke(L_cyc_target, D){{
+  // FORWARD 4-bar circle-circle closure: cyclic actuator length L_cyc (driven by 58120 -> bevels -> 92695 screw)
+  // strictly determines the Blue Swashplate tilt angle cyc_deg!
+  let lo = -12.0, hi = +12.0;
+  let fLo = cycStrokeFromDeg(lo, D) - L_cyc_target;
+  for(let i=0; i<50; i++){{
+    const mid = 0.5 * (lo + hi);
+    const fMid = cycStrokeFromDeg(mid, D) - L_cyc_target;
+    if(fMid * fLo <= 0) hi = mid; else {{ lo = mid; fLo = fMid; }}
+  }}
+  return 0.5 * (lo + hi);
 }}
 function beam32523MatYup(pA, pB){{
   const mid_ld = [0.5*(pA[0]+pB[0]), -0.5*(pA[1]+pB[1]), 0.5*(pA[2]+pB[2])];
@@ -391,24 +418,34 @@ function solve3LinkGimbal(fp_deg, fr_deg, D){{
   return {{ R_loc, t_loc, links }};
 }}
 
-function solveRotorHeadLocal(coll_deg, cyc_deg, fp_deg, fr_deg, az_deg, D){{
+function solveRotorHeadLocal(coll_deg, cyc_cmd_deg, fp_deg, fr_deg, az_deg, D){{
+  // 1) FORWARD Collective Motor -> Bevels -> 92695 Screw -> Linear Stroke L_coll -> Green Carriage Height coll_dy!
   const coll_dy = Math.max(-20, Math.min(20, D.R_BALL_TAN * Math.sin(coll_deg * DEG)));
+  const L_coll_cmd = 140.0 + coll_dy;
+  const collScrewDeg = (L_coll_cmd - 140.0) * 72.0; // exact 5 LDU/turn (72°/LDU) on 92693!
+
+  // 2) FORWARD Cyclic Motor -> Bevels -> 92695 Screw -> Linear Stroke L_cyc -> 4-Bar Circle-Circle Closure -> Swashplate Tilt cyc_deg!
+  const L_cyc_cmd = cycStrokeFromDeg(cyc_cmd_deg, D);
+  const cycScrewDeg = (L_cyc_cmd - 140.0) * 72.0;   // exact 5 LDU/turn (72°/LDU) on 92693!
+  const cyc_deg = solveCycDegFromStroke(L_cyc_cmd, D);
+
   const pivot_sw = [0, D.Y_SWASH_0, 0];
   const t_coll = [0, coll_dy, 0];
   const R_sw_tilt = rotX(cyc_deg);
   const R_azim = rotY(az_deg);
   const R_sw_rot = mat3Mul(R_sw_tilt, R_azim);
 
-  // 1) Direct Vertical Collective Actuator 92693 #2 (X=0, Z=+100, Y=60 -> 200+coll_dy)
+  // Direct Vertical Collective Actuator 92693 #2 (X=0, Z=+100, Y=60 -> 200+coll_dy) + spinning 92695 screw!
   const p_carr_eye_now = add3(D.P_CARR_EYE_REST, t_coll);
-  const laColl = pcaActMatYup(D.P_CLEV_COLL, p_carr_eye_now);
+  const laColl = pcaActMatYup(D.P_CLEV_COLL, p_carr_eye_now, +collScrewDeg);
 
-  // 2) Decoupled Vertical 68.2° Skewed Cyclic Actuator 92693 #1 (on Green Carriage -> Blue Swashplate Eye @ X=+40, Z=-100)
+  // Decoupled Vertical 68.2° Skewed Cyclic Actuator 92693 #1 (on Green Carriage -> Blue Swashplate Eye) + spinning 92695 screw!
   const p_clev_cyc_now = add3(D.P_CLEV_CYC_REST, t_coll);
   const p_cyc_eye_now  = add3(add3(pivot_sw, t_coll), mat3Vec(R_sw_tilt, sub3(D.P_CYC_EYE_REST, pivot_sw)));
-  const laCyc = pcaActMatYup(p_clev_cyc_now, p_cyc_eye_now);
+  const laCyc = pcaActMatYup(p_clev_cyc_now, p_cyc_eye_now, +cycScrewDeg);
 
   const I4 = mat4Trans(0,0,0);
+  const M_coll_t = mat4Trans(0, coll_dy, 0);
   const gim = solve3LinkGimbal(fp_deg, fr_deg, D);
   const R_yoke = mat3Mul(R_azim, gim.R_loc);
   const t_yoke = mat3Vec(R_azim, gim.t_loc);
@@ -417,7 +454,11 @@ function solveRotorHeadLocal(coll_deg, cyc_deg, fp_deg, fr_deg, az_deg, D){{
 
   const grp = {{
     "stand": I4,
-    "coll_carriage": mat4Trans(0, coll_dy, 0),
+    "coll_mot_shaft": rigidAround(rotY(+collScrewDeg), [0,0,0], [-80, 100, 100]),
+    "coll_drv_shaft": rigidAround(rotX(-collScrewDeg), [0,0,0], [-50,  60, 100]),
+    "coll_carriage": M_coll_t,
+    "cyc_mot_shaft": mat4Mul(M_coll_t, rigidAround(rotY(+cycScrewDeg), [0,0,0], [-80, 120, -100])),
+    "cyc_drv_shaft": mat4Mul(M_coll_t, rigidAround(rotX(-cycScrewDeg), [0,0,0], [-20,  80, -100])),
     "swash_nonrot": rigidAround(R_sw_tilt, t_coll, pivot_sw),
     "swash_rot": rigidAround(R_sw_rot, t_coll, pivot_sw),
     "rotor_mast": rigidAround(R_azim, [0,0,0], pivot_sw),
@@ -426,9 +467,11 @@ function solveRotorHeadLocal(coll_deg, cyc_deg, fp_deg, fr_deg, az_deg, D){{
   }};
   const dir = {{
     "coll_la_body": laColl.m_body,
+    "coll_la_drive": laColl.m_drive,
     "coll_la_bev": laColl.m_bev,
     "coll_la_piston": laColl.m_pist,
     "cyc_la_body": laCyc.m_body,
+    "cyc_la_drive": laCyc.m_drive,
     "cyc_la_bev": laCyc.m_bev,
     "cyc_la_piston": laCyc.m_pist,
   }};
@@ -466,7 +509,7 @@ function solveRotorHeadLocal(coll_deg, cyc_deg, fp_deg, fr_deg, az_deg, D){{
     grp[`blade_${{k}}`] = mat4Mul(rigidAround(R_feath, [0,0,0], p_ax_piv), M_yoke);
     dir[`cyclic_rod_32293_${{k}}`] = linkMatYup(p_sw_k, p_h_fin, [bx, 0, bz]);
   }}
-  return {{ grp, dir, pitches, laCycL: laCyc.L, laCollL: laColl.L }};
+  return {{ grp, dir, pitches, laCycL: laCyc.L, laCollL: laColl.L, cycDegSolved: cyc_deg, cycTurns: cycScrewDeg/360.0, collTurns: collScrewDeg/360.0 }};
 }}
 
 function computeUnifiedMatrices(){{
@@ -493,16 +536,17 @@ function computeUnifiedMatrices(){{
     "mwgb_pto": rigidAround(rotX(pto_deg), [0,0,0], [20, 140, 20]),
     "mwgb_brake": STATE.brake ? rigidAround(rotX(24.0), [0,0,0], [-20, 180, 40]) : I4,
     "icds_shaft": rigidAround(rotX(icds_deg), [0,0,0], [0, D.Y_SPINDLE, D.Z_SPINDLE]),
-    "pca_mot_out": rigidAround(rotZ(pcaSyncDeg), [0,0,0], [0, D.Y_PCA_TRUN, -40]),
+    "pca_mot_out": rigidAround(rotZ(-pcaSyncDeg), [0,0,0], [0, D.Y_PCA_TRUN, -40]),
     "pca_sync_shaft": rigidAround(rotX(pcaSyncDeg), [0,0,0], [0, D.Y_PCA_TRUN, D.Z_PCA_TRUN]),
   }};
   const directM = {{}};
   let hudLH = null;
 
   for(const [side, s] of [["LH", -1.0], ["RH", +1.0]]){{
-    // Live Leading-Edge 92693 PCA Linear Actuator + coaxial 6589 single-bevel input gear
-    const laPca = pcaActMatYup([s * D.X_PCA, D.Y_PCA_TRUN, D.Z_PCA_TRUN], [s * D.X_PCA, yPcaEye, zPcaEye]);
+    // Live Leading-Edge 92693 PCA Linear Actuator + spinning 92695 screw & coaxial 6589 single-bevel input gear!
+    const laPca = pcaActMatYup([s * D.X_PCA, D.Y_PCA_TRUN, D.Z_PCA_TRUN], [s * D.X_PCA, yPcaEye, zPcaEye], -s * pcaSyncDeg);
     directM[`pca_la_body_${{side}}`]   = laPca.m_body;
+    directM[`pca_la_drive_${{side}}`]  = laPca.m_drive;
     directM[`pca_la_bev_${{side}}`]    = laPca.m_bev;
     directM[`pca_la_piston_${{side}}`] = laPca.m_pist;
 
@@ -546,15 +590,18 @@ function computeUnifiedMatrices(){{
     }}
   }}
 
-  // Update Telemetry HUD
+  // Update Telemetry HUD (including live 92695 screw turns!)
   const modeStr = STATE.tilt >= 85 ? "Heli" : (STATE.tilt <= 5 ? "Airplane" : "Conv");
-  document.getElementById("hud-tilt").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(1)}} LDU ✓`;
+  const pcaTurns = pcaSyncDeg / 360.0;
+  document.getElementById("hud-tilt").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(1)}} LDU (${{pcaTurns>=0?"+":""}}${{pcaTurns.toFixed(2)}}g) ✓`;
   document.getElementById("hud-oei").textContent  = STATE.brake ? "🔒 FRENO ROTORE INSERITO" : (STATE.oei ? "⚠ OEI: Motore SX Spento (ICDS Active)" : "Twin-Engine Concordi (+/+) ✓");
   document.getElementById("hud-rpm").textContent  = `${{(mastDeg.LH%360).toFixed(0)}}° / ${{(mastDeg.RH%360).toFixed(0)}}° (ICDS ${{(icds_deg%360).toFixed(0)}}°)`;
-  document.getElementById("hud-la").textContent   = `${{hudLH.laCycL.toFixed(1)}} / ${{hudLH.laCollL.toFixed(1)}} LDU ✓`;
+  document.getElementById("hud-la").textContent   = `${{hudLH.laCycL.toFixed(1)}} (${{hudLH.cycTurns>=0?"+":""}}${{hudLH.cycTurns.toFixed(2)}}g) / ${{hudLH.laCollL.toFixed(1)}} (${{hudLH.collTurns>=0?"+":""}}${{hudLH.collTurns.toFixed(2)}}g) ✓`;
   document.getElementById("hud-blades").textContent = `${{hudLH.pitches[0].toFixed(1)}}° / ${{hudLH.pitches[1].toFixed(1)}}° / ${{hudLH.pitches[2].toFixed(1)}}°`;
   document.getElementById("hud-m-mode").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(0)}}`;
   document.getElementById("hud-m-blades").textContent = `Pale ${{hudLH.pitches[0].toFixed(0)}}°/${{hudLH.pitches[1].toFixed(0)}}°/${{hudLH.pitches[2].toFixed(0)}}°`;
+  const vCycEl = document.getElementById("val-cyc");
+  if(vCycEl) vCycEl.textContent = `${{hudLH.cycDegSolved>=0?"+":""}}${{hudLH.cycDegSolved.toFixed(1)}}° (${{hudLH.laCycL.toFixed(1)}})`;
 
   return {{ grpM, directM }};
 }}
@@ -580,16 +627,17 @@ const VIS = {{
   "Testa Rotore RH (Comandi)": true,
   "Testa Rotore RH (Gimbal & Pale)": true,
 }};
-const CAM = {{ yaw: 0.42, pitch: 0.34, dist: 1660, tx: 0, ty: 340, tz: 10 }};
+const CAM = {{ yaw: 0.42, pitch: 0.34, dist: 1700, tx: 0, ty: 340, tz: 10 }};
 
 function setCam(preset){{
-  if(preset==='iso')     Object.assign(CAM, {{ yaw: 0.42, pitch: 0.34, dist: 1660, tx: 0, ty: 340, tz: 10 }});
+  if(preset==='iso')     Object.assign(CAM, {{ yaw: 0.42, pitch: 0.34, dist: 1700, tx: 0, ty: 340, tz: 10 }});
   if(preset==='pca')     Object.assign(CAM, {{ yaw: 0.48, pitch: 0.40, dist: 880, tx: 0, ty: 105, tz: -10 }});
-  if(preset==='oei')     Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -400, ty: 215, tz: 75 }});
-  if(preset==='prgb_rh') Object.assign(CAM, {{ yaw: -2.25, pitch: 0.42, dist: 560, tx: 400, ty: 215, tz: 105 }});
+  if(preset==='oei')     Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -420, ty: 215, tz: 75 }});
+  if(preset==='prgb_rh') Object.assign(CAM, {{ yaw: -2.25, pitch: 0.42, dist: 560, tx: 420, ty: 215, tz: 105 }});
   if(preset==='trgb')    Object.assign(CAM, {{ yaw: -0.45, pitch: 0.38, dist: 840, tx: -100, ty: 145, tz: 40 }});
-  if(preset==='head')    Object.assign(CAM, {{ yaw: 0.45, pitch: 0.45, dist: 620, tx: -400, ty: 470, tz: 0 }});
-  if(preset==='front')   Object.assign(CAM, {{ yaw: 0.0, pitch: 0.22, dist: 1720, tx: 0, ty: 340, tz: 10 }});
+  if(preset==='head')    Object.assign(CAM, {{ yaw: 0.45, pitch: 0.45, dist: 620, tx: -420, ty: 470, tz: 0 }});
+  if(preset==='cyc')     Object.assign(CAM, {{ yaw: 0.55, pitch: 0.30, dist: 380, tx: -410, ty: 430, tz: -95 }});
+  if(preset==='front')   Object.assign(CAM, {{ yaw: 0.0, pitch: 0.22, dist: 1760, tx: 0, ty: 340, tz: 10 }});
 }}
 function toggleSidebar(){{
   const sb = document.getElementById("sidebar");
