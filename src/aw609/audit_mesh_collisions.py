@@ -32,7 +32,7 @@ DEFAULT_LDRAW_ZIP = "/home/antigravity/.ldraw/complete.zip"
 
 PIN_AXLE_KEYS = {
     "2780", "6558", "43093", "32054", "32556",
-    "32062", "4519", "3705", "32073", "3706", "44294", "3707", "3708", "50451",
+    "32062", "4519", "3705", "32073", "3706", "44294", "3707", "3737", "3708", "50451",
     "6628", "2736",
 }
 GEAR_KEYS = {"6589", "32270", "94925", "10928", "3648", "3648b", "3649", "32269", "32198", "99010", "3647", "6542b"}
@@ -52,18 +52,23 @@ def _load_ldraw_mesh_recursive(
         return cache[key]
     if depth > 12:
         return np.zeros((0, 3)), np.zeros((0, 3), dtype=int)
-    zpath = None
-    for cand in (f"ldraw/parts/{key}", f"ldraw/p/{key}", f"ldraw/parts/s/{key}", f"ldraw/{key}", key):
-        if cand in names_map:
-            zpath = names_map[cand]
-            break
-    if zpath is None:
-        return np.zeros((0, 3)), np.zeros((0, 3), dtype=int)
+    local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "parts", key)
+    if os.path.isfile(local_path):
+        with open(local_path, "r", encoding="utf-8", errors="ignore") as lf:
+            raw = lf.read().splitlines()
+    else:
+        zpath = None
+        for cand in (f"ldraw/parts/{key}", f"ldraw/p/{key}", f"ldraw/parts/s/{key}", f"ldraw/{key}", key):
+            if cand in names_map:
+                zpath = names_map[cand]
+                break
+        if zpath is None:
+            return np.zeros((0, 3)), np.zeros((0, 3), dtype=int)
+        raw = zf.read(zpath).decode("utf-8", errors="ignore").splitlines()
 
     verts: List[np.ndarray] = []
     faces: List[np.ndarray] = []
     v_off = 0
-    raw = zf.read(zpath).decode("utf-8", errors="ignore").splitlines()
     for line in raw:
         s = line.strip()
         if not s:
@@ -164,8 +169,11 @@ def _is_expected_mated_pair(p1: PlacedPart, p2: PlacedPart) -> bool:
     # Internal Linear Actuator 92693c01 subparts & 92695 drive axle mated into 6589 bevel
     if pair <= {"92694", "92695", "92696"} or pair == {"92695", "6589"}:
         return True
-    # Internal 28T turntable 99009/99010
-    if pair == {"99009", "99010"}:
+    # Internal 28T turntable 99009/99010 & 60T turntable 18938/18939
+    if pair == {"99009", "99010"} or pair == {"18938", "18939"}:
+        return True
+    # Internal CaDA JV5043 housing <-> rotating orange output hub
+    if pair == {"cada_jv5043_body", "cada_jv5043_hub"}:
         return True
     # Towball snapped into socket link
     if (k1 in TOWBALL_KEYS and k2 in SOCKET_LINK_KEYS) or (k2 in TOWBALL_KEYS and k1 in SOCKET_LINK_KEYS):

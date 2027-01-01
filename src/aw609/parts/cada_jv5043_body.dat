@@ -1,0 +1,70 @@
+0 CaDA Micro Motor JV5043 - Main Housing (2x3x5-plate, 40x60x40 LDU)
+0 Name: cada_jv5043_body.dat
+0 Author: Antigravity LEGO CAD (Verified from CaDA JV5043 Specs & Photos)
+0 !LDRAW_ORG Unofficial_Part
+0 BFC CERTIFY CCW
+
+0 // Solid upper housing core: X=[-20..20], Y=[-20..15], Z=[0..60]
+0 // Top face (Y=-20, outward normal -Y)
+4 16 -20 -20 0  20 -20 0  20 -20 60  -20 -20 60
+0 // Front face (Z=0, outward normal -Z)
+4 16 -20 -20 0  -20 15 0  20 15 0  20 -20 0
+0 // Back face (Z=60, outward normal +Z)
+4 16 20 -20 60  20 15 60  -20 15 60  -20 -20 60
+0 // Left face (X=-20, outward normal -X)
+4 16 -20 -20 60  -20 15 60  -20 15 0  -20 -20 0
+0 // Right face (X=+20, outward normal +X)
+4 16 20 -20 0  20 15 0  20 15 60  20 -20 60
+0 // Recessed underside ceiling (Y=+15, outward normal +Y) -> clears 2817 studs (Y=16..20)!
+4 16 -18.5 15 1.5  -18.5 15 58.5  18.5 15 58.5  18.5 15 1.5
+
+0 // Hollow underside perimeter skirt (Y=[15..20], wall thickness 1.5 LDU)
+0 // Left skirt outer/inner/bottom
+4 16 -20 15 60  -20 20 60  -20 20 0  -20 15 0
+4 16 -18.5 15 1.5  -18.5 20 1.5  -18.5 20 58.5  -18.5 15 58.5
+4 16 -20 20 0  -20 20 60  -18.5 20 60  -18.5 20 0
+0 // Right skirt outer/inner/bottom
+4 16 20 15 0  20 20 0  20 20 60  20 15 60
+4 16 18.5 15 58.5  18.5 20 58.5  18.5 20 1.5  18.5 15 1.5
+4 16 18.5 20 0  18.5 20 60  20 20 60  20 20 0
+0 // Front skirt outer/inner/bottom
+4 16 -20 15 0  -20 20 0  20 20 0  20 15 0
+4 16 18.5 15 1.5  18.5 20 1.5  -18.5 20 1.5  -18.5 15 1.5
+4 16 -18.5 20 0  -18.5 20 1.5  18.5 20 1.5  18.5 20 0
+0 // Back skirt outer/inner/bottom
+4 16 20 15 60  20 20 60  -20 20 60  -20 15 60
+4 16 -18.5 15 58.5  -18.5 20 58.5  18.5 20 58.5  18.5 15 58.5
+4 16 -18.5 20 58.5  -18.5 20 60  18.5 20 60  18.5 20 58.5
+
+0 // 6 Standard Top Studs (2x3 at X=±10, Z=10,30,50, facing -Y)
+1 16 -10 -20 10  1 0 0  0 1 0  0 0 1 stud.dat
+1 16  10 -20 10  1 0 0  0 1 0  0 0 1 stud.dat
+1 16 -10 -20 30  1 0 0  0 1 0  0 0 1 stud.dat
+1 16  10 -20 30  1 0 0  0 1 0  0 0 1 stud.dat
+1 16 -10 -20 50  1 0 0  0 1 0  0 0 1 stud.dat
+1 16  10 -20 50  1 0 0  0 1 0  0 0 1 stud.dat
+
+0 // 2 Inner Anti-Stud Tubes at X=0, Z=20,40 (radius 3.5 LDU, Y=[15..20])
+1 16 0 15 20  3.5 0 0  0 5 0  0 0 3.5 4-4cyli.dat
+1 16 0 15 40  3.5 0 0  0 5 0  0 0 3.5 4-4cyli.dat
+
+0 // Rear PF Cable Exit Boot (Black, color 0, Z=[60..63])
+4 0 -7 -3 63  7 -3 63  7 3 63  -7 3 63
+4 0 -7 -3 60  7 -3 60  7 -3 63  -7 -3 63
+4 0 7 3 60  -7 3 60  -7 3 63  7 3 63
+4 0 -7 3 60  -7 -3 60  -7 -3 63  -7 3 63
+4 0 7 -3 60  7 3 60  7 3 63  7 -3 63
+
+0 // Crisp Outline Edges (Color 24)
+2 24 -20 -20 0  20 -20 0
+2 24  20 -20 0  20 -20 60
+2 24  20 -20 60 -20 -20 60
+2 24 -20 -20 60 -20 -20 0
+2 24 -20  20 0  20  20 0
+2 24  20  20 0  20  20 60
+2 24  20  20 60 -20  20 60
+2 24 -20  20 60 -20  20 0
+2 24 -20 -20 0  -20  20 0
+2 24  20 -20 0   20  20 0
+2 24  20 -20 60  20  20 60
+2 24 -20 -20 60 -20  20 60

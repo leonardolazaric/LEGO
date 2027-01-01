@@ -1,0 +1,32 @@
+0 CaDA Micro Motor JV5043 - Rotating Orange Cross-Axle Output Hub (Z=[-20..0])
+0 Name: cada_jv5043_hub.dat
+0 Author: Antigravity LEGO CAD (Verified from CaDA JV5043 Specs & Photos)
+0 !LDRAW_ORG Unofficial_Part
+0 BFC CERTIFY CCW
+
+0 // Right-handed det>0 transform mapping primitive Y-axis [0..1] -> -Z [z0..z0-L]:
+0 // col1=(R,0,0), col2=(0,0,-L), col3=(0,R,0) => row-major: R 0 0  0 0 R  0 -L 0
+
+0 // Rear collar flange Z=[-4.0..-0.3], outer radius 9.0 LDU
+1 16 0 0 -0.3  9 0 0  0 0 9  0 -3.7 0 4-4cyli.dat
+1 16 0 0 -4.0  9 0 0  0 0 -9  0 1 0 4-4disc.dat
+
+0 // Neck groove Z=[-6.0..-4.0], outer radius 7.0 LDU
+1 16 0 0 -4.0  7 0 0  0 0 7  0 -2.0 0 4-4cyli.dat
+
+0 // Main barrel Z=[-19.8..-6.0], outer radius 8.2 LDU
+1 16 0 0 -6.0  8.2 0 0  0 0 8.2  0 -13.8 0 4-4cyli.dat
+1 16 0 0 -6.0  8.2 0 0  0 0 8.2  0 -1 0 4-4disc.dat
+
+0 // Front end face ring Z=-19.8 (outer R=8.2, inner R=6.0 -> 4-4ring3 scaled by 2.05? Use 4-4ndis + 4-4ring!)
+1 16 0 0 -19.8  2.05 0 0  0 0 -2.05  0 1 0 4-4ring3.dat
+1 16 0 0 -19.8  1 0 0  0 0 -1  0 1 0 4-4ring5.dat
+
+0 // Cross-axle inner socket along Z=[-4.0..-19.8]
+1 16 0 0 -4.0  1 0 0  0 0 1  0 -15.8 0 axlehol8.dat
+
+0 // 4x Solid Rotation-Indicator Ribs at ±X, ±Y (Z=[-18..-7], R=8.2..9.0)
+1 16 0 -8.5 -12.5  1.4 0 0  0 0.5 0  0 0 5.5 box5.dat
+1 16 0  8.5 -12.5  1.4 0 0  0 -0.5 0  0 0 5.5 box5.dat
+1 16 -8.5 0 -12.5  0 0.5 0  1.4 0 0  0 0 5.5 box5.dat
+1 16  8.5 0 -12.5  0 -0.5 0  1.4 0 0  0 0 5.5 box5.dat

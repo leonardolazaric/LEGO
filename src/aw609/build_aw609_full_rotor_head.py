@@ -61,6 +61,9 @@ from common_609 import (
     actuator_92693_from_to,
     towball_6628_pointing,
     audit_physical_connectivity,
+    CUSTOM_PARTS_DIR,
+    filter_third_party_catalog_msgs,
+    inline_custom_parts_in_mpd,
 )
 import test_aw609_flapping_gimbal as gimbal_mod
 import test_aw609_cyclic_and_gimbal as cyc_mod
@@ -180,12 +183,19 @@ def build_full_rotor_head(
 
     r_32013_sock_dn_pin_x = cyc_mod.orient_32013((1.0, 0.0, 0.0), (0.0, -1.0, 0.0))
     r_32013_sock_up_pin_x = cyc_mod.orient_32013((1.0, 0.0, 0.0), (0.0, +1.0, 0.0))
+    r_32013_sock_dn_pin_z = cyc_mod.orient_32013((0.0, 0.0, 1.0), (0.0, -1.0, 0.0))
     # 43093.dat has ROUND PIN on local -X and CROSS AXLE on local +X:
     r_axpin_up = orient_axes((0.0, -1.0, 0.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))   # axle +Y_up, pin -Y_up
     r_axpin_dn = orient_axes((0.0, +1.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))  # axle -Y_up, pin +Y_up
     r_axpin_mz = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))   # axle -Z, pin +Z
-    # 58120 pointing DOWN (-Y_up: front face at Y_pos, body extends UP to Y_pos+120, 4 front pinholes along Y at X±20 / Z±20!)
-    r_mot_dn = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, -1.0, 0.0))
+    # CaDA Micro Motor JV5043 (2x3x5-plate = 40x60x40 LDU + 20 LDU orange rotating hub along -Z_local):
+    #   Collective: hub DOWN (-Y_up), body UP Y=[100..160], bottom anti-studs +X (@ X=-70), top studs -X (@ X=-110)
+    r_jv5043_coll     = orient_axes((0.0, 0.0, -1.0), ( 1.0, 0.0, 0.0), (0.0, -1.0, 0.0))
+    r_2817_coll       = orient_axes((0.0, 0.0,  1.0), ( 1.0, 0.0, 0.0), (0.0,  1.0, 0.0))
+    r_32140_coll_flat = orient_axes((0.0, 0.0,  1.0), ( 0.0, -1.0, 0.0), (1.0, 0.0, 0.0))
+    #   Cyclic: hub DOWN (-Y_up), body UP Y=[120..180], bottom anti-studs -X (@ X=-90), top studs +X (@ X=-50)
+    r_jv5043_cyc      = orient_axes((0.0, 0.0,  1.0), (-1.0, 0.0, 0.0), (0.0, -1.0, 0.0))
+    r_2817_cyc        = orient_axes((0.0, 0.0,  1.0), (-1.0, 0.0, 0.0), (0.0, -1.0, 0.0))
     # 6589 teeth face local -Z, back hub at local +Z
     r_6589_px = orient_axes((0.0, 0.0, +1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0))  # teeth +X, hub -X
     r_6589_mx = orient_axes((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (+1.0, 0.0, 0.0))  # teeth -X, hub +X
@@ -193,9 +203,9 @@ def build_full_rotor_head(
     r_6589_dy = orient_axes((1.0, 0.0, 0.0), (0.0, 0.0, -1.0), (0.0, -1.0, 0.0))  # teeth -Y_up (local -Z = +Y_ld = -Y_up!)
 
     # =========================================================================
-    # 1. COMPACT STATIONARY PRGB STAND (Z=[-100..+100], X=[-100..+100]) + 2x VERTICAL 58120 MOTORS
+    # 1. COMPACT STATIONARY PRGB STAND (Z=[-100..+100], X=[-100..+100]) + 2x CaDA MICRO MOTORS JV5043
     # =========================================================================
-    m.next_step("Telaio Compatto PRGB, 4 Guide Lineari & 2 Motori 58120 Verticali", "Stationary Stand")
+    m.next_step("Telaio Compatto PRGB, 4 Guide Lineari & Motore Collettivo CaDA JV5043", "Stationary Stand")
 
     # 5x compact base cross-beams (32525 11L, X=[-100..+100], Y=20) at Z = -100, -40, 0, +40, +100!
     for zb in (-100.0, -40.0, 0.0, 40.0, 100.0):
@@ -223,32 +233,35 @@ def build_full_rotor_head(
         m.place_ldu("32013", DBG,   sx, 60.0, 100.0, r_32013_sock_dn_pin_x, custom_shape="coll_clev_32013")
         if sx > 0:
             m.place_ldu("2780", BLACK, sx - 10.0, 60.0, 100.0, R_PIN_X, custom_shape="coll_clev_trun_pin")
-    # Vertical Collective Motor 58120 at (X=-80, Y_face=130..250, Z=+100), cleanly bolted via authentic front-face flange @ Y=120!
-    m.place_ldu("58120", LBG, -80.0, 130.0, 100.0, r_mot_dn, custom_shape="coll_motor_58120")
-    m.place_ldu("32523", LBG, -80.0, 120.0, 100.0, R_BEAM_X_HY, custom_shape="coll_mot_flange_x")        # X=[-100,-80,-60], flush under 58120 front face!
-    for xm in (-100.0, -60.0):
-        m.place_ldu("2780", BLACK, xm, 130.0, 100.0, R_PIN_Y, custom_shape="coll_mot_face_pin")          # vertical pins straight into 58120 front pinholes!
-    # Rigid outer motor stand on X=-100 (Z=+60,+80 -> clears 6589 bevels & stand_side_pin @ +100 completely!)
-    m.place_ldu("32523", LBG, -100.0, 100.0,  80.0, R_BEAM_Z_HY, custom_shape="coll_mot_arm_z")          # Z=[+60,+80,+100] @ Y=100 (+18 LDU above 6589!)
-    m.parts = [p for p in m.parts if not (p.custom_shape == "coll_mot_face_pin" and abs(p.tx + 100.0) < 1.0)]
-    m.place_ldu("6558",  BLUE, -100.0, 120.0, 100.0, R_PIN_Y, custom_shape="coll_mot_arm_3layer_pin")    # single 3L pin tying arm_z(100)+flange_x(120)+58120(130)!
-    for zb in (60.0, 80.0):
-        m.place_ldu("3705", BLACK, -100.0,  70.0, zb, R_PIN_Y, custom_shape="coll_mot_post_axle")        # Y=[30..110]: stand_side_z (40) -> arm_z (100)!
-        m.place_ldu("3713", LBG,   -100.0,  60.0, zb, R_GEAR_Y, custom_shape="coll_mot_post_bush_lo")
-        m.place_ldu("3713", LBG,   -100.0,  80.0, zb, R_GEAR_Y, custom_shape="coll_mot_post_bush_hi")
-    # Collective 90° bevel train: 58120 vertical 4519 (-80, 100, 100) [Y=70..130, +4mm clear of Y=60!] -> 6589 (-80, 70, 100) <-> 6589 (-70, 60, 100) -> 3705 -> Yellow 6589 (-10, 60, 100)!
-    m.place_ldu("4519", BLACK,  -80.0, 100.0, 100.0, R_PIN_Y,   custom_shape="coll_mot_out_axle")        # 3L Y=[70..130]: 58120 (130) -> bevel (70), clears Y=60!
-    m.place_ldu("6589", LBG,    -80.0,  70.0, 100.0, r_6589_dy, custom_shape="coll_mot_bevel_6589")
-    m.place_ldu("3705", BLACK,  -50.0,  60.0, 100.0, R_PIN_X,   custom_shape="coll_drv_axle_3705")       # X=[-90..-10] -> clears 92695 [-8..+8]!
-    m.place_ldu("6589", LBG,    -70.0,  60.0, 100.0, r_6589_mx, custom_shape="coll_drv_in_6589")         # meshes 10x10 with (-80, 70)!
-    m.place_ldu("6589", YELLOW, -10.0,  60.0, 100.0, r_6589_px, custom_shape="coll_drv_bevel_6589")      # inside 92694 fork!
+    # Compact Vertical Collective CaDA Micro Motor JV5043 at (X=-90, Y_body=100..160, Z=+100) — 90 LDU (4.5 studs!) shorter than 58120!
+    m.place_ldu("cada_jv5043_body", LBG,    -90.0, 100.0, 100.0, r_jv5043_coll, custom_shape="coll_motor_jv5043_body")
+    m.place_ldu("cada_jv5043_hub",  ORANGE, -90.0, 100.0, 100.0, r_jv5043_coll, custom_shape="coll_motor_jv5043_hub")
+    # 0-DOF Kinematic-Lock 2817 Mount on +X anti-studs (X=[-70..-50], pinholes along Z @ (-60, 140, [+80..+120]))!
+    m.place_ldu("2817",   LBG,   -70.0, 140.0, 100.0, r_2817_coll,          custom_shape="coll_mot_2817")
+    m.place_ldu("4519",   BLACK, -60.0, 140.0,  90.0, R_PIN_Z,              custom_shape="coll_mot_2817_axle")
+    m.place_ldu("32123b", LBG,   -60.0, 140.0,  75.0, R_GEAR_Z,             custom_shape="coll_mot_2817_bush")
+    m.place_ldu("32013",  LBG,   -60.0, 140.0,  60.0, r_32013_sock_dn_pin_z, custom_shape="coll_mot_twr_32013")
+    m.place_ldu("4519",   BLACK, -60.0, 100.0,  60.0, R_PIN_Y,              custom_shape="coll_mot_twr_axle")  # 3L Y=[70..130]: ties base(80)+arm(100)+32013(120)!
+    m.place_ldu("32523",  LBG,   -80.0, 100.0,  60.0, R_BEAM_X_HY,          custom_shape="coll_mot_arm_x")
+    m.place_ldu("2780",   BLACK, -80.0,  90.0,  60.0, R_PIN_Y,              custom_shape="coll_mot_arm_pin")
+    m.place_ldu("32140",  LBG,  -100.0,  80.0,  60.0, r_32140_coll_flat,    custom_shape="coll_mot_base_32140")
+    m.place_ldu("3705",   BLACK,-100.0,  70.0,  60.0, R_PIN_Y,              custom_shape="coll_mot_post_axle")
+    m.place_ldu("3713",   LBG,  -100.0,  60.0,  60.0, R_GEAR_Y,             custom_shape="coll_mot_post_bush_lo")
+    m.place_ldu("4519",   BLACK,-100.0,  60.0,  80.0, R_PIN_Y,              custom_shape="coll_mot_post_axle")
+    m.place_ldu("3713",   LBG,  -100.0,  60.0,  80.0, R_GEAR_Y,             custom_shape="coll_mot_post_bush_lo")
+    # Collective 90° bevel train: JV5043 orange hub -> 32062 (-90, 85, 100) [Y=65..105] -> 6589 (-90, 70, 100) <-> 6589 (-80, 60, 100) -> 3705 -> Yellow 6589 (-10, 60, 100)!
+    m.place_ldu("32062", BLACK,  -90.0,  85.0, 100.0, R_PIN_Y,   custom_shape="coll_mot_out_axle")
+    m.place_ldu("6589",  LBG,    -90.0,  70.0, 100.0, r_6589_dy, custom_shape="coll_mot_bevel_6589")
+    m.place_ldu("3705",  BLACK,  -45.0,  60.0, 100.0, R_PIN_X,   custom_shape="coll_drv_axle_3705")       # X=[-85..-5] -> clears 92695 [-8..+8]!
+    m.place_ldu("6589",  LBG,    -80.0,  60.0, 100.0, r_6589_mx, custom_shape="coll_drv_in_6589")         # meshes 10x10 with (-90, 70)!
+    m.place_ldu("6589",  YELLOW, -10.0,  60.0, 100.0, r_6589_px, custom_shape="coll_drv_bevel_6589")      # inside 92694 fork!
 
     # =========================================================================
     # 2. GREEN COLLECTIVE ELEVATOR CARRIAGE (Pure Vertical Translation +coll_dy on 4x 3707 Guides!)
     #    Carries: (a) Swashplate Fixed Pivot Towers, (b) Rear Collective Eye @ (0,200,+100),
-    #             (c) Front Decoupled Cyclic Actuator Clevis + Carriage-Mounted 58120 Motor @ (-80,130,-100)!
+    #             (c) Front Decoupled Cyclic Actuator Clevis + Carriage-Mounted CaDA JV5043 @ (-70,120..180,-100)!
     # =========================================================================
-    m.next_step("Carrello Elevatore Collettivo Verde (Con Attacco Diretto Coll & Culla Ciclico)", "Collective Carriage")
+    m.next_step("Carrello Elevatore Collettivo Verde (Con Attacco Diretto Coll & Motore Ciclico CaDA JV5043)", "Collective Carriage")
 
     # 4x Green Cross-Beams (32525 11L, X=[-100..+100]) at Z=±40, Y=100 & Y=140 -> 40 LDU bearing span on 4x 3707!
     for yc in (100.0, 140.0):
@@ -280,37 +293,39 @@ def build_full_rotor_head(
             m.place_ldu("32013", GREEN, sx, 160.0, zb, r_32013_sock_dn_pin_x, custom_shape="coll_rear_ear_32013")
         m.place_ldu("2780",  BLACK, sx + s_out * 10.0, 160.0,  80.0, R_PIN_X, custom_shape="coll_rear_L_pin_z80")
         m.place_ldu("32526", GREEN, sx + s_out * 20.0, 240.0, 100.0, r_32526_coll_rear, custom_shape="coll_rear_L_32526")  # X=±40, Y=[160..240]: +8.4mm clear of 92694!
-    m.place_ldu("3706", BLACK, 0.0, 160.0,  60.0, R_PIN_X,  custom_shape="coll_rear_tie_axle_3706")
-    m.place_ldu("3706", RED,   0.0, 200.0, 100.0, R_PIN_X,  custom_shape="coll_carr_eye_axle")        # X=[-50..+50] -> locks both 32526 @ ±40 & 92696 @ 0!
+    m.place_ldu("32073", BLACK, 0.0, 160.0,  60.0, R_PIN_X,  custom_shape="coll_rear_tie_axle_32073")  # 5L X=[-50..+50] -> locks both 32526 @ ±40 (+10 LDU clear of -60!)
+    m.place_ldu("3706",  RED,   0.0, 200.0, 100.0, R_PIN_X,  custom_shape="coll_carr_eye_axle")        # X=[-50..+50] -> locks both 32526 @ ±40 & 92696 @ 0!
     for sx in (-20.0, 20.0):
         m.place_ldu("3713", LBG, sx, 200.0, 100.0, R_GEAR_X, custom_shape="coll_carr_eye_bush")       # centers 92696 piston eye (+10mm above 92694 top!)
 
-    # (b) Front Decoupled Cyclic Actuator Clevis + Carriage-Mounted 58120 Motor @ (-80, 130..250, -100) (symmetric with Coll motor, 0 collisions!)
+    # (b) Front Decoupled Cyclic Actuator Clevis + Carriage-Mounted CaDA JV5043 @ (-70, 120..180, -100) — 70 LDU (3.5 studs!) shorter than 58120!
     for sx in (0.0, 80.0):
         m.place_ldu("32316", GREEN, sx, 120.0, -80.0, R_BEAM_Z_HY, custom_shape="cyc_carr_ext_32316")    # Z=[-120..-40]
         m.place_ldu("6558",  BLUE,  sx, 120.0, -40.0, R_PIN_Y,     custom_shape="cyc_carr_ext_3layer_pin")
         m.place_ldu("43093", BLACK, sx, 110.0, -100.0, r_axpin_dn, custom_shape="cyc_clev_axpin")        # axle -Y_up into 32013 @ 80, pin +Y_up into beam @ 120!
         m.place_ldu("32013", GREEN, sx,  80.0, -100.0, r_32013_sock_up_pin_x, custom_shape="cyc_clev_32013")
     m.place_ldu("2780", BLACK, 70.0, 80.0, -100.0, R_PIN_X, custom_shape="cyc_clev_trun_pin")            # right trunnion pin into 92694 @ +40!
-    # Vertical Cyclic Motor 58120 riding on Green Carriage at (-80, Y_face=130..250, Z=-100) -> clears Blue Cyclic Horn @ X=-40 & swrot at ALL 360°!
-    m.place_ldu("58120", LBG, -80.0, 130.0, -100.0, r_mot_dn, custom_shape="cyc_motor_58120")
+    # Vertical Cyclic CaDA Micro Motor JV5043 riding on Green Carriage at (-70, Y_body=120..180, Z=-100) -> clears Blue Cyclic Horn & swrot at ALL 360°!
+    m.place_ldu("cada_jv5043_body", LBG,    -70.0, 120.0, -100.0, r_jv5043_cyc, custom_shape="cyc_motor_jv5043_body")
+    m.place_ldu("cada_jv5043_hub",  ORANGE, -70.0, 120.0, -100.0, r_jv5043_cyc, custom_shape="cyc_motor_jv5043_hub")
+    # 0-DOF Kinematic-Lock 2817 Mount on -X anti-studs (X=[-110..-90], pinholes along Z @ (-100, 160, [-120..-80]))!
+    m.place_ldu("2817",   GREEN, -90.0, 160.0, -100.0, r_2817_cyc,           custom_shape="cyc_mot_2817")
+    m.place_ldu("4519",   BLACK,-100.0, 160.0,  -90.0, R_PIN_Z,              custom_shape="cyc_mot_2817_axle")
+    m.place_ldu("32123b", LBG,  -100.0, 160.0,  -75.0, R_GEAR_Z,             custom_shape="cyc_mot_2817_bush")
+    m.place_ldu("32013",  GREEN,-100.0, 160.0,  -60.0, r_32013_sock_dn_pin_z, custom_shape="cyc_mot_twr_32013")
+    m.place_ldu("4519",   BLACK,-100.0, 120.0,  -60.0, R_PIN_Y,              custom_shape="cyc_mot_twr_axle")  # 3L Y=[90..150]: ties tie(100)+arm(120)+32013(140)!
     for xm in (-100.0, -60.0):
-        m.place_ldu("32316", GREEN, xm, 120.0,  -60.0, R_BEAM_Z_HY, custom_shape="cyc_mot_arm_32316")    # Z=[-100..-20] sandwiched between Y=100 & 140 cross-beams!
-        if xm == -100.0:
-            # At X=-100, Z=-40 is the stationary 3707 guide axle; tie arm at X=-80 via front cross-bar or at Z=-40/-20!
-            pass
-        else:
-            m.place_ldu("6558",  BLUE,  xm, 120.0,  -40.0, R_PIN_Y,     custom_shape="cyc_mot_arm_3layer_pin")
-        m.place_ldu("2780",  BLACK, xm, 130.0, -100.0, R_PIN_Y,     custom_shape="cyc_mot_face_pin")     # pins straight UP into 58120 front pinholes!
-    # Tie X=-100 arm cleanly to X=-60 arm at Z=-60 via 32523 @ (-80, 100, -60) (clears X=-100,Z=-40 guide axle!)
+        m.place_ldu("32523", GREEN, xm, 120.0,  -40.0, R_BEAM_Z_HY, custom_shape="cyc_mot_arm_32523")    # Z=[-60..-20] sandwiched between Y=100 & 140 cross-beams!
+        if xm != -100.0:
+            m.place_ldu("6558", BLUE, xm, 120.0, -40.0, R_PIN_Y, custom_shape="cyc_mot_arm_3layer_pin")
+    # Tie X=-100 arm rigidly to X=-60 arm at Z=-60 via 32523 @ (-80, 100, -60) (clears X=-100,Z=-40 guide axle!)
     m.place_ldu("32523", GREEN, -80.0, 100.0, -60.0, R_BEAM_X_HY, custom_shape="cyc_mot_tie_32523")
-    for xm in (-100.0, -60.0):
-        m.place_ldu("2780", BLACK, xm, 110.0, -60.0, R_PIN_Y, custom_shape="cyc_mot_tie_pin")
-    # Cyclic 90° bevel train: 58120 vertical 4519 (-80, 120, -100) [Y=90..150] -> 6589 (-80, 90, -100) <-> 6589 (-70, 80, -100) -> 32073 (5L) -> Yellow 6589 (+30, 80, -100)!
-    m.place_ldu("4519",  BLACK,  -80.0, 120.0, -100.0, R_PIN_Y,   custom_shape="cyc_mot_out_axle")       # 3L Y=[90..150]: 58120 (130) -> bevel (90), clears Y=80!
-    m.place_ldu("6589",  LBG,    -80.0,  90.0, -100.0, r_6589_dy, custom_shape="cyc_mot_bevel_6589")     # teeth DOWN (-Y), meshes 10x10 with (-70, 80)!
-    m.place_ldu("32073", BLACK,  -20.0,  80.0, -100.0, R_PIN_X,   custom_shape="cyc_drv_axle_3705")      # 5L X=[-70..+30] -> clears 92695 @ +40!
-    m.place_ldu("6589",  LBG,    -70.0,  80.0, -100.0, r_6589_mx, custom_shape="cyc_drv_in_6589")        # teeth -X toward (-80, 90)!
+    m.place_ldu("2780",  BLACK, -60.0, 110.0, -60.0, R_PIN_Y, custom_shape="cyc_mot_tie_pin")
+    # Cyclic 90° bevel train: JV5043 orange hub -> 32062 (-70, 105, -100) [Y=85..125] -> 6589 (-70, 90, -100) <-> 6589 (-60, 80, -100) -> 32073 (5L) -> Yellow 6589 (+30, 80, -100)!
+    m.place_ldu("32062", BLACK,  -70.0, 105.0, -100.0, R_PIN_Y,   custom_shape="cyc_mot_out_axle")
+    m.place_ldu("6589",  LBG,    -70.0,  90.0, -100.0, r_6589_dy, custom_shape="cyc_mot_bevel_6589")     # teeth DOWN (-Y), meshes 10x10 with (-60, 80)!
+    m.place_ldu("32073", BLACK,  -15.0,  80.0, -100.0, R_PIN_X,   custom_shape="cyc_drv_axle_3705")      # 5L X=[-65..+35] -> clears 92695 @ +40!
+    m.place_ldu("6589",  LBG,    -60.0,  80.0, -100.0, r_6589_mx, custom_shape="cyc_drv_in_6589")        # teeth -X toward (-70, 90)!
     m.place_ldu("6589",  YELLOW,  30.0,  80.0, -100.0, r_6589_px, custom_shape="cyc_drv_bevel_6589")     # teeth +X inside 92694 fork @ +40!
 
     # Translate ENTIRE Collective Carriage purely vertically by +coll_dy!
@@ -328,17 +343,17 @@ def build_full_rotor_head(
         m, tuple(P_CLEV_COLL), tuple(p_carr_eye_now), trunnion_axis_ld=(1.0, 0.0, 0.0), tag="coll_la", with_input_bevel=False
     )
     place_6589_on_92693(m, tuple(P_CLEV_COLL), tuple(p_carr_eye_now), (1.0, 0.0, 0.0), tag="coll_la")
-    # Spin ENTIRE Collective drive chain (motor shaft -> bevel shaft -> orange 92695 screw) at exact 5 LDU/turn (72°/LDU)!
+    # Spin ENTIRE Collective drive chain (JV5043 orange hub -> motor shaft -> bevel shaft -> orange 92695 screw) at exact 5 LDU/turn (72°/LDU)!
     coll_screw_deg = (la_coll_stroke - 140.0) * 72.0
     if abs(coll_screw_deg) > 1e-9:
         R_coll_mot = cyc_mod.rot_y_yup(+coll_screw_deg)
         R_coll_drv = cyc_mod.rot_x_yup(-coll_screw_deg)
         R_coll_scr = cyc_mod.rot_y_yup(+coll_screw_deg)
         for pp in m.parts:
-            if pp.custom_shape in ("coll_mot_out_axle", "coll_mot_bevel_6589"):
-                cyc_mod.apply_rigid_yup(pp, R_coll_mot, np.zeros(3), np.array([-80.0, 100.0, 100.0]))
+            if pp.custom_shape in ("coll_motor_jv5043_hub", "coll_mot_out_axle", "coll_mot_bevel_6589"):
+                cyc_mod.apply_rigid_yup(pp, R_coll_mot, np.zeros(3), np.array([-90.0, 85.0, 100.0]))
             elif pp.custom_shape in ("coll_drv_in_6589", "coll_drv_axle_3705", "coll_drv_bevel_6589"):
-                cyc_mod.apply_rigid_yup(pp, R_coll_drv, np.zeros(3), np.array([-50.0, 60.0, 100.0]))
+                cyc_mod.apply_rigid_yup(pp, R_coll_drv, np.zeros(3), np.array([-45.0, 60.0, 100.0]))
         for pp in m.parts[coll_la_start:]:
             if pp.custom_shape in ("coll_la_drive_92695", "coll_la_in_bevel_6589"):
                 cyc_mod.apply_rigid_yup(pp, R_coll_scr, np.zeros(3), P_CLEV_COLL)
@@ -502,10 +517,10 @@ def build_full_rotor_head(
         u_cyc /= np.linalg.norm(u_cyc)
         R_cyc_scr = cyc_mod.rot_axis_yup(u_cyc, math.radians(+cyc_screw_deg))
         for pp in m.parts:
-            if pp.custom_shape in ("cyc_mot_out_axle", "cyc_mot_bevel_6589"):
-                cyc_mod.apply_rigid_yup(pp, R_cyc_mot, np.zeros(3), np.array([-80.0, 120.0 + coll_dy, -100.0]))
+            if pp.custom_shape in ("cyc_motor_jv5043_hub", "cyc_mot_out_axle", "cyc_mot_bevel_6589"):
+                cyc_mod.apply_rigid_yup(pp, R_cyc_mot, np.zeros(3), np.array([-70.0, 105.0 + coll_dy, -100.0]))
             elif pp.custom_shape in ("cyc_drv_in_6589", "cyc_drv_axle_3705", "cyc_drv_bevel_6589"):
-                cyc_mod.apply_rigid_yup(pp, R_cyc_drv, np.zeros(3), np.array([-20.0, 80.0 + coll_dy, -100.0]))
+                cyc_mod.apply_rigid_yup(pp, R_cyc_drv, np.zeros(3), np.array([-15.0, 80.0 + coll_dy, -100.0]))
         for pp in m.parts[cyc_la_start:]:
             if pp.custom_shape in ("cyc_la_drive_92695", "cyc_la_in_bevel_6589"):
                 cyc_mod.apply_rigid_yup(pp, R_cyc_scr, np.zeros(3), p_clev_cyc_now)
@@ -637,7 +652,9 @@ def build_full_rotor_head(
         })
 
     if verify:
-        missing = m.verify_catalog(os.path.join(_REPO_ROOT, "scratch", "catalog", "elements.csv.gz"))
+        missing = filter_third_party_catalog_msgs(
+            m.verify_catalog(os.path.join(_REPO_ROOT, "scratch", "catalog", "elements.csv.gz"))
+        )
         conn_n, disc = audit_physical_connectivity(m, tol_ldu=3.0)
     else:
         missing, conn_n, disc = [], len(m.parts), []
@@ -667,7 +684,7 @@ def build_full_rotor_head(
 def export_dat_meshes_and_kinematic_bundle(m_rest: LDrawModel, out_json: str) -> Dict:
     """
     Export:
-      1) Real triangulated official LDraw .dat meshes for every unique part used in m_rest (from complete.zip),
+      1) Real triangulated official LDraw .dat meshes for every unique part used in m_rest (from complete.zip + CUSTOM_PARTS_DIR),
       2) Every part instance in its EXACT neutral (0,0,0,0,0) rest pose tagged with its kinematic rigid-body group
          so the WebGL1 Explorer can animate the ENTIRE exact kinematic chain at 60 FPS on real .dat geometry!
     """
@@ -682,19 +699,25 @@ def export_dat_meshes_and_kinematic_bundle(m_rest: LDrawModel, out_json: str) ->
             if depth > 6:
                 return
             k = name.replace("\\", "/").lower()
-            # Prefer standard 16-seg primitives over 48-seg hires to keep bundle compact & 60 FPS crisp
-            if k.startswith("48/"):
-                k_lo = k[3:]
-                if f"ldraw/p/{k_lo}" in idx:
-                    k = k_lo
-            found = next(
-                (idx[c] for c in (f"ldraw/parts/{k}", f"ldraw/p/{k}", f"ldraw/parts/s/{k}", f"ldraw/p/48/{k}") if c in idx),
-                None,
-            )
-            if not found:
-                return
+            local_dat = os.path.join(CUSTOM_PARTS_DIR, k)
+            if os.path.isfile(local_dat):
+                with open(local_dat, "r", encoding="latin1", errors="ignore") as lf:
+                    lines_src = lf.read().splitlines()
+            else:
+                # Prefer standard 16-seg primitives over 48-seg hires to keep bundle compact & 60 FPS crisp
+                if k.startswith("48/"):
+                    k_lo = k[3:]
+                    if f"ldraw/p/{k_lo}" in idx:
+                        k = k_lo
+                found = next(
+                    (idx[c] for c in (f"ldraw/parts/{k}", f"ldraw/p/{k}", f"ldraw/parts/s/{k}", f"ldraw/p/48/{k}") if c in idx),
+                    None,
+                )
+                if not found:
+                    return
+                lines_src = zf.read(found).decode("latin1", errors="ignore").splitlines()
             inv_next = False
-            for line in zf.read(found).decode("latin1", errors="ignore").splitlines():
+            for line in lines_src:
                 t = line.split()
                 if not t:
                     continue
@@ -889,8 +912,12 @@ def main() -> None:
 
     # Export LDraw .ldr files + REAL .dat Mesh & Kinematic Bundle JSON!
     m_neutral = models[(0.0, 0.0, 0.0, 0.0, 0.0)][0]
-    m_neutral.export_ldraw(os.path.join(out_dir, "aw609_full_rotor_head_0deg.ldr"))
-    models[(+15.0, +6.0, +6.0, 0.0, 0.0)][0].export_ldraw(os.path.join(out_dir, "aw609_full_rotor_head_combined.ldr"))
+    p_0deg = os.path.join(out_dir, "aw609_full_rotor_head_0deg.ldr")
+    p_comb = os.path.join(out_dir, "aw609_full_rotor_head_combined.ldr")
+    m_neutral.export_ldraw(p_0deg)
+    inline_custom_parts_in_mpd(p_0deg)
+    models[(+15.0, +6.0, +6.0, 0.0, 0.0)][0].export_ldraw(p_comb)
+    inline_custom_parts_in_mpd(p_comb)
     export_dat_meshes_and_kinematic_bundle(m_neutral, os.path.join(out_dir, "aw609_full_head_kinematics_and_meshes.json"))
 
     # Render 6 crisp HD LeoCAD views (3x2 sheet) from real .dat meshes!
@@ -899,8 +926,8 @@ def main() -> None:
         ((+30.0,  0.0,  0.0, 0.0,  0.0), (10,  90), "2. COLLETTIVO ALTO (+30° PALE) — SLITTA VERDE SU +20 LDU"),
         ((-30.0,  0.0,  0.0, 0.0,  0.0), (10,  90), "3. COLLETTIVO BASSO (-30° PALE) — SLITTA VERDE GIU -20 LDU"),
         ((+15.0, +6.0, +6.0, 0.0,  0.0), (22,  38), "4. COMBINATO (+15° COLL, +6° CYC, +6° FLAP) — VISTA ISO 3/4"),
-        ((+30.0,  0.0,  0.0, 0.0,  0.0), (20, 140), "5. ZOOM RETRO: MOTORE 58120, CONICHE 6589, 92693 #2 & GABBIA 32526"),
-        ((+15.0, +6.0,  0.0, 0.0,  0.0), (24,  28), "6. ZOOM ANTERIORE CICLICO: MOTORE SU SLITTA, 92693 #1 & BRACCIO BLU"),
+        ((+30.0,  0.0,  0.0, 0.0,  0.0), (20, 140), "5. ZOOM RETRO: MOTORE CaDA JV5043, CONICHE 6589, 92693 #2 & GABBIA 32526"),
+        ((+15.0, +6.0,  0.0, 0.0,  0.0), (24,  28), "6. ZOOM ANTERIORE CICLICO: CaDA JV5043 SU SLITTA, 92693 #1 & BRACCIO BLU"),
     ]
     # Add panel 6 pose if not in models dict
     if (+15.0, +6.0, 0.0, 0.0, 0.0) not in models:
@@ -932,6 +959,7 @@ def main() -> None:
                 sub.export_ldraw(ldr_p)
             else:
                 m_case.export_ldraw(ldr_p)
+            inline_custom_parts_in_mpd(ldr_p)
             rl.render_view(ldr_p, png_p, width=1100, height=780, camera_angles=angles)
             imgs.append((title, png_p))
             print(f"Rendered panel {idx+1}: {png_p}")

@@ -92,12 +92,85 @@ AW609_EXTRA_PARTS: Dict[str, PartSpec] = {
         (-30.0, 30.0, -10.0, 10.0, -9.0, 189.0), (3, 2, 10),
         shape="mini_linear_actuator", solid_voxels=False,
     ),
+    "2817": PartSpec(
+        "2817.dat", "2817", "2817",
+        "Plate 2 x 2 with Two Pin Holes",
+        (-20.0, 20.0, -4.0, 20.0, -20.0, 20.0), (2, 3, 2),
+        shape="plate_2x2_holes", solid_voxels=False,
+    ),
+    "cada_jv5043_body": PartSpec(
+        "cada_jv5043_body.dat", "cada_jv5043_body", "cada_jv5043",
+        "CaDA Micro Motor JV5043 Housing (2x3x5-plate, 3rd-party PF)",
+        (-20.0, 20.0, -24.0, 20.0, 0.0, 63.0), (2, 5, 3),
+        shape="motor_cada_jv5043_body", solid_voxels=False,
+    ),
+    "cada_jv5043_hub": PartSpec(
+        "cada_jv5043_hub.dat", "cada_jv5043_hub", "cada_jv5043",
+        "CaDA Micro Motor JV5043 Orange Rotating Output Hub (3rd-party PF)",
+        (-9.0, 9.0, -9.0, 9.0, -20.0, 0.0), (1, 2, 1),
+        shape="motor_cada_jv5043_hub", solid_voxels=False,
+    ),
+    "18938": PartSpec(
+        "18938.dat", "18938", "18938",
+        "Technic Turntable 60 Tooth Top (Hollow Swashplate Rotating Ring)",
+        (-77.0, 77.0, -30.0, 10.0, -77.0, 77.0), (8, 5, 8),
+        shape="turntable_60t_top", solid_voxels=False,
+    ),
+    "18939": PartSpec(
+        "18939.dat", "18939", "18939",
+        "Technic Turntable 60 Tooth Bottom (Hollow Swashplate Non-Rot Ring)",
+        (-67.0, 67.0, -5.0, 30.0, -67.0, 67.0), (7, 4, 7),
+        shape="turntable_60t_bot", solid_voxels=False,
+    ),
+    "50451": PartSpec(
+        "50451.dat", "50451", "50451",
+        "Technic Axle 16L (Central Coaxial Collective Pushrod)",
+        (-160.0, 160.0, -6.0, 6.0, -6.0, 6.0), (16, 1, 1),
+        shape="axle", solid_voxels=False,
+    ),
+    "3737": PartSpec(
+        "3737.dat", "3737", "3737",
+        "Technic Axle 10L (Hollow Rotating Mast Torque Shaft)",
+        (-100.0, 100.0, -6.0, 6.0, -6.0, 6.0), (10, 1, 1),
+        shape="axle", solid_voxels=False,
+    ),
 }
+
+THIRD_PARTY_PART_KEYS = {"cada_jv5043_body", "cada_jv5043_hub"}
+CUSTOM_PARTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "parts")
+
+
+def filter_third_party_catalog_msgs(missing: List[str]) -> List[str]:
+    """Keep strict Rebrickable validation on all LEGO parts; exclude explicitly registered CaDA 3rd-party motors."""
+    return [m for m in missing if not any(k in m for k in THIRD_PARTY_PART_KEYS)]
+
+
+def inline_custom_parts_in_mpd(path: str) -> None:
+    """Append local custom .dat subfiles (e.g. CaDA JV5043) as standard MPD 0 FILE blocks for LeoCAD/Studio."""
+    with open(path, "r", encoding="utf-8") as f:
+        txt = f.read()
+    appended = []
+    for k in sorted(THIRD_PARTY_PART_KEYS):
+        dat = f"{k}.dat"
+        if dat in txt and f"0 FILE {dat}" not in txt:
+            dat_path = os.path.join(CUSTOM_PARTS_DIR, dat)
+            if os.path.isfile(dat_path):
+                with open(dat_path, "r", encoding="utf-8") as df:
+                    body = df.read().strip()
+                appended.append(f"\n0 FILE {dat}\n{body}\n0 NOFILE\n")
+    if appended:
+        # Ensure first file in an .ldr converted to .mpd has 0 FILE header if needed
+        if not txt.lstrip().startswith("0 FILE "):
+            base = os.path.basename(path)
+            txt = f"0 FILE {base}\n" + txt + "\n0 NOFILE\n"
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(txt + "".join(appended))
+
 
 PARTS.update(AW609_EXTRA_PARTS)
 
 # Register new parts in V-22 OBB audit sets
-v22_common.CONNECTOR_KEYS.update({"58120", "75535", "18654", "18947", "92693_ext"})
+v22_common.CONNECTOR_KEYS.update({"58120", "75535", "18654", "18947", "92693_ext", "2817", "cada_jv5043_body", "cada_jv5043_hub"})
 v22_common.BALL_LINK_KEYS.update({"6610"})
 v22_common.CLUTCH_KEYS.update({"18947", "75535", "18654"})
 
@@ -297,7 +370,7 @@ def audit_and_export_aw609(
     for o in obb_issues[:25]:
         print("  STUDIO_OBB:", o)
 
-    missing = model.verify_catalog(REBRICKABLE_ELEMENTS_GZ)
+    missing = filter_third_party_catalog_msgs(model.verify_catalog(REBRICKABLE_ELEMENTS_GZ))
     print(f"Catalog mismatches      : {len(missing)}")
     for msg in missing[:20]:
         print("  CATALOG:", msg)
@@ -325,7 +398,9 @@ def audit_and_export_aw609(
     inter_path = os.path.join(out_dir, f"{prefix}_interactive.json")
 
     model.export_ldraw(ldr_path)
+    inline_custom_parts_in_mpd(ldr_path)
     sub_counts = v22_common.export_mpd(model, mpd_path, submodel_defs, classify_fn)
+    inline_custom_parts_in_mpd(mpd_path)
     print("MPD submodels           :", sub_counts)
     model.export_bricklink_xml(xml_path)
     model.export_bom_csv(csv_path)

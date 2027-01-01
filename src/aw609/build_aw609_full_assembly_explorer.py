@@ -1,11 +1,14 @@
 """
 Generate the Standalone Real-Mesh WebGL1 3D Kinematic Explorer for the COMPLETE Unified Leonardo AW609 Mechanical Assembly:
   - Stationary Wing Spar + MWGB (Red Rotor Brake + 24T Orange PTO) + High-Speed ICDS (2x 61903 U-Joints)
-  - Dual Coaxial 28T Wingtip Tilt Spindles + TRGB 90° Bevel Orbit (0° Airplane .. 95° Helicopter)
-  - Dual Tilting PRGB (5:1 Heavy Reduction 8T-40T) + Automatic One-Way OEI Overrunning Clutches + 2x PT6C-67A (58120)
-  - Dual Complete 5-DOF Counter-Rotating Rotor Heads (67.38° Skewed 5-12-13 Cyclic + 3-DOF Gimbal Clevis + Collective + Hex Gimbal)
-
-All official LDraw .dat triangulated meshes embedded via gzip+base64, running at 60 FPS in WebGL1 with 100% exact 8-DOF parity vs Python!
+  - Leading-Edge Wing-Span PCA Synchronization Shaft + Central In-Wing PCA Motor + 2x Real 92693 PCA Linear Actuators (0°..95°)
+  - Dual Coaxial 28T Wingtip Tilt Spindles + TRGB 90° Bevel Orbit
+  - Dual Tilting Handed PRGB (LH 3-gear / RH 4-gear + 20T->Hollow 28T Stage 2) + Automatic One-Way OEI Clutches + 2x PT6C-67A (58120)
+  - Dual 100% Real AW609 Hollow-Mast + Top-Collective-Head 5-DOF Rotor Heads:
+      * 2x Stationary CaDA Micro Motors JV5043 per nacelle (Front Collective + Rear Skewed 68.2° Cyclic)
+      * Bottom Green Collective Rocker (Fig. 4 ITFV) -> Central White Pushrod (50451) through Hollow Mast -> Top Collective Spider (R=60)
+      * Fixed-Height 60T Tilting Swashplate (18939/18938, NEVER translates!)
+      * 3x Green Mixing Bellcranks (32316, 1:2 mixing) -> 3x Black Pitch Links (6610) + 3x Red Cyclic Rods (32293)
 """
 
 from __future__ import annotations
@@ -47,7 +50,7 @@ def build_unified_explorer_html(bundle_path: str) -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leonardo AW609 — Explorer 3D Insieme Completo (PRGB + TRGB + ICDS + 2× Teste Rotore)</title>
+  <title>Leonardo AW609 — Explorer 3D Insieme Completo (Mast Cavo + Top Collective + PCA + PRGB/TRGB/ICDS)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     html, body {{ margin: 0; padding: 0; height: 100%; overflow: hidden; }}
@@ -62,24 +65,23 @@ def build_unified_explorer_html(bundle_path: str) -> str:
   <header class="bg-[var(--card)] border-b border-[var(--border)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2">
-        <h1 class="text-sm font-bold tracking-tight">Leonardo AW609 — Insieme Meccanico Completo 3D</h1>
+        <h1 class="text-sm font-bold tracking-tight">Leonardo AW609 — Insieme Completo 100% Reale (Mast Cavo + Testa Collettivo)</h1>
         <span class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
-          {meta['part_count']} pz · {meta['unique_parts']} mesh .dat ({meta['unique_tris']:,} tri) · 2× PCA Lineari
+          {meta['part_count']} pz · {meta['unique_parts']} mesh .dat ({meta['unique_tris']:,} tri) · 2× PCA + 4× CaDA JV5043
         </span>
       </div>
       <p class="text-xs text-[var(--muted-foreground)] hidden md:block">
-        PCA sul Bordo d'Attacco + Motore PCA in Ala + Coll/Cyc Verticali Paralleli al Mast (68.2° Disaccoppiato) + PRGB DX Invertitrice 16T + Frizioni OEI + TRGB (0°–95°) + ICDS.
+        Swashplate 60T Fisso in Quota (Solo Ciclico) · Collettivo su Asta Centrale 50451 in Mast Cavo → 3× Mixing Bellcrank · 20T→28T PRGB · PCA Bordo d'Attacco (0°–95°).
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-1.5 text-xs">
       <button onclick="setCam('iso')"     class="px-2 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold hover:opacity-90">Insieme ISO</button>
       <button onclick="setCam('pca')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom PCA</button>
-      <button onclick="setCam('prgb_rh')" class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom PRGB DX (16T)</button>
-      <button onclick="setCam('oei')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom PRGB SX</button>
-      <button onclick="setCam('trgb')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom TRGB</button>
-      <button onclick="setCam('head')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Testa SX (68°)</button>
-      <button onclick="setCam('cyc')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom Ciclico (Blu)</button>
-      <button onclick="setCam('coll')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom Collettivo (Verde)</button>
+      <button onclick="setCam('prgb_rh')" class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">PRGB DX (20T→28T)</button>
+      <button onclick="setCam('oei')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">PRGB SX</button>
+      <button onclick="setCam('head')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Testa SX (Mast Cavo)</button>
+      <button onclick="setCam('top')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Testa Collettivo</button>
+      <button onclick="setCam('rocker')"  class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Bilanciere Fig.4</button>
       <button onclick="setCam('front')"   class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Fronte</button>
       <button id="btn-panel" onclick="toggleSidebar()" class="sm:hidden px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)]">Controlli</button>
     </div>
@@ -98,21 +100,21 @@ def build_unified_explorer_html(bundle_path: str) -> str:
       </div>
 
       <!-- Desktop Live Telemetry HUD -->
-      <div class="hidden sm:block absolute bottom-3 left-3 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono space-y-1 pointer-events-none max-w-[460px]">
+      <div class="hidden sm:block absolute bottom-3 left-3 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono space-y-1 pointer-events-none max-w-[470px]">
         <div class="flex justify-between gap-4">
           <span class="text-[var(--muted-foreground)]">Assetto Nacelle / PCA 92693:</span>
-          <strong id="hud-tilt">90° Heli · PCA 156.2 LDU (0.00 giri) ✓</strong>
+          <strong id="hud-tilt">90° Heli · PCA 156.2 LDU (0.00g) ✓</strong>
         </div>
         <div class="flex justify-between gap-4">
           <span class="text-[var(--muted-foreground)]">Motori / OEI / Freno:</span>
-          <strong id="hud-oei">Twin-Engine Normale</strong>
+          <strong id="hud-oei">Twin-Engine Concordi (+/+) ✓</strong>
         </div>
         <div class="flex justify-between gap-4">
-          <span class="text-[var(--muted-foreground)]">Azimut SX / DX (ICDS 5×):</span>
+          <span class="text-[var(--muted-foreground)]">Azimut SX / DX (ICDS 1.4×):</span>
           <strong id="hud-rpm">0° / 0° (ICDS 0°)</strong>
         </div>
         <div class="flex justify-between gap-4">
-          <span class="text-[var(--muted-foreground)]">92693 Cyc / Coll (Vite 92695):</span>
+          <span class="text-[var(--muted-foreground)]">92693 Coll (Fronte) / Cyc (Retro):</span>
           <strong id="hud-la">140.0 (0.00g) / 140.0 (0.00g) ✓</strong>
         </div>
         <div class="flex justify-between gap-4">
@@ -135,9 +137,9 @@ def build_unified_explorer_html(bundle_path: str) -> str:
         <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Scenari di Volo &amp; Avaria</div>
         <div class="grid grid-cols-2 gap-1.5 text-xs">
           <button onclick="applyPreset(90, 0, 0, 0, 0, false, false, true)"    class="px-2 py-1.5 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Hover 90°</button>
-          <button onclick="applyPreset(45, 15, 6, 4, 0, false, false, true)"  class="px-2 py-1.5 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Conversione 45°</button>
-          <button onclick="applyPreset(0, 28, 0, 0, 0, false, false, true)"   class="px-2 py-1.5 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Crociera 0°</button>
-          <button onclick="applyPreset(90, 12, 4, 0, 0, true, false, true)"   class="px-2 py-1.5 rounded-md bg-[var(--error)]/15 text-[var(--error)] border border-[var(--error)]/40 font-semibold hover:opacity-80">⚠ Avaria OEI SX</button>
+          <button onclick="applyPreset(45, 12, 6, 4, 0, false, false, true)"  class="px-2 py-1.5 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Conversione 45°</button>
+          <button onclick="applyPreset(0, 15, 0, 0, 0, false, false, true)"   class="px-2 py-1.5 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Crociera 0°</button>
+          <button onclick="applyPreset(90, 10, 4, 0, 0, true, false, true)"   class="px-2 py-1.5 rounded-md bg-[var(--error)]/15 text-[var(--error)] border border-[var(--error)]/40 font-semibold hover:opacity-80">⚠ Avaria OEI SX</button>
         </div>
       </div>
 
@@ -158,7 +160,7 @@ def build_unified_explorer_html(bundle_path: str) -> str:
 
         <div class="space-y-1 text-xs">
           <div class="flex justify-between font-mono">
-            <label for="sl-az" class="font-semibold">Rotazione Rotori / ICDS (5×)</label>
+            <label for="sl-az" class="font-semibold">Rotazione Rotori / ICDS (1.4×)</label>
             <span id="val-az" class="font-bold">0°</span>
           </div>
           <input id="sl-az" type="range" min="0" max="360" step="1" value="0" class="w-full" />
@@ -178,20 +180,20 @@ def build_unified_explorer_html(bundle_path: str) -> str:
 
       <!-- Rotor Head 4-DOF Controls -->
       <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
-        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Comandi Teste Rotore (Catena Motore → Vite)</div>
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Comandi Teste Rotore (CaDA JV5043)</div>
 
         <div class="space-y-1 text-xs">
           <div class="flex justify-between font-mono">
-            <label for="sl-coll" class="font-semibold">Motore Collettivo → Slitta</label>
+            <label for="sl-coll" class="font-semibold">Collettivo (Asta 50451 + Bilanciere)</label>
             <span id="val-coll" class="font-bold">0.0°</span>
           </div>
-          <input id="sl-coll" type="range" min="-30" max="30" step="0.5" value="0" class="w-full" />
+          <input id="sl-coll" type="range" min="-15" max="15" step="0.5" value="0" class="w-full" />
         </div>
 
         <div class="space-y-1 text-xs">
           <div class="flex justify-between font-mono">
-            <label for="sl-cyc" class="font-semibold">Motore Ciclico (92693 → Piatto)</label>
-            <span id="val-cyc" class="font-bold">0.0° (140.0)</span>
+            <label for="sl-cyc" class="font-semibold">Ciclico (Swashplate 60T Fisso)</label>
+            <span id="val-cyc" class="font-bold">0.0°</span>
           </div>
           <input id="sl-cyc" type="range" min="-8" max="8" step="0.2" value="0" class="w-full" />
         </div>
@@ -244,8 +246,6 @@ function mat3Mul(A, B){{
     A[6]*B[0]+A[7]*B[3]+A[8]*B[6], A[6]*B[1]+A[7]*B[4]+A[8]*B[7], A[6]*B[2]+A[7]*B[5]+A[8]*B[8],
   ];
 }}
-function mat3T(A){{ return [A[0],A[3],A[6], A[1],A[4],A[7], A[2],A[5],A[8]]; }}
-function cols3(c0,c1,c2){{ return [c0[0],c1[0],c2[0], c0[1],c1[1],c2[1], c0[2],c1[2],c2[2]]; }}
 function mat3Vec(A, v){{ return [A[0]*v[0]+A[1]*v[1]+A[2]*v[2], A[3]*v[0]+A[4]*v[1]+A[5]*v[2], A[6]*v[0]+A[7]*v[1]+A[8]*v[2]]; }}
 function rotX(deg){{ const r=deg*DEG, c=Math.cos(r), s=Math.sin(r); return [1,0,0, 0,c,-s, 0,s,c]; }}
 function rotY(deg){{ const r=deg*DEG, c=Math.cos(r), s=Math.sin(r); return [c,0,s, 0,1,0, -s,0,c]; }}
@@ -287,19 +287,6 @@ function linkMatYup(p1_up, p2_up, hint_ld){{
   const ey = norm3(cross3(ez, ex));
   return ldrawToYupMat4(orientLD(ex, ey, ez), [p1_up[0], -p1_up[1], p1_up[2]]);
 }}
-function actMatYup(p_trun_up, p_eye_up, trun_axis_ld){{
-  const ez = norm3([p_eye_up[0]-p_trun_up[0], -(p_eye_up[1]-p_trun_up[1]), p_eye_up[2]-p_trun_up[2]]);
-  let ex = norm3(trun_axis_ld || [1, 0, 0]);
-  const ey = norm3(cross3(ez, ex));
-  ex = norm3(cross3(ey, ez));
-  const r_ld = orientLD(ex, ey, ez);
-  const m_body = ldrawToYupMat4(r_ld, [p_trun_up[0], -p_trun_up[1], p_trun_up[2]]);
-  const m_pist = ldrawToYupMat4(r_ld, [p_eye_up[0], -p_eye_up[1], p_eye_up[2]]);
-  const u_up = norm3(sub3(p_eye_up, p_trun_up));
-  const p_bev = sub3(p_trun_up, mulS3(u_up, 20.0));
-  const m_bev = ldrawToYupMat4(r_ld, [p_bev[0], -p_bev[1], p_bev[2]]);
-  return {{ m_body, m_pist, m_bev, L: len3(sub3(p_eye_up, p_trun_up)) }};
-}}
 function pcaActMatYup(p_trun_up, p_eye_up, screwDeg){{
   const u_up = norm3(sub3(p_eye_up, p_trun_up));
   const ez = [u_up[0], -u_up[1], u_up[2]];
@@ -318,60 +305,41 @@ function pcaActMatYup(p_trun_up, p_eye_up, screwDeg){{
     m_bev   = mat4Mul(M_scr, m_bev0);
   }}
   return {{
-    m_body,
-    m_drive,
+    m_body, m_drive,
     m_pist: ldrawToYupMat4(r_ld, [p_eye_up[0], -p_eye_up[1], p_eye_up[2]]),
     m_bev,
     L: len3(sub3(p_eye_up, p_trun_up)),
   }};
 }}
-function cycStrokeFromDeg(cyc_deg, D){{
-  const pivot_sw = [0, D.Y_SWASH_0, 0];
-  const p_eye = add3(pivot_sw, mat3Vec(rotX(cyc_deg), sub3(D.P_CYC_EYE_REST, pivot_sw)));
-  return len3(sub3(p_eye, D.P_CLEV_CYC_REST));
-}}
-function solveCycDegFromStroke(L_cyc_target, D){{
-  // FORWARD 4-bar circle-circle closure: cyclic actuator length L_cyc (driven by 58120 -> bevels -> 92695 screw)
-  // strictly determines the Blue Swashplate tilt angle cyc_deg!
-  let lo = -12.0, hi = +12.0;
-  let fLo = cycStrokeFromDeg(lo, D) - L_cyc_target;
-  for(let i=0; i<50; i++){{
-    const mid = 0.5 * (lo + hi);
-    const fMid = cycStrokeFromDeg(mid, D) - L_cyc_target;
-    if(fMid * fLo <= 0) hi = mid; else {{ lo = mid; fLo = fMid; }}
-  }}
-  return 0.5 * (lo + hi);
-}}
-function beam32523MatYup(pA, pB){{
-  const mid_ld = [0.5*(pA[0]+pB[0]), -0.5*(pA[1]+pB[1]), 0.5*(pA[2]+pB[2])];
+function dragBeamMatYup(sx, p_re, p_rc){{
+  const pA = [sx, p_re[1], p_re[2]], pB = [sx, p_rc[1], p_rc[2]];
+  const mid_ld = [sx, -0.5*(pA[1]+pB[1]), 0.5*(pA[2]+pB[2])];
   const u = norm3(sub3(pB, pA));
-  const ey_ld = [1, 0, 0];
-  const ez_ld = [u[0], -u[1], u[2]];
-  const ex_ld = cross3(ey_ld, ez_ld);
+  const ez_ld = [u[0], -u[1], u[2]], ey_ld = [1, 0, 0], ex_ld = cross3(ey_ld, ez_ld);
   return ldrawToYupMat4(orientLD(ex_ld, ey_ld, ez_ld), mid_ld);
 }}
 
 // ============================================================================
-// Exact AW609 5-DOF Rotor Head Local Solver + Unified 8-DOF Powertrain Solver
+// Exact 5-DOF Hollow-Mast + Top-Collective-Head Local Solver + 8-DOF Powertrain
 // ============================================================================
-function solveBellcrank(coll_dy, D){{
-  const p_carr = [0, 160 + coll_dy, 60];
-  const err = (b) => len3(sub3(p_carr, [0, 120 + D.L_BELL_ARM*Math.sin(b), 140 - D.L_BELL_ARM*Math.cos(b)])) - D.L_DRAG_LINK;
-  let lo = -32*DEG, hi = 32*DEG, flo = err(lo);
-  for(let i=0; i<42; i++){{
+function solveCollectiveRocker(coll_dy, D){{
+  const y_rod = D.Y_ROD_BOT_0 + coll_dy;
+  const err = (b) => Math.hypot(y_rod - (D.Y_ROCKER + D.L_COLL_ARM*Math.sin(b)), -(-60.0 + D.L_COLL_ARM*Math.cos(b))) - D.L_DRAG_LINK;
+  let lo = -26*DEG, hi = +26*DEG, flo = err(lo);
+  for(let i=0; i<56; i++){{
     const mid = 0.5*(lo+hi);
     if(err(mid)*flo <= 0) hi = mid; else {{ lo = mid; flo = err(mid); }}
   }}
   const b = 0.5*(lo+hi);
   return {{
     beta_deg: b/DEG,
-    p_tip: [0, 120 + D.L_BELL_ARM*Math.sin(b), 140 - D.L_BELL_ARM*Math.cos(b)],
-    p_carr,
-    p_act: [0, 120 + D.L_BELL_ACT*Math.cos(b), 140 + D.L_BELL_ACT*Math.sin(b)],
+    p_rod_end: [0, D.Y_ROCKER + D.L_COLL_ARM*Math.sin(b), -60.0 + D.L_COLL_ARM*Math.cos(b)],
+    p_act_end: [0, D.Y_ROCKER - D.L_COLL_ARM*Math.sin(b), -60.0 - D.L_COLL_ARM*Math.cos(b)],
+    p_rod_clev: [0, y_rod, 0],
   }};
 }}
 
-function solve3LinkGimbal(fp_deg, fr_deg, D){{
+function solveHollowGimbal(fp_deg, fr_deg, D){{
   const R_tilt = mat3Mul(rotZ(fr_deg), rotX(fp_deg));
   const pT = [], pY0 = [];
   for(let k=0; k<3; k++){{
@@ -380,20 +348,19 @@ function solve3LinkGimbal(fp_deg, fr_deg, D){{
     pT.push([D.R_TRUN*Math.cos(phi_t), 0, D.R_TRUN*Math.sin(phi_t)]);
     pY0.push([D.R_YOKE*Math.cos(phi_y), 0, D.R_YOKE*Math.sin(phi_y)]);
   }}
-  const L_DB = 60.0;
   let yaw = 0, dx = 0, dz = 0;
   const residual = (yw, x, z) => {{
     const R = mat3Mul(R_tilt, rotY(yw/DEG));
     const res = [0,0,0];
     for(let k=0; k<3; k++){{
       const q = add3(mat3Vec(R, pY0[k]), [x, 0, z]);
-      res[k] = len3(sub3(q, pT[k])) - L_DB;
+      res[k] = len3(sub3(q, pT[k])) - D.L_DB;
     }}
     return res;
   }};
-  for(let it=0; it<10; it++){{
+  for(let it=0; it<12; it++){{
     const f0 = residual(yaw, dx, dz);
-    if(Math.max(Math.abs(f0[0]), Math.abs(f0[1]), Math.abs(f0[2])) < 1e-8) break;
+    if(Math.max(Math.abs(f0[0]), Math.abs(f0[1]), Math.abs(f0[2])) < 1e-9) break;
     const eps = 1e-5;
     const fy = residual(yaw+eps, dx, dz), fx = residual(yaw, dx+eps, dz), fz = residual(yaw, dx, dz+eps);
     const J = [
@@ -414,115 +381,131 @@ function solve3LinkGimbal(fp_deg, fr_deg, D){{
   const links = [];
   for(let k=0; k<3; k++){{
     const q = add3(mat3Vec(R_loc, pY0[k]), t_loc);
-    links.push({{ p_trun: [pT[k][0], D.Y_DB_HI, pT[k][2]], p_yoke: [q[0], D.Y_DB_HI + q[1], q[2]] }});
+    links.push({{ p_trun_rel: pT[k], p_yoke_rel: q }});
   }}
   return {{ R_loc, t_loc, links }};
 }}
 
-function solveRotorHeadLocal(coll_deg, cyc_cmd_deg, fp_deg, fr_deg, az_deg, D){{
-  // 1) FORWARD Collective Motor -> Bevels -> 92695 Screw -> Linear Stroke L_coll -> Green Carriage Height coll_dy!
-  const coll_dy = Math.max(-20, Math.min(20, D.R_BALL_TAN * Math.sin(coll_deg * DEG)));
-  const L_coll_cmd = 140.0 + coll_dy;
-  const collScrewDeg = (L_coll_cmd - 140.0) * 72.0; // exact 5 LDU/turn (72°/LDU) on 92693!
-
-  // 2) FORWARD Cyclic Motor -> Bevels -> 92695 Screw -> Linear Stroke L_cyc -> 4-Bar Circle-Circle Closure -> Swashplate Tilt cyc_deg!
-  const L_cyc_cmd = cycStrokeFromDeg(cyc_cmd_deg, D);
-  const cycScrewDeg = (L_cyc_cmd - 140.0) * 72.0;   // exact 5 LDU/turn (72°/LDU) on 92693!
-  const cyc_deg = solveCycDegFromStroke(L_cyc_cmd, D);
-
-  const pivot_sw = [0, D.Y_SWASH_0, 0];
-  const t_coll = [0, coll_dy, 0];
+function solveHollowHeadLocal(coll_deg, cyc_deg, fp_deg, fr_deg, az_deg, D){{
+  const coll_dy = Math.max(-18.0, Math.min(18.0, (coll_deg / 15.0) * 18.0));
+  const rock = solveCollectiveRocker(coll_dy, D);
   const R_sw_tilt = rotX(cyc_deg);
   const R_azim = rotY(az_deg);
   const R_sw_rot = mat3Mul(R_sw_tilt, R_azim);
+  const t_coll = [0, coll_dy, 0];
 
-  // Direct Vertical Collective Actuator 92693 #2 (X=0, Z=+100, Y=60 -> 200+coll_dy) + spinning 92695 screw!
-  const p_carr_eye_now = add3(D.P_CARR_EYE_REST, t_coll);
-  const laColl = pcaActMatYup(D.P_CLEV_COLL, p_carr_eye_now, +collScrewDeg);
+  const laCollLen = len3(sub3(rock.p_act_end, D.P_CLEV_COLL));
+  const collScrewDeg = (laCollLen - 140.0) * 72.0;
+  const laColl = pcaActMatYup(D.P_CLEV_COLL, rock.p_act_end, +collScrewDeg);
 
-  // Decoupled Vertical 68.2° Skewed Cyclic Actuator 92693 #1 (on Green Carriage -> Blue Swashplate Eye) + spinning 92695 screw!
-  const p_clev_cyc_now = add3(D.P_CLEV_CYC_REST, t_coll);
-  const p_cyc_eye_now  = add3(add3(pivot_sw, t_coll), mat3Vec(R_sw_tilt, sub3(D.P_CYC_EYE_REST, pivot_sw)));
-  const laCyc = pcaActMatYup(p_clev_cyc_now, p_cyc_eye_now, +cycScrewDeg);
+  const p_cyc_eye = add3(D.PIVOT_SW, mat3Vec(R_sw_tilt, sub3(D.P_CYC_EYE_REST, D.PIVOT_SW)));
+  const laCycLen = len3(sub3(p_cyc_eye, D.P_CLEV_CYC));
+  const cycScrewDeg = (laCycLen - 140.0) * 72.0;
+  const laCyc = pcaActMatYup(D.P_CLEV_CYC, p_cyc_eye, +cycScrewDeg);
 
   const I4 = mat4Trans(0,0,0);
-  const M_coll_t = mat4Trans(0, coll_dy, 0);
-  const gim = solve3LinkGimbal(fp_deg, fr_deg, D);
+  const pivot_db = [0, D.Y_DB, 0];
+  const piv_spider = [0, D.Y_SPIDER_0, 0];
+  const gim = solveHollowGimbal(fp_deg, fr_deg, D);
   const R_yoke = mat3Mul(R_azim, gim.R_loc);
   const t_yoke = mat3Vec(R_azim, gim.t_loc);
-  const pivot_db = [0, D.Y_DB_HI, 0];
   const M_yoke = rigidAround(R_yoke, t_yoke, pivot_db);
+  const M_spider = rigidAround(R_azim, t_coll, piv_spider);
 
   const grp = {{
     "stand": I4,
-    "coll_mot_shaft": rigidAround(rotY(+collScrewDeg), [0,0,0], [-80, 100, 100]),
-    "coll_drv_shaft": rigidAround(rotX(-collScrewDeg), [0,0,0], [-50,  60, 100]),
-    "coll_carriage": M_coll_t,
-    "cyc_mot_shaft": mat4Mul(M_coll_t, rigidAround(rotY(+cycScrewDeg), [0,0,0], [-80, 120, -100])),
-    "cyc_drv_shaft": mat4Mul(M_coll_t, rigidAround(rotX(-cycScrewDeg), [0,0,0], [-20,  80, -100])),
-    "swash_nonrot": rigidAround(R_sw_tilt, t_coll, pivot_sw),
-    "swash_rot": rigidAround(R_sw_rot, t_coll, pivot_sw),
-    "rotor_mast": rigidAround(R_azim, [0,0,0], pivot_sw),
-    "gimbal_hub": rigidAround(R_azim, [0,0,0], pivot_sw),
-    "yoke": M_yoke,
+    "coll_mot_shaft": rigidAround(rotY(+collScrewDeg), [0,0,0], [-70, 205, -120]),
+    "coll_drv_shaft": rigidAround(rotX(-collScrewDeg), [0,0,0], [-35, 180, -120]),
+    "cyc_mot_shaft":  rigidAround(rotY(+cycScrewDeg),  [0,0,0], [-70, 185, +100]),
+    "cyc_drv_shaft":  rigidAround(rotX(-cycScrewDeg),  [0,0,0], [-15, 160, +100]),
+    "coll_rocker":    rigidAround(rotX(-rock.beta_deg), [0,0,0], D.P_ROCKER_PIV),
+    "coll_pushrod":   mat4Trans(0, coll_dy, 0),
+    "swash_nonrot":   rigidAround(R_sw_tilt, [0,0,0], D.PIVOT_SW),
+    "swash_rot":      rigidAround(R_sw_rot,  [0,0,0], D.PIVOT_SW),
+    "hollow_mast":    rigidAround(R_azim,    [0,0,0], pivot_db),
+    "yoke":           M_yoke,
+    "coll_spider":    M_spider,
   }};
   const dir = {{
-    "coll_la_body": laColl.m_body,
-    "coll_la_drive": laColl.m_drive,
-    "coll_la_bev": laColl.m_bev,
+    "coll_drag_link_l": dragBeamMatYup(-40.0, rock.p_rod_end, rock.p_rod_clev),
+    "coll_drag_link_r": dragBeamMatYup(+40.0, rock.p_rod_end, rock.p_rod_clev),
+    "coll_la_body":   laColl.m_body,
+    "coll_la_drive":  laColl.m_drive,
+    "coll_la_bev":    laColl.m_bev,
     "coll_la_piston": laColl.m_pist,
-    "cyc_la_body": laCyc.m_body,
-    "cyc_la_drive": laCyc.m_drive,
-    "cyc_la_bev": laCyc.m_bev,
-    "cyc_la_piston": laCyc.m_pist,
+    "cyc_la_body":    laCyc.m_body,
+    "cyc_la_drive":   laCyc.m_drive,
+    "cyc_la_bev":     laCyc.m_bev,
+    "cyc_la_piston":  laCyc.m_pist,
   }};
+
   for(let k=0; k<3; k++){{
     const lk = gim.links[k];
-    const pT_w = add3(pivot_db, mat3Vec(R_azim, sub3(lk.p_trun, pivot_db)));
-    const pY_w = add3(pivot_db, mat3Vec(R_azim, sub3(lk.p_yoke, pivot_db)));
+    const pT_w = add3(pivot_db, mat3Vec(R_azim, lk.p_trun_rel));
+    const pY_w = add3(pivot_db, mat3Vec(R_azim, lk.p_yoke_rel));
     dir[`dogbone_6610_${{k}}`] = linkMatYup(pT_w, pY_w, [0, 1, 0]);
   }}
+
   const pitches = [0, 0, 0];
   for(let k=0; k<3; k++){{
     const ang = (k*120 + 90)*DEG;
     const bx = Math.cos(ang), bz = Math.sin(ang), tx = bz, tz = -bx;
-    const p_sw_rest = [D.R_BALL_RAD*bx + D.R_BALL_TAN*tx, D.Y_BALL_ROT_0, D.R_BALL_RAD*bz + D.R_BALL_TAN*tz];
-    const p_sw_k = add3(add3(pivot_sw, t_coll), mat3Vec(R_sw_rot, sub3(p_sw_rest, pivot_sw)));
-    const p_h0_rest = [D.R_BALL_RAD*bx + D.R_BALL_TAN*tx, D.Y_YOKE_HI, D.R_BALL_RAD*bz + D.R_BALL_TAN*tz];
+
+    const p_sw_rest = [D.R_BALL_RAD*bx + D.T_CYC_TAN*tx, D.Y_SW_BALL, D.R_BALL_RAD*bz + D.T_CYC_TAN*tz];
+    const p_sw_k = add3(D.PIVOT_SW, mat3Vec(R_sw_rot, sub3(p_sw_rest, D.PIVOT_SW)));
+
+    const p_hinge_0 = [100.0*bx, D.Y_SPIDER_0, 100.0*bz];
+    const p_hinge_w = add3(add3(piv_spider, t_coll), mat3Vec(R_azim, sub3(p_hinge_0, piv_spider)));
+    const u_hinge_w = mat3Vec(R_azim, [bx, 0, bz]);
+    const p_mid_sp = add3(add3(piv_spider, t_coll), mat3Vec(R_azim, sub3([D.R_BALL_RAD*bx + D.T_HORN_TAN*tx, D.Y_SPIDER_0, D.R_BALL_RAD*bz + D.T_HORN_TAN*tz], piv_spider)));
+    const p_tip_sp = add3(add3(piv_spider, t_coll), mat3Vec(R_azim, sub3([D.R_BALL_RAD*bx + D.T_CYC_TAN*tx,  D.Y_SPIDER_0, D.R_BALL_RAD*bz + D.T_CYC_TAN*tz],  piv_spider)));
+
+    const cycErr = (al) => len3(sub3(add3(p_hinge_w, mat3Vec(rotAxis(u_hinge_w, al), sub3(p_tip_sp, p_hinge_w))), p_sw_k)) - D.L_CYC_ROD;
+    let loA = -45*DEG, hiA = +45*DEG, fLoA = cycErr(loA);
+    for(let i=0; i<48; i++){{
+      const mid = 0.5*(loA+hiA);
+      if(cycErr(mid)*fLoA <= 0) hiA = mid; else {{ loA = mid; fLoA = cycErr(mid); }}
+    }}
+    const alpha_k = 0.5*(loA+hiA);
+    const R_mix_k = rotAxis(u_hinge_w, alpha_k);
+    const p_tip_fin = add3(p_hinge_w, mat3Vec(R_mix_k, sub3(p_tip_sp, p_hinge_w)));
+    const p_mid_fin = add3(p_hinge_w, mat3Vec(R_mix_k, sub3(p_mid_sp, p_hinge_w)));
+
+    grp[`mix_lever_${{k}}`] = mat4Mul(rigidAround(R_mix_k, [0,0,0], p_hinge_w), M_spider);
+    dir[`cyclic_rod_32293_${{k}}`] = linkMatYup(p_sw_k, p_tip_fin, [bx, 0, bz]);
+
+    const p_h0_rest = [D.R_BALL_RAD*bx + D.T_HORN_TAN*tx, D.Y_YOKE, D.R_BALL_RAD*bz + D.T_HORN_TAN*tz];
     const p_h_gim = add3(add3(pivot_db, t_yoke), mat3Vec(R_yoke, sub3(p_h0_rest, pivot_db)));
-    const p_ax_piv = add3(add3(pivot_db, t_yoke), mat3Vec(R_yoke, sub3([D.R_HORN_AX*bx, D.Y_YOKE_HI, D.R_HORN_AX*bz], pivot_db)));
+    const p_ax_piv = add3(add3(pivot_db, t_yoke), mat3Vec(R_yoke, sub3([D.R_HORN_AX*bx, D.Y_YOKE, D.R_HORN_AX*bz], pivot_db)));
     const u_bld = mat3Vec(R_yoke, [bx, 0, bz]);
 
-    const rodErr = (th) => len3(sub3(add3(p_ax_piv, mat3Vec(rotAxis(u_bld, th), sub3(p_h_gim, p_ax_piv))), p_sw_k)) - D.L_CYC_ROD;
-    let lo = -68*DEG, hi = 68*DEG, flo = rodErr(lo), fhi = rodErr(hi), th = 0;
-    if(flo * fhi <= 0){{
-      for(let i=0; i<36; i++){{
-        const mid = 0.5*(lo+hi);
-        if(rodErr(mid)*flo <= 0) hi = mid; else {{ lo = mid; flo = rodErr(mid); }}
-      }}
-      th = 0.5*(lo+hi);
-    }} else {{
-      th = Math.abs(flo) < Math.abs(fhi) ? lo : hi;
+    const plkErr = (th) => len3(sub3(add3(p_ax_piv, mat3Vec(rotAxis(u_bld, th), sub3(p_h_gim, p_ax_piv))), p_mid_fin)) - D.L_PITCH_LINK;
+    let loT = -68*DEG, hiT = +68*DEG, fLoT = plkErr(loT);
+    for(let i=0; i<48; i++){{
+      const mid = 0.5*(loT+hiT);
+      if(plkErr(mid)*fLoT <= 0) hiT = mid; else {{ loT = mid; fLoT = plkErr(mid); }}
     }}
-    pitches[k] = th / DEG;
-    const R_feath = rotAxis(u_bld, th);
+    const theta_k = 0.5*(loT+hiT);
+    pitches[k] = theta_k / DEG;
+    const R_feath = rotAxis(u_bld, theta_k);
     const p_h_fin = add3(p_ax_piv, mat3Vec(R_feath, sub3(p_h_gim, p_ax_piv)));
+
     grp[`blade_${{k}}`] = mat4Mul(rigidAround(R_feath, [0,0,0], p_ax_piv), M_yoke);
-    dir[`cyclic_rod_32293_${{k}}`] = linkMatYup(p_sw_k, p_h_fin, [bx, 0, bz]);
+    dir[`pitch_link_6610_${{k}}`] = linkMatYup(p_mid_fin, p_h_fin, [bx, 0, bz]);
   }}
-  return {{ grp, dir, pitches, laCycL: laCyc.L, laCollL: laColl.L, cycDegSolved: cyc_deg, cycTurns: cycScrewDeg/360.0, collTurns: collScrewDeg/360.0 }};
+
+  return {{ grp, dir, pitches, laCollL: laCollLen, laCycL: laCycLen, collTurns: collScrewDeg/360.0, cycTurns: cycScrewDeg/360.0 }};
 }}
 
 function computeUnifiedMatrices(){{
   const D = BUNDLE.meta.datums;
   const I4 = mat4Trans(0,0,0);
-  const icds_deg = 5.0 * STATE.az;
+  const icds_deg = -(28.0 / 20.0) * STATE.az;
   const d_tilt_deg = STATE.tilt - 90.0;
   const layDeg = {{ LH: +icds_deg + d_tilt_deg, RH: -icds_deg + d_tilt_deg }};
-  const mastDeg = {{ LH: layDeg.LH / 5.0, RH: layDeg.RH / 5.0 }};
+  const mastDeg = {{ LH: -(20.0 / 28.0) * layDeg.LH, RH: -(20.0 / 28.0) * layDeg.RH }};
   const pto_deg = -(16.0 / 24.0) * icds_deg;
 
-  // Exact Leading-Edge 92693 PCA linear actuator stroke & cross-wing sync shaft spin (1 turn = 5 LDU lead)
   const aRad = -(90.0 - STATE.tilt) * DEG;
   const ca = Math.cos(aRad), sa = Math.sin(aRad);
   const dy0 = D.Y_PCA_EYE0 - D.Y_SPINDLE, dz0 = D.Z_PCA_EYE0 - D.Z_SPINDLE;
@@ -544,7 +527,6 @@ function computeUnifiedMatrices(){{
   let hudLH = null;
 
   for(const [side, s] of [["LH", -1.0], ["RH", +1.0]]){{
-    // Live Leading-Edge 92693 PCA Linear Actuator + spinning 92695 screw & coaxial 6589 single-bevel input gear!
     const laPca = pcaActMatYup([s * D.X_PCA, D.Y_PCA_TRUN, D.Z_PCA_TRUN], [s * D.X_PCA, yPcaEye, zPcaEye], -s * pcaSyncDeg);
     directM[`pca_la_body_${{side}}`]   = laPca.m_body;
     directM[`pca_la_drive_${{side}}`]  = laPca.m_drive;
@@ -574,10 +556,8 @@ function computeUnifiedMatrices(){{
     grpM[`oei_arm_${{side}}`]    = mat4Mul(M_tilt, M_oeiSwing);
     grpM[`oei_idler_${{side}}`]  = mat4Mul(M_tilt, mat4Mul(M_oeiSwing, M_idlSpin));
     grpM[`prgb_lay_${{side}}`]   = mat4Mul(M_tilt, rigidAround(rotY(layDeg[side]), [0,0,0], [xn, D.Y_PRGB_S1, D.Z_SPINDLE]));
-    grpM[`prgb_bull_${{side}}`]  = mat4Mul(M_tilt, rigidAround(rotY(mastDeg[side]), [0,0,0], [xn, D.Y_PRGB_S2, D.Z_MAST]));
 
-    // Mount Compact Mast-Parallel 5-DOF Rotor Head cleanly inside Tilting Nacelle Frame!
-    const rh = solveRotorHeadLocal(STATE.coll, STATE.cyc, STATE.fp, STATE.fr, mastDeg[side], D);
+    const rh = solveHollowHeadLocal(STATE.coll, STATE.cyc, STATE.fp, STATE.fr, mastDeg[side], D);
     if(side === "LH") hudLH = rh;
     const T_head = mat4Trans(xn, D.Y_HEAD_SHIFT, 0);
     const T_head_inv = mat4Trans(-xn, -D.Y_HEAD_SHIFT, 0);
@@ -591,18 +571,17 @@ function computeUnifiedMatrices(){{
     }}
   }}
 
-  // Update Telemetry HUD (including live 92695 screw turns!)
-  const modeStr = STATE.tilt >= 85 ? "Heli" : (STATE.tilt <= 5 ? "Airplane" : "Conv");
-  const pcaTurns = pcaSyncDeg / 360.0;
-  document.getElementById("hud-tilt").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(1)}} LDU (${{pcaTurns>=0?"+":""}}${{pcaTurns.toFixed(2)}}g) ✓`;
-  document.getElementById("hud-oei").textContent  = STATE.brake ? "🔒 FRENO ROTORE INSERITO" : (STATE.oei ? "⚠ OEI: Motore SX Spento (ICDS Active)" : "Twin-Engine Concordi (+/+) ✓");
-  document.getElementById("hud-rpm").textContent  = `${{(mastDeg.LH%360).toFixed(0)}}° / ${{(mastDeg.RH%360).toFixed(0)}}° (ICDS ${{(icds_deg%360).toFixed(0)}}°)`;
-  document.getElementById("hud-la").textContent   = `${{hudLH.laCycL.toFixed(1)}} (${{hudLH.cycTurns>=0?"+":""}}${{hudLH.cycTurns.toFixed(2)}}g) / ${{hudLH.laCollL.toFixed(1)}} (${{hudLH.collTurns>=0?"+":""}}${{hudLH.collTurns.toFixed(2)}}g) ✓`;
-  document.getElementById("hud-blades").textContent = `${{hudLH.pitches[0].toFixed(1)}}° / ${{hudLH.pitches[1].toFixed(1)}}° / ${{hudLH.pitches[2].toFixed(1)}}°`;
-  document.getElementById("hud-m-mode").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(0)}}`;
-  document.getElementById("hud-m-blades").textContent = `Pale ${{hudLH.pitches[0].toFixed(0)}}°/${{hudLH.pitches[1].toFixed(0)}}°/${{hudLH.pitches[2].toFixed(0)}}°`;
-  const vCycEl = document.getElementById("val-cyc");
-  if(vCycEl) vCycEl.textContent = `${{hudLH.cycDegSolved>=0?"+":""}}${{hudLH.cycDegSolved.toFixed(1)}}° (${{hudLH.laCycL.toFixed(1)}})`;
+  if(typeof document !== "undefined" && document.getElementById("hud-tilt")){{
+    const modeStr = STATE.tilt >= 85 ? "Heli" : (STATE.tilt <= 5 ? "Airplane" : "Conv");
+    const pcaTurns = pcaSyncDeg / 360.0;
+    document.getElementById("hud-tilt").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(1)}} LDU (${{pcaTurns>=0?"+":""}}${{pcaTurns.toFixed(2)}}g) ✓`;
+    document.getElementById("hud-oei").textContent  = STATE.brake ? "🔒 FRENO ROTORE INSERITO" : (STATE.oei ? "⚠ OEI: Motore SX Spento (ICDS Active)" : "Twin-Engine Concordi (+/+) ✓");
+    document.getElementById("hud-rpm").textContent  = `${{(mastDeg.LH%360).toFixed(0)}}° / ${{(mastDeg.RH%360).toFixed(0)}}° (ICDS ${{(icds_deg%360).toFixed(0)}}°)`;
+    document.getElementById("hud-la").textContent   = `${{hudLH.laCollL.toFixed(1)}} (${{hudLH.collTurns>=0?"+":""}}${{hudLH.collTurns.toFixed(2)}}g) / ${{hudLH.laCycL.toFixed(1)}} (${{hudLH.cycTurns>=0?"+":""}}${{hudLH.cycTurns.toFixed(2)}}g) ✓`;
+    document.getElementById("hud-blades").textContent = `${{hudLH.pitches[0].toFixed(1)}}° / ${{hudLH.pitches[1].toFixed(1)}}° / ${{hudLH.pitches[2].toFixed(1)}}°`;
+    document.getElementById("hud-m-mode").textContent = `${{STATE.tilt.toFixed(0)}}° ${{modeStr}} · PCA ${{pcaLNow.toFixed(0)}}`;
+    document.getElementById("hud-m-blades").textContent = `Pale ${{hudLH.pitches[0].toFixed(0)}}°/${{hudLH.pitches[1].toFixed(0)}}°/${{hudLH.pitches[2].toFixed(0)}}°`;
+  }}
 
   return {{ grpM, directM }};
 }}
@@ -628,27 +607,23 @@ const VIS = {{
   "Testa Rotore RH (Comandi)": true,
   "Testa Rotore RH (Gimbal & Pale)": true,
 }};
-const CAM = {{ yaw: 0.42, pitch: 0.34, dist: 1700, tx: 0, ty: 340, tz: 10 }};
+const CAM = {{ yaw: 0.44, pitch: 0.34, dist: 1780, tx: 0, ty: 350, tz: 10 }};
 
 function setCam(preset){{
-  if(preset==='iso')     Object.assign(CAM, {{ yaw: 0.42, pitch: 0.34, dist: 1700, tx: 0, ty: 340, tz: 10 }});
-  if(preset==='pca')     Object.assign(CAM, {{ yaw: 0.48, pitch: 0.40, dist: 880, tx: 0, ty: 105, tz: -10 }});
-  if(preset==='oei')     Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -420, ty: 215, tz: 75 }});
-  if(preset==='prgb_rh') Object.assign(CAM, {{ yaw: -2.25, pitch: 0.42, dist: 560, tx: 420, ty: 215, tz: 105 }});
-  if(preset==='trgb')    Object.assign(CAM, {{ yaw: -0.45, pitch: 0.38, dist: 840, tx: -100, ty: 145, tz: 40 }});
-  if(preset==='head')    Object.assign(CAM, {{ yaw: 2.60, pitch: 0.38, dist: 620, tx: -420, ty: 470, tz: 0 }});
-  if(preset==='cyc')     Object.assign(CAM, {{ yaw: 2.65, pitch: 0.25, dist: 380, tx: -415, ty: 435, tz: -100 }});
-  if(preset==='coll')    Object.assign(CAM, {{ yaw: -0.55, pitch: 0.25, dist: 380, tx: -435, ty: 425, tz: +100 }});
-  if(preset==='front')   Object.assign(CAM, {{ yaw: 3.14, pitch: 0.22, dist: 1760, tx: 0, ty: 340, tz: 10 }});
+  if(preset==='iso')     Object.assign(CAM, {{ yaw: 0.44, pitch: 0.34, dist: 1780, tx: 0, ty: 350, tz: 10 }});
+  if(preset==='pca')     Object.assign(CAM, {{ yaw: 0.48, pitch: 0.40, dist: 900,  tx: 0, ty: 115, tz: -10 }});
+  if(preset==='oei')     Object.assign(CAM, {{ yaw: 2.35, pitch: 0.40, dist: 580,  tx: -440, ty: 245, tz: 75 }});
+  if(preset==='prgb_rh') Object.assign(CAM, {{ yaw: -2.25, pitch: 0.40, dist: 580, tx: 440, ty: 245, tz: 105 }});
+  if(preset==='head')    Object.assign(CAM, {{ yaw: 0.65, pitch: 0.32, dist: 720,  tx: -440, ty: 440, tz: 0 }});
+  if(preset==='top')     Object.assign(CAM, {{ yaw: 0.55, pitch: 0.42, dist: 480,  tx: -440, ty: 625, tz: 0 }});
+  if(preset==='rocker')  Object.assign(CAM, {{ yaw: 2.60, pitch: 0.24, dist: 480,  tx: -440, ty: 220, tz: -70 }});
+  if(preset==='front')   Object.assign(CAM, {{ yaw: 3.14, pitch: 0.22, dist: 1820, tx: 0, ty: 350, tz: 10 }});
 }}
 function toggleSidebar(){{
   const sb = document.getElementById("sidebar");
-  sb.classList.toggle("hidden");
-  sb.classList.toggle("absolute");
-  sb.classList.toggle("right-0");
-  sb.classList.toggle("top-0");
-  sb.classList.toggle("bottom-0");
-  sb.classList.toggle("z-20");
+  sb.classList.toggle("hidden"); sb.classList.toggle("absolute");
+  sb.classList.toggle("right-0"); sb.classList.toggle("top-0");
+  sb.classList.toggle("bottom-0"); sb.classList.toggle("z-20");
 }}
 function toggleSpin(){{
   STATE.spin = !STATE.spin;
@@ -749,9 +724,8 @@ function drawFrame(){{
     CAM.ty + CAM.dist * Math.sin(CAM.pitch),
     CAM.tz + CAM.dist * Math.cos(CAM.pitch) * Math.cos(CAM.yaw),
   ];
-  const asp = w / h;
-  const fovDeg = asp < 1.0 ? Math.min(58, 36 / Math.max(0.62, asp)) : 36;
-  const VP = mat4Mul(perspective(fovDeg * DEG, asp, 15, 7000), lookAt(eye, [CAM.tx, CAM.ty, CAM.tz], [0, 1, 0]));
+  const asp = w / h, fovDeg = asp < 1.0 ? Math.min(58, 36 / Math.max(0.62, asp)) : 36;
+  const VP = mat4Mul(perspective(fovDeg * DEG, asp, 15, 7500), lookAt(eye, [CAM.tx, CAM.ty, CAM.tz], [0, 1, 0]));
 
   const {{ grpM, directM }} = computeUnifiedMatrices();
   const aPos = gl.getAttribLocation(prog, "aPos"), aNrm = gl.getAttribLocation(prog, "aNrm");
@@ -761,18 +735,7 @@ function drawFrame(){{
   for(let i=0; i<INSTS.length; i++){{
     const ins = INSTS[i];
     if(!VIS[ins.lay]) continue;
-    let M;
-    if(ins.grp.endsWith("_coll_la_body")){{
-      const pref = ins.grp.slice(0, -5);
-      M = ins.cs.endsWith("_in_bevel_12t") ? directM[pref + "_bev"] : directM[ins.grp];
-    }} else if(ins.grp.endsWith("_cyc_la_body")){{
-      const pref = ins.grp.slice(0, -5);
-      M = ins.cs.endsWith("_in_bevel_12t") ? directM[pref + "_bev"] : directM[ins.grp];
-    }} else if(directM[ins.grp]){{
-      M = directM[ins.grp];
-    }} else {{
-      M = mat4Mul(grpM[ins.grp], ins.mRest);
-    }}
+    const M = directM[ins.grp] ? directM[ins.grp] : mat4Mul(grpM[ins.grp], ins.mRest);
     if(ins.dat !== lastDat){{
       const mg = MESH_GL[ins.dat];
       gl.bindBuffer(gl.ARRAY_BUFFER, mg.pBuf); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
@@ -826,7 +789,7 @@ async function boot(){{
     else {{ const s = CAM.dist*0.0014; CAM.tx -= Math.cos(CAM.yaw)*dx*s; CAM.tz += Math.sin(CAM.yaw)*dx*s; CAM.ty += dy*s; }}
   }});
   cv.addEventListener("pointerup", () => {{ drag = null; }});
-  cv.addEventListener("wheel", e => {{ e.preventDefault(); CAM.dist = Math.max(220, Math.min(3400, CAM.dist*(1+e.deltaY*0.001))); }}, {{ passive: false }});
+  cv.addEventListener("wheel", e => {{ e.preventDefault(); CAM.dist = Math.max(220, Math.min(3600, CAM.dist*(1+e.deltaY*0.001))); }}, {{ passive: false }});
 
   document.getElementById("loading").style.display = "none";
   requestAnimationFrame(drawFrame);
@@ -844,7 +807,7 @@ def main() -> None:
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         with open(dst, "w", encoding="utf-8") as f:
             f.write(html)
-        print(f"Wrote Unified 3D Explorer HTML ({len(html)//1024} KB): {dst}")
+        print(f"Wrote Unified Hollow-Mast 3D Explorer HTML ({len(html)//1024} KB): {dst}")
 
 
 if __name__ == "__main__":
