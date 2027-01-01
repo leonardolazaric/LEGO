@@ -380,11 +380,11 @@ def build_full_rotor_head(
     m.place_ldu("32526", BLUE, 40.0, 180.0, -60.0, r_32526_cyc_L, custom_shape="sw_cyc_L_left_32526")
     for xp in (-20.0, 0.0, 20.0):
         m.place_ldu("2780", BLACK, xp, 180.0, -50.0, R_PIN_Z, custom_shape="sw_cyc_L_lockpin")
-    # Right leg @ X=+80 (R=100): single 6558 @ (80, 180, -60) locks tie_blue (-40) + splice (-80), locked to post_R @ (80, 200, -70)!
-    m.place_ldu("6558",  BLUE,  80.0, 180.0, -60.0, R_PIN_Z, custom_shape="sw_cyc_splice_3layer_pin")
-    m.place_ldu("32523", BLUE,  80.0, 220.0, -60.0, R_BEAM_Y_HZ, custom_shape="sw_cyc_post_32523")     # Y=[200..240] @ X=+80, Z=-60 (R=100!)
-    m.place_ldu("32523", BLUE,  80.0, 180.0, -80.0, R_BEAM_Y_HZ, custom_shape="sw_cyc_splice_32523")   # Y=[160..200] @ X=+80, Z=-80
-    m.place_ldu("2780",  BLACK, 80.0, 200.0, -70.0, R_PIN_Z, custom_shape="sw_cyc_splice_pin_hi")
+    # Right leg @ X=+80 (R=100): SINGLE monolithic 32140 2x4 L-beam (vertical Y=180..240 @ X=+80, base X=60..80 @ Y=180 -> 2 pins, ZERO hinge!)
+    r_32140_cyc_R = orient_axes((-1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, 1.0, 0.0))    # +Z_loc DOWN (-Y_up), +X_loc -X (X=80->60 @ Y=180), holes Z
+    m.place_ldu("32140", BLUE, 80.0, 240.0, -60.0, r_32140_cyc_R, custom_shape="sw_cyc_L_right_32140")
+    for xp in (60.0, 80.0):
+        m.place_ldu("2780", BLACK, xp, 180.0, -50.0, R_PIN_Z, custom_shape="sw_cyc_R_lockpin")
     for sx in (-40.0, 80.0):
         m.place_ldu("43093", BLACK, sx, 220.0, -70.0, r_axpin_mz, custom_shape="sw_cyc_arm_axpin")      # axle -Z into 32013 @ -80, pin +Z into beam @ -60!
         m.place_ldu("32013", BLUE,  sx, 220.0, -100.0, r_32013_fwd_px, custom_shape="sw_cyc_arm_32013")
