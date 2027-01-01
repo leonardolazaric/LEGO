@@ -78,7 +78,8 @@ def build_unified_explorer_html(bundle_path: str) -> str:
       <button onclick="setCam('oei')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom PRGB SX</button>
       <button onclick="setCam('trgb')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom TRGB</button>
       <button onclick="setCam('head')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Testa SX (68°)</button>
-      <button onclick="setCam('cyc')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom Ciclico</button>
+      <button onclick="setCam('cyc')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom Ciclico (Blu)</button>
+      <button onclick="setCam('coll')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom Collettivo (Verde)</button>
       <button onclick="setCam('front')"   class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Fronte</button>
       <button id="btn-panel" onclick="toggleSidebar()" class="sm:hidden px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)]">Controlli</button>
     </div>
@@ -635,9 +636,10 @@ function setCam(preset){{
   if(preset==='oei')     Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -420, ty: 215, tz: 75 }});
   if(preset==='prgb_rh') Object.assign(CAM, {{ yaw: -2.25, pitch: 0.42, dist: 560, tx: 420, ty: 215, tz: 105 }});
   if(preset==='trgb')    Object.assign(CAM, {{ yaw: -0.45, pitch: 0.38, dist: 840, tx: -100, ty: 145, tz: 40 }});
-  if(preset==='head')    Object.assign(CAM, {{ yaw: 0.45, pitch: 0.45, dist: 620, tx: -420, ty: 470, tz: 0 }});
-  if(preset==='cyc')     Object.assign(CAM, {{ yaw: 0.55, pitch: 0.30, dist: 380, tx: -410, ty: 430, tz: -95 }});
-  if(preset==='front')   Object.assign(CAM, {{ yaw: 0.0, pitch: 0.22, dist: 1760, tx: 0, ty: 340, tz: 10 }});
+  if(preset==='head')    Object.assign(CAM, {{ yaw: 2.60, pitch: 0.38, dist: 620, tx: -420, ty: 470, tz: 0 }});
+  if(preset==='cyc')     Object.assign(CAM, {{ yaw: 2.65, pitch: 0.25, dist: 380, tx: -415, ty: 435, tz: -100 }});
+  if(preset==='coll')    Object.assign(CAM, {{ yaw: -0.55, pitch: 0.25, dist: 380, tx: -435, ty: 425, tz: +100 }});
+  if(preset==='front')   Object.assign(CAM, {{ yaw: 3.14, pitch: 0.22, dist: 1760, tx: 0, ty: 340, tz: 10 }});
 }}
 function toggleSidebar(){{
   const sb = document.getElementById("sidebar");
