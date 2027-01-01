@@ -1,0 +1,114 @@
+{
+  "spec": {
+    "scale_ratio": 13.0,
+    "half_span_ldu": 1000.0,
+    "spindle_y_ldu": 200.0,
+    "spindle_z_ldu": 0.0,
+    "pca_wing_dy": -80.0,
+    "pca_wing_dz": 120.0,
+    "pca_nacelle_r": 40.0,
+    "pca_len_min": 120.0,
+    "pca_len_max": 180.0,
+    "oei_motor_gear": 16,
+    "oei_idler_gear": 16,
+    "oei_lay1_gear": 16,
+    "prgb_s2_pinion": 8,
+    "prgb_s2_bull": 24,
+    "prgb_s3_drive": 16,
+    "prgb_s3_mast": 16,
+    "tagb_bevel_a": 20,
+    "tagb_bevel_b": 12,
+    "mwgb_pto_a": 12,
+    "mwgb_pto_b": 12,
+    "mwgb_brake_gear": 16,
+    "s_eng_tail": -140.0,
+    "s_tagb": -20.0,
+    "s_prgb_oei": 20.0,
+    "s_prgb_s2": 40.0,
+    "s_coll_ring": 160.0,
+    "s_swash": 240.0,
+    "s_sw_ball": 260.0,
+    "s_trunnion": 340.0,
+    "s_yoke": 340.0,
+    "s_blade_axis": 360.0,
+    "s_mixer_base": 420.0,
+    "r_sw_ball": 80.0,
+    "r_trunnion_ball": 40.0,
+    "l_dogbone": 60.0,
+    "r_yoke_dogbone": 72.1110255,
+    "r_mix_pivot": 40.0,
+    "r_mix_outer": 80.0,
+    "r_mix_pitch": 80.0,
+    "l_violet_link": 160.0,
+    "l_red_pitch_link": 60.0,
+    "r_blade_horn": 80.0,
+    "l_blade_horn": 40.0,
+    "delta3_deg": -15.0,
+    "coll_rod_stroke_max": 16.0,
+    "swash_cyclic_max_deg": 12.0,
+    "gimbal_flap_max_deg": 11.0,
+    "rotor_radius_ldu": 760.0
+  },
+  "prgb_ratio": 3.0,
+  "icds_to_rotor_ratio": 1.6666666666666667,
+  "pca_95deg_length_ldu": 180.337,
+  "swashplate_28t_clearance": {
+    "swash_tilt_deg": 12.0,
+    "radial_clearance_ldu": 1.6,
+    "ok": true
+  },
+  "dogbone_gimbal_11deg": {
+    "flap_lon_deg": 11.0,
+    "flap_lat_deg": 0.0,
+    "dogbone_lengths_ldu": [
+      60.0,
+      60.049,
+      60.682
+    ],
+    "dogbone_elev_deg": [
+      -11.0,
+      -0.84,
+      11.73
+    ],
+    "max_length_delta_ldu": 0.682,
+    "within_lego_ball_compliance": true
+  },
+  "pca_sweep": [
+    {
+      "pca_length_ldu": 126.5,
+      "alpha_deg": 56.323,
+      "nacelle_tilt_deg": 0.013,
+      "sensitivity_deg_per_ldu": 1.51
+    },
+    {
+      "pca_length_ldu": 140.0,
+      "alpha_deg": 75.955,
+      "nacelle_tilt_deg": 19.645,
+      "sensitivity_deg_per_ldu": 1.433
+    },
+    {
+      "pca_length_ldu": 155.0,
+      "alpha_deg": 98.097,
+      "nacelle_tilt_deg": 41.787,
+      "sensitivity_deg_per_ldu": 1.555
+    },
+    {
+      "pca_length_ldu": 170.0,
+      "alpha_deg": 124.289,
+      "nacelle_tilt_deg": 67.979,
+      "sensitivity_deg_per_ldu": 2.044
+    },
+    {
+      "pca_length_ldu": 178.9,
+      "alpha_deg": 146.357,
+      "nacelle_tilt_deg": 90.047,
+      "sensitivity_deg_per_ldu": 3.207
+    },
+    {
+      "pca_length_ldu": 180.0,
+      "alpha_deg": 150.08,
+      "nacelle_tilt_deg": 93.77,
+      "sensitivity_deg_per_ldu": 3.584
+    }
+  ]
+}

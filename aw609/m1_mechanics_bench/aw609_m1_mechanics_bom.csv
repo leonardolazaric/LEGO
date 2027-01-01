@@ -1,0 +1,74 @@
+LDraw_Part,Rebrickable_ID,BrickLink_ID,Part_Name,Color_Name,LDraw_Color,BrickLink_Color,Quantity
+2780.dat,2780,2780,Technic Pin with Friction,Black,0,11,220
+3713.dat,3713,3713,Technic Bush,Light Bluish Gray,71,86,70
+43093.dat,43093,43093,Technic Axle Pin with Friction,Black,0,11,48
+32013.dat,32013,32013,Technic Axle and Pin Connector Angled #1,Dark Bluish Gray,72,85,44
+32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Dark Bluish Gray,72,85,36
+32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Light Bluish Gray,71,86,27
+3708.dat,3708,3708,Technic Axle 12,Black,0,11,26
+4519.dat,4519,4519,Technic Axle 3,Black,0,11,25
+3705.dat,3705,3705,Technic Axle 4,Black,0,11,23
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Dark Bluish Gray,72,85,22
+32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Light Bluish Gray,71,86,20
+32013.dat,32013,32013,Technic Axle and Pin Connector Angled #1,Light Bluish Gray,71,86,18
+6538b.dat,6538b,6538b,Technic Axle Connector 2L Ribbed,Black,0,11,16
+6628.dat,6628,6628,Technic Pin Towball with Friction,Black,0,11,12
+6628.dat,6628,6628,Technic Pin Towball with Friction,Red,4,5,12
+6628.dat,6628,6628,Technic Pin Towball with Friction,Light Bluish Gray,71,86,12
+32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Dark Bluish Gray,72,85,11
+32013.dat,32013,32013,Technic Axle and Pin Connector Angled #1,Yellow,14,3,10
+32270.dat,32270,32270,Technic Gear 12 Tooth Double Bevel,Yellow,14,3,10
+32278.dat,32278,32278,Technic Beam 1 x 15 Thick,Dark Bluish Gray,72,85,10
+6558.dat,6558,6558,Technic Pin Long 3L with Friction,Blue,1,7,10
+32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Light Bluish Gray,71,86,8
+32270.dat,32270,32270,Technic Gear 12 Tooth Double Bevel,Light Bluish Gray,71,86,8
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Red,4,5,8
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Orange,25,4,8
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Light Bluish Gray,71,86,8
+32013.dat,32013,32013,Technic Axle and Pin Connector Angled #1,Red,4,5,6
+32293.dat,32293,32293,Technic Steering Link 9L,Black,0,11,6
+32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Green,2,6,6
+32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Yellow,14,3,6
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Yellow,14,3,6
+3673.dat,3673,3673,Technic Pin without Friction,Light Bluish Gray,71,86,6
+3707.dat,3707,3707,Technic Axle 8,Black,0,11,6
+3708.dat,3708,3708,Technic Axle 12,Red,4,5,6
+40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Light Bluish Gray,71,86,6
+41239.dat,41239,41239,Technic Beam 1 x 13 Thick,Dark Bluish Gray,72,85,6
+44374.dat,44374,44374,Technic Beam Rotor 3 Blade Thin,Light Bluish Gray,71,86,6
+6610.dat,6610,6610,Technic Steering Link 4L (60 LDU Dog-Bone / Pitch Link),Black,0,11,6
+6610.dat,6610,6610,Technic Steering Link 4L (60 LDU Dog-Bone / Pitch Link),Light Bluish Gray,71,86,6
+99013p02.dat,99013pat0002,99013pb02,Technic Rotor Blade 31L with Beam 3L & Yellow Tip,Dark Bluish Gray,72,85,6
+32278.dat,32278,32278,Technic Beam 1 x 15 Thick,Light Bluish Gray,71,86,5
+58120.dat,58120,58120c01,Electric Power Functions Medium Motor (3x3x6),Light Bluish Gray,71,86,5
+32013.dat,32013,32013,Technic Axle and Pin Connector Angled #1,Blue,1,7,4
+32523.dat,32523,32523,Technic Beam 1 x 3 Thick,Blue,1,7,4
+3706.dat,3706,3706,Technic Axle 6,Black,0,11,4
+3749.dat,3749,3749,Technic Axle Pin without Friction,Light Bluish Gray,71,86,4
+40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Black,0,11,4
+40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Dark Bluish Gray,72,85,4
+41239.dat,41239,41239,Technic Beam 1 x 13 Thick,Light Bluish Gray,71,86,4
+75535.dat,75535,75535,Technic Pin Connector Round 2L (Coaxial Hollow Sleeve),Red,4,5,4
+92693c01-f1.dat,92693,92693c01,"Technic Mini Linear Actuator (8L-11L, 3-Stud Stroke)",Light Bluish Gray,71,86,4
+99009.dat,99009,99009,Technic Turntable 28 Tooth Bottom,Light Bluish Gray,71,86,4
+99010.dat,99010,99010,Technic Turntable 28 Tooth Top,Black,0,11,4
+3648b.dat,3648b,3648,Technic Gear 24 Tooth,Light Bluish Gray,71,86,3
+94925.dat,94925,94925,Technic Gear 16 Tooth Reinforced,Black,0,11,3
+10928.dat,10928,10928,Technic Gear 8 Tooth Reinforced,Dark Bluish Gray,72,85,2
+18654.dat,18654,18654,Technic Pin Connector Round 1L (Coaxial Bearing Collar),Red,4,5,2
+32269.dat,32269,32269,Technic Gear 20 Tooth Double Bevel,Light Bluish Gray,71,86,2
+32316.dat,32316,32316,Technic Beam 1 x 5 Thick,Black,0,11,2
+32524.dat,32524,32524,Technic Beam 1 x 7 Thick,Yellow,14,3,2
+3713.dat,3713,3713,Technic Bush,Blue,1,7,2
+40490.dat,40490,40490,Technic Beam 1 x 9 Thick,Yellow,14,3,2
+57585.dat,57585,57585,Technic Bush with Three Axles 120 deg,Light Bluish Gray,71,86,2
+57585.dat,57585,57585,Technic Bush with Three Axles 120 deg,Dark Bluish Gray,72,85,2
+58120.dat,58120,58120c01,Electric Power Functions Medium Motor (3x3x6),Dark Bluish Gray,72,85,2
+6539.dat,6539,6539,"Technic Driving Ring 2L, 4 Ridges",Red,4,5,2
+6542b.dat,6542b,6542b,Technic Gear 16 Tooth with Clutch Smooth,Dark Bluish Gray,72,85,2
+6641.dat,6641,6641,Technic Changeover Catch,Red,4,5,2
+92693c01-f2.dat,92693,92693c01,Technic Mini Linear Actuator (Extended 180 LDU),Light Bluish Gray,71,86,2
+94925.dat,94925,94925,Technic Gear 16 Tooth Reinforced,Light Bluish Gray,71,86,2
+32073.dat,32073,32073,Technic Axle 5,Black,0,11,1
+32123b.dat,32123b,4265c,Technic Bush 1/2 Smooth,Yellow,14,3,1
+32140.dat,32140,32140,Technic Beam 2 x 4 L-Shape Thick,Red,4,5,1
