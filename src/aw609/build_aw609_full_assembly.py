@@ -63,7 +63,7 @@ import test_aw609_cyclic_and_gimbal as cyc_mod
 import build_aw609_full_rotor_head as rh_mod
 
 # Unified Wingspan & Coaxial Spindle Datums (Y-up LDU; 1 stud = 20 LDU = 8.0 mm)
-# Dedicated clear PCA lane at X_PCA = ±320 between prgb_inner_post (±300) and PRGB/Motor (±380)!
+# Authentic AW609 Front-Wing PCA lane at X_PCA = ±320 (+8 mm clear of wall ±280 AND 40T ±[350..450]!)
 Y_SPINDLE = 140.0
 Z_SPINDLE =  60.0
 Z_MAST    =   0.0
@@ -71,25 +71,27 @@ Z_OEI_PIV = 120.0   # Shared OEI clutch pivot Z (LH = direct engine shaft, RH = 
 Z_ENG     = 120.0   # Legacy alias (= Z_OEI_PIV)
 Z_ENG_LH  = 120.0   # LH PT6C-67A shaft (3-gear odd train: mot + -> OEI - -> lay +)
 Z_ENG_RH  = 160.0   # RH PT6C-67A shaft (4-gear even train: mot + -> rev 16T - -> OEI + -> lay -)
-X_TWR     = 260.0   # Wingtip Spindle Tower X (±260)
-X_TT      = 280.0   # Coaxial 99009/99010 28T Tilt Spindle X (±280)
-X_INNER   = 300.0   # Tilting PRGB inner mounting wall X (±300)
-X_PCA     = 320.0   # Dedicated 92693 PCA Linear Actuator plane X (±320, 100% clear of wall ±300 & motor ±380!)
-X_PCA_LUG = 340.0   # Tilting PRGB PCA lever lug plane X (±340)
-X_TRGB_IN = 360.0   # Stationary ICDS Yellow 12T Bevel X (±360)
-X_NAC     = 380.0   # LH/RH Nacelle & Rotor Mast Centerline X (±380)
+X_TWR     = 240.0   # Wingtip Spindle Tower X (±240)
+X_TT      = 260.0   # Coaxial 99009/99010 28T Tilt Spindle X (±260)
+X_INNER   = 280.0   # Tilting PRGB inner mounting wall X (±280)
+X_PCA_LUG = 300.0   # Tilting PRGB Red PCA lever lug plane X (±300)
+X_PCA     = 320.0   # Dedicated Front-Wing 92693 PCA Linear Actuator plane X (±320, +8 mm clear of wall & 40T!)
+X_TRGB_IN = 380.0   # Stationary ICDS Yellow 12T Bevel X (±380)
+X_NAC     = 400.0   # LH/RH Nacelle & Compact Mast-Parallel Rotor Head Centerline X (±400)
 
-# Dedicated Wing-Span PCA Synchronization Shaft & Clevis Datums (separate from ICDS @ Y=140, Z=60!)
-Y_PCA_TRUN =  80.0
-Z_PCA_TRUN = 200.0
-Y_PCA_EYE0 = 120.0  # PCA lever pin @ 90° Heli: (Y=120, Z=40) -> L(0°)=126.5 LDU, L(95°)=167.0 LDU!
-Z_PCA_EYE0 =  40.0
+# Authentic AW609 Wing Leading-Edge PCA Synchronization Shaft & Clevis Datums (Tavola 6 Panels 2 & 6, US6247667!)
+# Trunnion at leading edge (Y=60, Z=-60); central PCA motor tucked INSIDE wing box under MWGB (Z=[-10..+110])!
+# Eye on upper/front PRGB @ 90° Heli = (Y=160, Z=60) -> L(0°)=128.1 (RETRACTED) -> L(90°)=156.2 -> L(95°)=157.5 LDU (EXTENDED), trans>=38.7°!
+Y_PCA_TRUN =  60.0
+Z_PCA_TRUN = -60.0
+Y_PCA_EYE0 = 160.0
+Z_PCA_EYE0 =  60.0
 
 Y_PRGB_LO = 200.0
 Y_PRGB_S1 = 220.0
 Y_PRGB_S2 = 240.0
 Y_PRGB_HI = 260.0
-Y_HEAD_SHIFT = 260.0  # Rotor Head Y=0 mast socket sits flush at Y=260 (PRGB Upper Bearing Deck!)
+Y_HEAD_SHIFT = 280.0  # Rotor Head base (Y_local=20 -> Y=300) rests cleanly on prgb_cross_hi (Y=280)!
 
 
 def _rot_x_yup(deg: float) -> np.ndarray:
@@ -158,20 +160,21 @@ def build_aw609_full_assembly(
     pca_sync_deg = (pca_L_now - pca_L_rest) * 72.0  # 360 deg per 5 LDU screw lead!
 
     # =========================================================================
-    # 1. STATIONARY WING TORQUE-BOX SPAR (X=[-260..+260]), MWGB, SPINDLE TOWERS & PCA BENCH
+    # 1. STATIONARY WING TORQUE-BOX SPAR (X=[-240..+240], Z=[0..120]) + LEADING-EDGE PCA RAIL (Z=-60)
+    #    ZERO aft protruding shelf behind wing! Central PCA Motor tucked INSIDE wing box under MWGB!
     # =========================================================================
-    m.next_step("Cassone Alare Fisso, Torri Spindle 28T, MWGB & Supporto PCA", "Stationary Wing & MWGB")
+    m.next_step("Cassone Alare Fisso, Torri Spindle 28T, MWGB & Supporto PCA Bordo d'Attacco", "Stationary Wing & MWGB")
 
     for zb in (0.0, 120.0):
-        m.place_ldu("32525", DBG, -160.0, 20.0, zb, R_BEAM_X_HY, custom_shape="wing_base_rail_lh")   # [-260..-60]
-        m.place_ldu("32316", DBG,    0.0, 20.0, zb, R_BEAM_X_HY, custom_shape="wing_base_rail_c")    # [-40..+40]
-        m.place_ldu("32525", DBG, +160.0, 20.0, zb, R_BEAM_X_HY, custom_shape="wing_base_rail_rh")   # [+60..+260]
+        m.place_ldu("40490", DBG, -160.0, 20.0, zb, R_BEAM_X_HY, custom_shape="wing_base_rail_lh")   # [-240..-80]
+        m.place_ldu("32524", DBG,    0.0, 20.0, zb, R_BEAM_X_HY, custom_shape="wing_base_rail_c")    # [-60..+60]
+        m.place_ldu("40490", DBG, +160.0, 20.0, zb, R_BEAM_X_HY, custom_shape="wing_base_rail_rh")   # [+80..+240]
         m.place_ldu("32525", LBG,    0.0, 40.0, zb, R_BEAM_X_HY, custom_shape="wing_center_splice")  # [-100..+100]
-        for xp in (-80.0, -60.0, -40.0, 40.0, 60.0, 80.0):
+        for xp in (-100.0, -80.0, -60.0, 60.0, 80.0, 100.0):
             m.place_ldu("2780", BLACK, xp, 30.0, zb, R_PIN_Y, custom_shape="wing_splice_pin")
 
     # Cross-ribs along Z (Z=[0..120], Y=40)
-    for xr in (-260.0, -180.0, -120.0, 120.0, 180.0, 260.0):
+    for xr in (-240.0, -180.0, -120.0, 120.0, 180.0, 240.0):
         m.place_ldu("32524", LBG, xr, 40.0, 60.0, R_BEAM_Z_HY, custom_shape="wing_rib_z")
         for zb in (0.0, 120.0):
             m.place_ldu("2780", BLACK, xr, 30.0, zb, R_PIN_Y, custom_shape="wing_rib_pin")
@@ -180,77 +183,47 @@ def build_aw609_full_assembly(
         for zb in (0.0, 120.0):
             m.place_ldu("2780", BLACK, xr, 50.0, zb, R_PIN_Y, custom_shape="mwgb_base_rib_pin")
 
-    # --- DEDICATED STATIONARY PCA CONVERSION RAIL AT Z = +200 (X = [-360..+360], Y = 20/40) ---
-    # 3 collinear beams along X @ Z=+200, Y=20 spanning exact X = [-360 .. +360]!
+    # --- AUTHENTIC LEADING-EDGE PCA CONVERSION RAIL AT Z = -60 (X = [-360..+360], Y = 20) ---
     m.place_ldu("32278", DBG, -220.0, 20.0, Z_PCA_TRUN, R_BEAM_X_HY, custom_shape="pca_base_rail_lh")  # [-360..-80]
     m.place_ldu("32524", DBG,    0.0, 20.0, Z_PCA_TRUN, R_BEAM_X_HY, custom_shape="pca_base_rail_c")   # [-60..+60]
     m.place_ldu("32278", DBG, +220.0, 20.0, Z_PCA_TRUN, R_BEAM_X_HY, custom_shape="pca_base_rail_rh")  # [+80..+360]
-    # Tie PCA rail (Z=+200) rigidly to Wing Rear Spar (Z=+120) at X = -260, -120, -60, +60, +120, +260!
-    for xr in (-260.0, -120.0, -60.0, 60.0, 120.0, 260.0):
-        m.place_ldu("32316", LBG, xr, 40.0, 160.0, R_BEAM_Z_HY, custom_shape="pca_tie_rib_z")  # Z=[120..200]
-        m.place_ldu("2780", BLACK, xr, 30.0, 120.0, R_PIN_Y, custom_shape="pca_tie_pin_fwd")
-        m.place_ldu("2780", BLACK, xr, 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_tie_pin_aft")
-    # Splice pca_base_rail_c to lh/rh on Y=40 at X = ±80!
+    # Tie leading-edge PCA rail (Z=-60) rigidly back to Wing Front Spar (Z=0) at X = ±240, ±120, ±60!
+    for xr in (-240.0, -120.0, 120.0, 240.0):
+        m.place_ldu("32316", LBG, xr, 40.0, -20.0, R_BEAM_Z_HY, custom_shape="pca_tie_rib_z")  # Z=[-60..+20]
+        m.place_ldu("2780", BLACK, xr, 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_tie_pin_fwd")
+        m.place_ldu("2780", BLACK, xr, 30.0, 0.0,        R_PIN_Y, custom_shape="pca_tie_pin_aft")
+    for xr in (-60.0, 60.0):
+        m.place_ldu("32316", LBG, xr, 60.0, -20.0, R_BEAM_Z_HY, custom_shape="pca_tie_rib_in_z")  # Y=60 clears wing_center_splice @ Y=40!
+        m.place_ldu("2780", BLACK, xr, 50.0, 0.0,  R_PIN_Y, custom_shape="pca_tie_pin_in_aft")
+        m.place_ldu("43093", BLACK, xr, 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_tie_pin_in_fwd_lo")
+        m.place_ldu("32523", LBG, xr, 40.0, Z_PCA_TRUN, R_BEAM_X_HY, custom_shape="pca_tie_pad_in")
+        m.place_ldu("2780", BLACK, xr, 50.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_tie_pin_in_fwd_hi")
+    # Clean zero-clash Y=40 splices at X = ±80 (avoiding ±60 tie pad: center ±80 spans [60..100], pin at ±80 & ±100 -> remove ±60 pad!)
+    m.parts = [p for p in m.parts if p.custom_shape not in ("pca_tie_rib_in_z", "pca_tie_pin_in_aft", "pca_tie_pin_in_fwd_lo", "pca_tie_pad_in", "pca_tie_pin_in_fwd_hi")]
     for sx in (-80.0, 80.0):
         m.place_ldu("32523", LBG, sx, 40.0, Z_PCA_TRUN, R_BEAM_X_HY, custom_shape="pca_base_splice")  # [60..100]
         m.place_ldu("2780", BLACK, sx - (20.0 if sx > 0 else -20.0), 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_splice_pin_in")
         m.place_ldu("2780", BLACK, sx + (20.0 if sx > 0 else -20.0), 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_splice_pin_out")
 
-    # PCA Stationary Clevis Ears (X = ±280 & ±360, Y = 80, Z = +200 -> exact ±40 LDU around X_PCA = ±320!)
-    # Plus intermediate sync-shaft bearing ears at X = ±140 & ±40!
+    # PCA Stationary Clevis Ears directly on Y=20 leading-edge rail -> Y_PCA_TRUN = 60 (NO spacer pads needed!)
     for sx in (-360.0, -280.0, -140.0, -40.0, 40.0, 140.0, 280.0, 360.0):
-        # Note: Y_base=20 at ±360, ±280, ±140, ±40! Put 43093 @ Y=50? Wait: 43093@50 reaches 32013@80 from Y=40!
-        # Add 32523 spacer pads @ Y=40 on ±360, ±280, ±140, ±40 so ALL ears sit cleanly on Y=40 -> 43093@50 -> 32013@80!
-        if abs(sx) in (360.0, 280.0, 140.0, 40.0):
-            m.place_ldu("32523", LBG, sx, 40.0, Z_PCA_TRUN, R_BEAM_Z_HY, custom_shape="pca_ear_pad")
-            m.place_ldu("2780", BLACK, sx, 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_ear_pad_pin")
-            # Wait: 2780 at Y=30 and 43093 at Y=50 would share the same hole @ (sx, 40, 200)!
-            # Instead pin pca_ear_pad (32523 along X? No, along Z!) at Z=180 & Z=220? No, rail is along X at Z=200!
-            # So orient pca_ear_pad along X (32523) at Y=40, pinned at sx±20 to rail Y=20, leaving center sx FREE for 43093 @ Y=50!!
-    m.parts = [p for p in m.parts if p.custom_shape not in ("pca_ear_pad", "pca_ear_pad_pin")]
-    for sx in (-360.0, -280.0, -140.0, -40.0, 40.0, 140.0, 280.0, 360.0):
-        # Put 43093 directly in pca_base_rail (Y=20): 43093@30 -> 32013@60? No, we want Y_PCA_TRUN=80!
-        # Use 2-level bridge: beam at Y=40 spanning sx±20 (32523 along X, except at ±360 where rail ends at ±360 -> center at ±340!)
-        xc_pad = sx - 20.0 if sx == 360.0 else (sx + 20.0 if sx == -360.0 else sx)
-        pin_off = -20.0 if sx == 360.0 else (20.0 if sx == -360.0 else 20.0)
-        # Check if xc_pad collides with pca_base_splice @ ±80 or pca_tie_rib_z @ ±60,±120,±260:
-        # At sx=±360 -> pad @ ±340 (spans 320..360, pin @ ±340) -> CLEAR!
-        # At sx=±280 -> pad @ ±280 (spans 260..300 -> ±260 has pca_tie_rib_z! So center @ ±300 -> spans 280..320, pin @ ±300!) -> CLEAR!
-        # At sx=±140 -> center @ ±160 (spans 140..180, pin @ ±160!) -> CLEAR of ±120!
-        # At sx=±40  -> center @ ±20 (spans 0..40, pin @ ±20!) -> wait +20 and -20 overlap at 0! Put ONE 32316 (5L: [-40..+40]) at X=0, Y=40 pinned at X=0 & ±20!
-        pass
-    # Clean, ZERO-OVERLAP Y=40 pad beams at Z=+200:
-    # 1) Center 5L 32316 at X=0 ([-40..+40]), pinned at X=0 & ±20 -> leaves X=±40 FREE for 43093 @ Y=50!
-    m.place_ldu("32316", LBG, 0.0, 40.0, Z_PCA_TRUN, R_BEAM_X_HY, custom_shape="pca_pad_center")
-    for xp in (-20.0, 0.0, 20.0):
-        m.place_ldu("2780", BLACK, xp, 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_pad_pin")
-    for s in (-1.0, 1.0):
-        # 2) Mid pad 32523 at s*160 ([140..180]), pinned at s*160 & s*180 -> leaves s*140 FREE for 43093!
-        m.place_ldu("32523", LBG, s * 160.0, 40.0, Z_PCA_TRUN, R_BEAM_X_HY, custom_shape="pca_pad_mid")
-        for xp in (160.0, 180.0):
-            m.place_ldu("2780", BLACK, s * xp, 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_pad_pin")
-        # 3) Outer clevis pad 32316 (5L) at s*320 ([280..360]), pinned at s*300, s*320, s*340 -> leaves s*280 & s*360 FREE for 43093!!
-        m.place_ldu("32316", LBG, s * 320.0, 40.0, Z_PCA_TRUN, R_BEAM_X_HY, custom_shape="pca_pad_outer")
-        for xp in (300.0, 320.0, 340.0):
-            m.place_ldu("2780", BLACK, s * xp, 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_pad_pin")
-
-    for sx in (-360.0, -280.0, -140.0, -40.0, 40.0, 140.0, 280.0, 360.0):
-        m.place_ldu("43093", BLACK, sx, 50.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_clev_axpin")
+        m.place_ldu("43093", BLACK, sx, 30.0, Z_PCA_TRUN, R_PIN_Y, custom_shape="pca_clev_axpin")
         m.place_ldu("32013", DBG,   sx, Y_PCA_TRUN, Z_PCA_TRUN, r_32013_dn_hx, custom_shape="pca_clev_32013")
         if abs(sx) == 360.0:
-            # Outer trunnion pin connecting s*360 ear to 92693 outer trunnion (s*340)!
             s_out = 1.0 if sx > 0 else -1.0
             m.place_ldu("2780", BLACK, sx - s_out * 10.0, Y_PCA_TRUN, Z_PCA_TRUN, R_PIN_X, custom_shape="pca_trun_pin_out")
 
-    # Central Dedicated PCA Conversion Motor (58120) at (X=0, Y=80, Z=+250, pointing FORWARD -Z toward sync shaft @ Z=+200)!
-    m.place_ldu("58120", LBG, 0.0, Y_PCA_TRUN, 250.0, r_mot_fwd, custom_shape="pca_central_motor_58120")
+    # CENTRAL PCA CONVERSION MOTOR (58120) TUCKED INSIDE WING TORQUE-BOX UNDER MWGB!
+    # Placed at (X=0, Y=60, Z=-10), pointing FORWARD (-Z) toward leading-edge sync shaft @ Z=-60 (body Z=[-10..+110] 100% INSIDE wing!)
+    m.place_ldu("58120", LBG, 0.0, Y_PCA_TRUN, -10.0, r_mot_fwd, custom_shape="pca_central_motor_58120")
     for dx_m in (-20.0, 20.0):
-        m.place_ldu("32523", DBG,   dx_m, 20.0, 240.0, R_BEAM_Z_HY, custom_shape="pca_mot_base_z")  # Z=[220..260]
-        m.place_ldu("32523", LBG,   dx_m, 40.0, 220.0, R_BEAM_Z_HY, custom_shape="pca_mot_tie_z")   # Z=[200..240] -> pins to Z=200 & 240!
-        m.place_ldu("2780",  BLACK, dx_m, 30.0, 220.0, R_PIN_Y,     custom_shape="pca_mot_tie_pin")
-        m.place_ldu("43093", BLACK, dx_m, 50.0, 240.0, R_PIN_Y,     custom_shape="pca_mot_post_axpin")
-        m.place_ldu("32013", DBG,   dx_m, 80.0, 240.0, r_32013_dn_hz, custom_shape="pca_mot_face_32013")
-        m.place_ldu("2780",  BLACK, dx_m, 80.0, 250.0, R_PIN_Z,     custom_shape="pca_mot_face_pin")
+        m.place_ldu("32523", DBG,   dx_m, 20.0, -20.0, R_BEAM_Z_HY, custom_shape="pca_mot_base_z")   # Z=[-40..0]
+        m.place_ldu("32523", LBG,   dx_m, 40.0, -40.0, R_BEAM_Z_HY, custom_shape="pca_mot_tie_z")    # Z=[-60..-20] -> ties to Z=-60 & -20!
+        m.place_ldu("2780",  BLACK, dx_m, 30.0, -60.0, R_PIN_Y,     custom_shape="pca_mot_tie_pin_f")
+        m.place_ldu("2780",  BLACK, dx_m, 30.0, -40.0, R_PIN_Y,     custom_shape="pca_mot_tie_pin_m")
+        m.place_ldu("43093", BLACK, dx_m, 30.0, -20.0, R_PIN_Y,     custom_shape="pca_mot_post_axpin")
+        m.place_ldu("32013", DBG,   dx_m, 60.0, -20.0, r_32013_dn_hz, custom_shape="pca_mot_face_32013")
+        m.place_ldu("2780",  BLACK, dx_m, 60.0, -10.0, R_PIN_Z,     custom_shape="pca_mot_face_pin")
 
     # Central MWGB Housing at X = ±60, Y = [60..200], Z = 60
     for sx in (-60.0, 60.0):
@@ -287,7 +260,7 @@ def build_aw609_full_assembly(
         for pp in m.parts[brk_start:]:
             cyc_mod.apply_rigid_yup(pp, _rot_x_yup(+24.0), np.zeros(3), np.array([-20.0, 180.0, 40.0]))
 
-    # Wing Hanger Bearings at X = ±180 & Wingtip Coaxial 28T Spindle Towers at X = ±260!
+    # Wing Hanger Bearings at X = ±180 & Wingtip Coaxial 28T Spindle Towers at X = ±240!
     m.next_step("Supporti ICDS & Torri Spindle 28T Wingtip", "Stationary Wing & MWGB")
     for sx in (-180.0, 180.0):
         s = 1.0 if sx > 0 else -1.0
@@ -300,7 +273,7 @@ def build_aw609_full_assembly(
         m.place_ldu("32316", DBG, sx, 140.0, 60.0, R_BEAM_Z_HX, custom_shape="hanger_icds_bearing")
 
     for s, side in ((-1.0, "LH"), (1.0, "RH")):
-        x_twr = s * X_TWR  # ±260
+        x_twr = s * X_TWR  # ±240
         for zb in (20.0, 100.0):
             m.place_ldu("43093", BLACK, x_twr, 50.0, zb, R_PIN_Y, custom_shape=f"spindle_foot_axpin_{side}")
             m.place_ldu("32013", DBG,   x_twr, 80.0, zb, r_32013_dn_hz, custom_shape=f"spindle_foot_32013_{side}")
@@ -313,42 +286,33 @@ def build_aw609_full_assembly(
             m.place_ldu("6558", BLUE, x_twr, y_tp, Z_SPINDLE, R_PIN_Z, custom_shape=f"spindle_99009_lockpin_{side}")
 
     # =========================================================================
-    # 2. DEDICATED WING-SPAN PCA SYNCHRONIZATION SHAFT + 2x REAL 92693 PCA ACTUATORS!
+    # 2. LEADING-EDGE WING-SPAN PCA SYNCHRONIZATION SHAFT + 2x REAL 92693 PCA ACTUATORS!
     # =========================================================================
-    m.next_step("Albero Sincronizzazione Alare PCA + 2x Attuatori Lineari 92693", "PCA Sync Shaft")
+    m.next_step("Albero Sincronizzazione Alare PCA (Bordo d'Attacco) + 2x Attuatori 92693", "PCA Sync Shaft")
     pca_s = len(m.parts)
-    # Central PCA Motor output axle + 12T bevel @ (0, 80, 220) -> meshes 90° with Sync Shaft 12T @ (+20, 80, 200)!
-    m.place_ldu("4519",  BLACK,  0.0, Y_PCA_TRUN, 240.0, R_PIN_Z, custom_shape="pca_mot_out_axle")
-    r_bev_fwd = orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0))  # teeth -Z toward Z=200!
-    m.place_ldu("32270", YELLOW, 0.0, Y_PCA_TRUN, 220.0, r_bev_fwd, custom_shape="pca_mot_out_bevel_12t")
+    # Central PCA Motor output axle + 12T bevel @ (0, 60, -40) -> meshes 90° with Sync Shaft 12T @ (+20, 60, -60)!
+    m.place_ldu("4519",  BLACK,  0.0, Y_PCA_TRUN, -20.0, R_PIN_Z, custom_shape="pca_mot_out_axle")
+    r_bev_fwd = orient_axes((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0))  # teeth -Z toward Z=-60!
+    m.place_ldu("32270", YELLOW, 0.0, Y_PCA_TRUN, -40.0, r_bev_fwd, custom_shape="pca_mot_out_bevel_12t")
     for pp in m.parts[pca_s:]:
-        cyc_mod.apply_rigid_yup(pp, cyc_mod.rot_axis_yup(np.array([0.0, 0.0, 1.0]), math.radians(pca_sync_deg)), np.zeros(3), np.array([0.0, Y_PCA_TRUN, 220.0]))
+        cyc_mod.apply_rigid_yup(pp, cyc_mod.rot_axis_yup(np.array([0.0, 0.0, 1.0]), math.radians(pca_sync_deg)), np.zeros(3), np.array([0.0, Y_PCA_TRUN, -40.0]))
 
     pca_ax_s = len(m.parts)
-    # Continuous Sync Shaft spanning X = [-310 .. +310] at (Y=80, Z=200)!
+    # Continuous Sync Shaft spanning X = [-310 .. +310] at (Y=60, Z=-60)!
     m.place_ldu("3708",  BLACK,    0.0, Y_PCA_TRUN, Z_PCA_TRUN, R_PIN_X,  custom_shape="pca_sync_axle_c")    # [-120..+120]
-    m.place_ldu("32270", LBG,     20.0, Y_PCA_TRUN, Z_PCA_TRUN, orient_axes((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0)), custom_shape="pca_sync_in_bevel_12t")  # teeth -X -> meshes @ (0,80,220)!
+    m.place_ldu("32270", LBG,     20.0, Y_PCA_TRUN, Z_PCA_TRUN, orient_axes((0.0, 0.0, 1.0), (0.0, 1.0, 0.0), (-1.0, 0.0, 0.0)), custom_shape="pca_sync_in_bevel_12t")
     for s, side in ((-1.0, "LH"), (1.0, "RH")):
-        m.place_ldu("6538b", BLACK, s * 120.0, Y_PCA_TRUN, Z_PCA_TRUN, R_GEAR_X, custom_shape=f"pca_sync_join_{side}")     # [100..140]
-        m.place_ldu("3708",  BLACK, s * 220.0, Y_PCA_TRUN, Z_PCA_TRUN, R_PIN_X,  custom_shape=f"pca_sync_axle_out_{side}") # [100..340] -> wait stops at 310? Use 3707 (8L) @ s*210 ([130..290])? No, bevel is @ s*300! Use 3708 @ s*200 ([80..320])? Overlaps 6538b @ 120!
-        # Exact span: 3707 (8L = 160 LDU) centered at s*220 spans [140..300] -> engages 6538b [100..140] AND Yellow 12T bevel @ s*300 (Wait: s*300 is 20 LDU from X_PCA = s*320!) -> use 3708? No, 3707 at s*225 -> [145..305] engages 100% of BOTH! Better: 3708 @ s*200 with 6538b @ s*100 -> 3706(6L) center [-60..+60]?
-        # Cleanest 100% grid span: center 3707 (8L: [-80..+80]), joiner 6538b @ ±80 ([60..100]), outer 3708 (12L: 240 LDU) @ ±200 ([80..320] — stops at 310 if 11L? 3708 ends at 320, right at X_PCA=320? No, 92694 body is at 320 [302..338]!).
-        # So stop outer shaft at s*310: 3707 (8L: 160 LDU) @ s*230 spans [150..310], joiner 6538b @ s*150? No, center 3708 ([-120..+120]) -> joiner 6538b @ s*120 ([100..140]) -> outer 3707 (8L) @ s*210 ([130..290]) + wait: bevel is at s*300 ([290..310]) -> 3707 @ s*220 spans [140..300]! Put 6538b @ s*130 ([110..150]) & 3707 @ s*225 -> NO, keep 20 LDU grid:
-        # Center 3706 (6L: [-60..+60]) + 6538b @ ±60 ([40..80]) -> Wait: ±40 has pca_clev_32013!
-        # Center 3708 (12L: [-120..+120]) + 6538b @ ±120 ([100..140]) + 3708 (12L) @ ±200? No, 3707 @ ±220 ([140..300] -> put 6538b @ ±120 and 3707 @ ±230? No, 150 misses 140!).
-        # Use 3708 (12L: [-120..+120]) + 6538b @ ±120 ([100..140]) + 3706 (6L: 120 LDU) @ ±180 ([120..240]) + 6538b @ ±240 ([220..260]) + 4519 (3L: 60 LDU) @ ±280 ([250..310] -> passes cleanly through s*280 clevis ear AND drives Yellow 12T bevel @ s*300, stopping cleanly at s*310!!)!
-    m.parts = [p for p in m.parts if not p.custom_shape.startswith("pca_sync_axle_out_")]
-    for s, side in ((-1.0, "LH"), (1.0, "RH")):
-        m.place_ldu("3706",  BLACK,  s * 180.0, Y_PCA_TRUN, Z_PCA_TRUN, R_PIN_X,  custom_shape=f"pca_sync_mid_{side}")    # [120..240]
-        m.place_ldu("6538b", BLACK,  s * 240.0, Y_PCA_TRUN, Z_PCA_TRUN, R_GEAR_X, custom_shape=f"pca_sync_j2_{side}")     # [220..260]
-        m.place_ldu("4519",  BLACK,  s * 280.0, Y_PCA_TRUN, Z_PCA_TRUN, R_PIN_X,  custom_shape=f"pca_sync_tip_{side}")    # [250..310]
-        # Yellow 12T Single-Bevel 6589 @ s*(X_PCA - 10) = s*310 inside 92694 open fork cavity (local +Z inboard -s*X, teeth outboard +s*X -> +1.20 mm clear of 92694!)
+        m.place_ldu("6538b", BLACK, s * 120.0, Y_PCA_TRUN, Z_PCA_TRUN, R_GEAR_X, custom_shape=f"pca_sync_join_{side}")
+        m.place_ldu("3706",  BLACK, s * 180.0, Y_PCA_TRUN, Z_PCA_TRUN, R_PIN_X,  custom_shape=f"pca_sync_mid_{side}")    # [120..240]
+        m.place_ldu("6538b", BLACK, s * 240.0, Y_PCA_TRUN, Z_PCA_TRUN, R_GEAR_X, custom_shape=f"pca_sync_j2_{side}")     # [220..260]
+        m.place_ldu("4519",  BLACK, s * 280.0, Y_PCA_TRUN, Z_PCA_TRUN, R_PIN_X,  custom_shape=f"pca_sync_tip_{side}")    # [250..310]
+        # Yellow 12T Single-Bevel 6589 @ s*(X_PCA - 10) = s*310 inside 92694 open fork cavity (+1.20 mm clear of 92694!)
         r_bev_6589_sync = orient_axes((0.0, 0.0, s), (0.0, 1.0, 0.0), (-s, 0.0, 0.0))
         m.place_ldu("6589", YELLOW, s * (X_PCA - 10.0), Y_PCA_TRUN, Z_PCA_TRUN, r_bev_6589_sync, custom_shape=f"pca_sync_bevel_6589_{side}")
     for pp in m.parts[pca_ax_s:]:
         _apply_spin(pp, "x", pca_sync_deg, np.array([0.0, Y_PCA_TRUN, Z_PCA_TRUN]))
 
-    # Place the 2 REAL 92693 PCA LINEAR ACTUATORS at exact live stroke (0°=126.5 -> 95°=167.0 LDU) + coaxial 6589 input bevel @ -10*u_up!
+    # Place the 2 REAL 92693 PCA LINEAR ACTUATORS at leading edge (0°=128.1 RETRACTED -> 95°=157.5 LDU EXTENDED)!
     pca_strokes = {}
     for s, side in ((-1.0, "LH"), (1.0, "RH")):
         m.next_step(f"Attuatore Lineare Conversione PCA {side} (92693)", f"PCA Actuator {side}")
@@ -357,7 +321,6 @@ def build_aw609_full_assembly(
         pca_strokes[side] = cyc_mod.place_92693_exact_stroke(
             m, p_trun_pca, p_eye_pca, trunnion_axis_ld=(1.0, 0.0, 0.0), tag=f"pca_la_{side}", with_input_bevel=False
         )
-        # Authentic LBG 12T Single-Bevel 6589 on 92695 input axle @ p_trun - 10*u_up (teeth facing +u_up into Yellow sync 6589 -> +2.43 mm clear of 92694!)
         u_up = np.array([0.0, y_pca_eye_now - Y_PCA_TRUN, z_pca_eye_now - Z_PCA_TRUN], dtype=float)
         u_up /= np.linalg.norm(u_up)
         p_b6 = np.array(p_trun_pca, dtype=float) - 10.0 * u_up
@@ -365,7 +328,6 @@ def build_aw609_full_assembly(
         ex_ld = np.array([1.0, 0.0, 0.0], dtype=float)
         ey_ld = np.cross(ez_ld, ex_ld); ey_ld /= np.linalg.norm(ey_ld)
         ex_ld = np.cross(ey_ld, ez_ld)
-        # 6589 teeth face local -Z, back hub at local +Z -> orient local +Z = -ez_ld (backward away from trunnion) so teeth face +ez_ld (toward trunnion)!
         r_bev_6589_act = orient_axes(tuple(-ex_ld), tuple(ey_ld), tuple(-ez_ld))
         m.place_ldu("6589", LBG, float(p_b6[0]), float(p_b6[1]), float(p_b6[2]), r_bev_6589_act, custom_shape=f"pca_la_{side}_in_bevel_6589")
 
@@ -379,30 +341,30 @@ def build_aw609_full_assembly(
     m.place_ldu("94925", BLACK,  20.0, Y_SPINDLE, Z_SPINDLE, R_GEAR_X, custom_shape="icds_pto_gear_16t")
     for s, side in ((-1.0, "LH"), (1.0, "RH")):
         m.place_ldu("61903", LBG,    s * 100.0, Y_SPINDLE, Z_SPINDLE, R_GEAR_X, custom_shape=f"icds_ujoint_61903_{side}")
-        m.place_ldu("3705",  BLACK,  s * 160.0, Y_SPINDLE, Z_SPINDLE, R_PIN_X,  custom_shape=f"icds_mid_axle_3705_{side}")
-        m.place_ldu("6538b", BLACK,  s * 200.0, Y_SPINDLE, Z_SPINDLE, R_GEAR_X, custom_shape=f"icds_joiner_6538b_{side}")
-        # Outer smooth axle spanning [210..370] (3707 8L = 160 LDU @ s*290 -> unbroken through spindle ±280 to TRGB bevel ±360!)
-        m.place_ldu("3707",  BLACK,  s * 290.0, Y_SPINDLE, Z_SPINDLE, R_PIN_X,  custom_shape=f"icds_out_axle_3707_{side}")
+        m.place_ldu("3706",  BLACK,  s * 160.0, Y_SPINDLE, Z_SPINDLE, R_PIN_X,  custom_shape=f"icds_mid_axle_3706_{side}")    # [100..220]
+        m.place_ldu("6538b", BLACK,  s * 220.0, Y_SPINDLE, Z_SPINDLE, R_GEAR_X, custom_shape=f"icds_joiner_6538b_{side}")     # [200..240]
+        # Outer smooth axle spanning [230..390] (3707 8L @ s*310 -> unbroken through spindle ±260 to TRGB bevel ±380, clears layshaft @ ±400!)
+        m.place_ldu("3707",  BLACK,  s * 310.0, Y_SPINDLE, Z_SPINDLE, R_PIN_X,  custom_shape=f"icds_out_axle_3707_{side}")
         r_bev_out = orient_axes((0.0, 0.0, -s), (0.0, 1.0, 0.0), (s, 0.0, 0.0))
         m.place_ldu("32270", YELLOW, s * X_TRGB_IN, Y_SPINDLE, Z_SPINDLE, r_bev_out, custom_shape=f"trgb_icds_bevel_12t_{side}")
     for pp in m.parts[icds_start:]:
         _apply_spin(pp, "x", icds_deg, np.array([0.0, Y_SPINDLE, Z_SPINDLE]))
 
     # =========================================================================
-    # 4. DUAL TILTING NACELLES: PRGB (5:1) + OEI CLUTCH + PT6C-67A + FULL 5-DOF ROTOR HEAD!
+    # 4. DUAL TILTING NACELLES: HANDED PRGB (LH 3-gear / RH 4-gear) + OEI CLUTCH + PT6C-67A + COMPACT 5-DOF ROTOR HEAD!
     # =========================================================================
     owc_theta_engaged = math.degrees(math.asin(math.sqrt(700.0) / 40.0))  # 41.4096°
 
     for s, side in ((-1.0, "LH"), (1.0, "RH")):
-        xn = s * X_NAC  # ±380 LDU
+        xn = s * X_NAC  # ±400 LDU
         piv_nac_tilt = np.array([xn, Y_SPINDLE, Z_SPINDLE], dtype=float)
         nac_all_start = len(m.parts)
 
-        # 4A. Tilting PRGB Chassis + PCA Lever Lug at (X=s*340, Y=120, Z=40)!
+        # 4A. Tilting PRGB Chassis + Front-Accessible Red PCA Lever Lug at (X=s*300, Y=160, Z=60)!
         m.next_step(f"PRGB Telaio, Staffa PCA & PT6C-67A {side}", f"PRGB Frame {side}")
         r_tt_s = orient_axes((0.0, 1.0, 0.0), (-s, 0.0, 0.0), (0.0, 0.0, s))
         m.place_ldu("99010", BLACK, s * X_TT, Y_SPINDLE, Z_SPINDLE, r_tt_s, custom_shape=f"trgb_spindle_rot_99010_{side}")
-        # Inner wall posts (32524 7L: Y=[120..240]) at X=±300, Z=40 & 80 (leaves space below Y=120 wide open!)
+        # Inner wall posts (32524 7L: Y=[120..240]) at X=±280, Z=40 & 80
         for zb in (40.0, 80.0):
             m.place_ldu("32524", DBG, s * X_INNER, 180.0, zb, R_BEAM_Y_HZ, custom_shape=f"prgb_inner_post_{side}")
         for y_tp in (120.0, 160.0):
@@ -411,44 +373,40 @@ def build_aw609_full_assembly(
         z_eng_s = Z_ENG_RH if side == "RH" else Z_ENG_LH
         for y_deck, tag_d in ((Y_PRGB_LO, "lo"), (Y_PRGB_HI, "hi")):
             if side == "RH":
-                # Handed RH PRGB: 9L beam (40490, Z=[0..160]) carries Mast (0), Layshaft (60), Reversing/OEI (120) & PT6C-67A (160)!
                 m.place_ldu("40490", LBG if tag_d == "hi" else DBG, xn, y_deck, 80.0, R_BEAM_Z_HY, custom_shape=f"prgb_deck_z_{tag_d}_{side}")
             else:
-                # Handed LH PRGB: 7L beam (32524, Z=[0..120]) carries Mast (0), Layshaft (60) & PT6C-67A/OEI (120)!
                 m.place_ldu("32524", LBG if tag_d == "hi" else DBG, xn, y_deck, 60.0, R_BEAM_Z_HY, custom_shape=f"prgb_deck_z_{tag_d}_{side}")
 
-        # Lower & Upper Cross-Bars spanning X = [s*300 .. s*420] (7L 32524 centered at s*360 -> spans [300..420]!)
-        for zb, z_out, z_pin in ((40.0, 20.0, 30.0), (80.0, 100.0, 90.0)):
-            m.place_ldu("32524", DBG,   s * 360.0, 180.0, z_out, R_BEAM_X_HY, custom_shape=f"prgb_cross_lo_{side}")
+        # Lower Cross-Bars (40490 9L centered at s*360 -> spans [280..440]!) at Z=60 & Z=100 (leaves front Z<60 100% OPEN for front PCA!)
+        for zb, z_out, z_pin in ((40.0, 60.0, 50.0), (80.0, 100.0, 90.0)):
+            m.place_ldu("40490", DBG,   s * 360.0, 180.0, z_out, R_BEAM_X_HY, custom_shape=f"prgb_cross_lo_{side}")
             m.place_ldu("2780",  BLACK, xn,        190.0, z_out, R_PIN_Y,     custom_shape=f"prgb_cross_deckpin_lo_{side}")
             m.place_ldu("43093", BLACK, s * X_INNER, 170.0, z_out, r_43093_pin_up, custom_shape=f"prgb_cross_axpin_lo_{side}")
             m.place_ldu("32013", DBG,   s * X_INNER, 140.0, z_out, r_32013_up_hz,  custom_shape=f"prgb_cross_32013_lo_{side}")
             m.place_ldu("2780",  BLACK, s * X_INNER, 140.0, z_pin, R_PIN_Z,        custom_shape=f"prgb_cross_postpin_lo_{side}")
 
-        # Upper cross-bars (32316 5L centered at s*340 -> spans [300..380]!) at Z=60 & Z=100 (100% clear of 40T Bull Gear @ Z=0!)
+        # Upper cross-bars (32524 7L centered at s*340 -> spans [280..400]!) at Z=60 & Z=100 (supports Rotor Head @ Y=300!)
         for zb, z_out, z_pin in ((40.0, 60.0, 50.0), (80.0, 100.0, 90.0)):
-            m.place_ldu("32316", DBG,   s * 340.0, 280.0, z_out, R_BEAM_X_HY, custom_shape=f"prgb_cross_hi_{side}")
+            m.place_ldu("32524", DBG,   s * 340.0, 280.0, z_out, R_BEAM_X_HY, custom_shape=f"prgb_cross_hi_{side}")
             m.place_ldu("2780",  BLACK, xn,        270.0, z_out, R_PIN_Y,     custom_shape=f"prgb_cross_deckpin_hi_{side}")
             m.place_ldu("43093", BLACK, s * X_INNER, 270.0, z_out, r_43093_pin_up, custom_shape=f"prgb_cross_axpin_hi_{side}")
             m.place_ldu("32013", DBG,   s * X_INNER, 240.0, z_out, r_32013_up_hz,  custom_shape=f"prgb_cross_32013_hi_{side}")
             m.place_ldu("2780",  BLACK, s * X_INNER, 240.0, z_pin, R_PIN_Z,        custom_shape=f"prgb_cross_postpin_hi_{side}")
 
-        # RIGID RED PCA LEVER LUG at X = s*340 -> holds Red 4519 Piston Eye Pin at (X=s*320, Y=120, Z=40)!
-        # Rail 32316 along Z @ (s*340, Y=160, Z=[20..100]) pinned UP to both prgb_cross_lo @ Y=180, carrying 43093+32013 @ Z=40!
-        m.place_ldu("32316", RED,   s * X_PCA_LUG, 160.0, 60.0, R_BEAM_Z_HY, custom_shape=f"pca_lug_rail_{side}")
-        for z_p in (20.0, 100.0):
-            m.place_ldu("2780", BLACK, s * X_PCA_LUG, 170.0, z_p, R_PIN_Y, custom_shape=f"pca_lug_rail_pin_{side}")
-        m.place_ldu("43093", BLACK, s * X_PCA_LUG, 150.0, Z_PCA_EYE0, r_43093_pin_up, custom_shape=f"pca_lug_axpin_{side}")
+        # RIGID FRONT-ACCESSIBLE RED PCA LEVER LUG at X = s*300 -> holds Red 4519 Piston Eye Pin at (X=s*320, Y=160, Z=60)!
+        # Red 32523 bar @ (s*300, Y=200, Z=[60..100]) pinned to prgb_cross_lo @ Z=100 + 43093 @ Z=60 -> Red 32013 @ (s*300, Y=160, Z=60)!
+        m.place_ldu("32523", RED,   s * X_PCA_LUG, 200.0, 80.0, R_BEAM_Z_HY, custom_shape=f"pca_lug_rail_{side}")
+        m.place_ldu("2780",  BLACK, s * X_PCA_LUG, 190.0, 100.0, R_PIN_Y, custom_shape=f"pca_lug_rail_pin_{side}")
+        m.place_ldu("43093", BLACK, s * X_PCA_LUG, 190.0, Z_PCA_EYE0, r_43093_pin_up, custom_shape=f"pca_lug_axpin_{side}")
         m.place_ldu("32013", RED,   s * X_PCA_LUG, Y_PCA_EYE0, Z_PCA_EYE0, r_32013_up_hx, custom_shape=f"pca_lug_32013_{side}")
-        # Red 4519 (3L) PCA Lever Pin centered at s*340 -> spans [310..370] -> engages 92696 eye @ 320 + pca_lug_32013 @ 340 + LBG 3713 cap @ 360!
-        m.place_ldu("4519", RED, s * 340.0, Y_PCA_EYE0, Z_PCA_EYE0, R_PIN_X,  custom_shape=f"pca_eye_pin_4519_{side}")
-        m.place_ldu("3713", LBG, s * 360.0, Y_PCA_EYE0, Z_PCA_EYE0, R_GEAR_X, custom_shape=f"pca_eye_bush_out_{side}")
+        # Red 4519 (3L) centered at s*320 spans [290..350] -> locks pca_lug_32013 @ 300 + 92696 eye @ 320 + LBG 3713 cap @ 340!
+        m.place_ldu("4519", RED, s * 320.0, Y_PCA_EYE0, Z_PCA_EYE0, R_PIN_X,  custom_shape=f"pca_eye_pin_4519_{side}")
+        m.place_ldu("3713", LBG, s * 340.0, Y_PCA_EYE0, Z_PCA_EYE0, R_GEAR_X, custom_shape=f"pca_eye_bush_out_{side}")
 
         # PT6C-67A Engine 58120 + OEI Blue Stop (identical motor orientation & spin direction on BOTH LH & RH!)
         m.place_ldu("58120", LBG, xn, 190.0, z_eng_s, r_mot_up, custom_shape=f"pt6c_motor_58120_{side}")
         for dx_m in (-20.0, 20.0):
             if side == "RH":
-                # 5L 32316 strap spanning Z=[80..160] -> pinned at Z=100 (prgb_cross_lo) & Z=160 (58120 face)!
                 m.place_ldu("32316", DBG,   xn + dx_m, 200.0, 120.0, R_BEAM_Z_HY, custom_shape=f"pt6c_strap_{side}")
             else:
                 m.place_ldu("32523", DBG,   xn + dx_m, 200.0, 100.0, R_BEAM_Z_HY, custom_shape=f"pt6c_strap_{side}")
@@ -456,10 +414,9 @@ def build_aw609_full_assembly(
             m.place_ldu("2780",  BLACK, xn + dx_m, 190.0, z_eng_s, R_PIN_Y, custom_shape=f"pt6c_mot_pin_{side}")
         m.place_ldu("3705", BLACK, xn + s * 40.0, 215.0,     100.0, R_PIN_Y,  custom_shape=f"oei_stop_axle_{side}")
         m.place_ldu("3713", BLUE,  xn + s * 40.0, Y_PRGB_S2, 100.0, R_GEAR_Y, custom_shape=f"oei_stop_post_{side}")
-        # Structural tie pins connecting PRGB Upper Deck & prgb_cross_hi to Rotor Head Stand!
-        m.place_ldu("2780", BLACK, xn,        270.0,  40.0, R_PIN_Y, custom_shape=f"prgb_to_head_pin_c_{side}")
-        m.place_ldu("2780", BLACK, s * 340.0, 290.0,  60.0, R_PIN_Y, custom_shape=f"prgb_to_head_pin_r1_{side}")
-        m.place_ldu("2780", BLACK, s * 340.0, 290.0, 100.0, R_PIN_Y, custom_shape=f"prgb_to_head_pin_r2_{side}")
+        # Structural tie pins connecting PRGB Upper Cross-Bars (Y=280) directly to Compact Rotor Head Base (Y=300)!
+        m.place_ldu("2780", BLACK, s * 340.0, 290.0, 100.0, R_PIN_Y, custom_shape=f"prgb_to_head_pin_r1_{side}")
+        m.place_ldu("2780", BLACK, xn,        290.0, 100.0, R_PIN_Y, custom_shape=f"prgb_to_head_pin_r2_{side}")
 
         # 4B. PT6C-67A Engine Output Shaft & 16T (BOTH LH & RH motors spin in the SAME '+' direction like real PT6C-67A!)
         is_dis = (side == "LH" and oei_lh_disengaged)
@@ -518,7 +475,7 @@ def build_aw609_full_assembly(
         m.next_step(f"Corona 40T PRGB {side}", f"PRGB Bull Gear {side}")
         bs = len(m.parts)
         m.place_ldu("3649", LBG,   xn, Y_PRGB_S2, Z_MAST, R_GEAR_Y, custom_shape=f"prgb_bull_40t_{side}")
-        m.place_ldu("3706", BLACK, xn, 220.0,     Z_MAST, R_PIN_Y,  custom_shape=f"prgb_mast_stub_{side}")
+        m.place_ldu("3707", BLACK, xn, 240.0,     Z_MAST, R_PIN_Y,  custom_shape=f"prgb_mast_stub_{side}")
         for pp in m.parts[bs:]:
             _apply_spin(pp, "y", mast_deg[side], np.array([xn, Y_PRGB_S2, Z_MAST]))
 
@@ -690,7 +647,11 @@ def export_unified_bundle(m_rest: LDrawModel, out_json: str) -> Dict:
                         return f"rh_{side}_coll_drag_link", f"Testa Rotore {side} (Comandi)"
                     return f"rh_{side}_coll_bellcrank", f"Testa Rotore {side} (Comandi)"
                 if sub == "Collective Actuator":
-                    return (f"rh_{side}_coll_la_piston" if raw_cs.endswith("_piston_92696") else f"rh_{side}_coll_la_body"), f"Testa Rotore {side} (Comandi)"
+                    if raw_cs.endswith("_piston_92696"):
+                        return f"rh_{side}_coll_la_piston", f"Testa Rotore {side} (Comandi)"
+                    if raw_cs.endswith("_in_bevel_6589"):
+                        return f"rh_{side}_coll_la_bev", f"Testa Rotore {side} (Comandi)"
+                    return f"rh_{side}_coll_la_body", f"Testa Rotore {side} (Comandi)"
                 if sub == "Cyclic Swashplate Non-Rot":
                     return f"rh_{side}_swash_nonrot", f"Testa Rotore {side} (Comandi)"
                 if sub == "Cyclic Gimbal Roll":
@@ -698,7 +659,11 @@ def export_unified_bundle(m_rest: LDrawModel, out_json: str) -> Dict:
                 if sub == "Cyclic Swivel":
                     return f"rh_{side}_cyc_swivel", f"Testa Rotore {side} (Comandi)"
                 if sub == "Cyclic Actuator":
-                    return (f"rh_{side}_cyc_la_piston" if raw_cs.endswith("_piston_92696") else f"rh_{side}_cyc_la_body"), f"Testa Rotore {side} (Comandi)"
+                    if raw_cs.endswith("_piston_92696"):
+                        return f"rh_{side}_cyc_la_piston", f"Testa Rotore {side} (Comandi)"
+                    if raw_cs.endswith("_in_bevel_6589"):
+                        return f"rh_{side}_cyc_la_bev", f"Testa Rotore {side} (Comandi)"
+                    return f"rh_{side}_cyc_la_body", f"Testa Rotore {side} (Comandi)"
                 if sub == "Cyclic Swashplate Rot":
                     return f"rh_{side}_swash_rot", f"Testa Rotore {side} (Gimbal & Pale)"
                 if sub == "Rotor Mast":
@@ -740,7 +705,7 @@ def export_unified_bundle(m_rest: LDrawModel, out_json: str) -> Dict:
 
     bundle = {
         "meta": {
-            "title": "Leonardo AW609 — Insieme Completo + 2x PCA Lineari + PRGB DX Invertitrice 16T (Motori Concordi)",
+            "title": "Leonardo AW609 — Layout Reale (PCA Bordo d'Attacco + Coll/Cyc Verticali + PRGB DX Invertitrice)",
             "part_count": len(instances),
             "unique_parts": len(meshes),
             "unique_tris": total_tris,
@@ -774,16 +739,10 @@ def export_unified_bundle(m_rest: LDrawModel, out_json: str) -> Dict:
                 "R_BALL_RAD": rh_mod.R_BALL_RAD,
                 "R_BALL_TAN": rh_mod.R_BALL_TAN,
                 "DELTA_PHI_DEG": rh_mod.DELTA_PHI_DEG,
-                "P_BELL_PIV": rh_mod.P_BELL_PIV.tolist(),
                 "P_CLEV_COLL": rh_mod.P_CLEV_COLL.tolist(),
-                "P_CLEV_CYC": rh_mod.P_CLEV_CYC.tolist(),
-                "U_CYC_FWD": rh_mod.U_CYC_FWD.tolist(),
-                "U_CYC_TRUN": rh_mod.U_CYC_TRUN.tolist(),
-                "P_ROLL_REST": rh_mod.P_ROLL_REST.tolist(),
-                "P_SWIV_REST": rh_mod.P_SWIV_REST.tolist(),
-                "L_BELL_ARM": rh_mod.L_BELL_ARM,
-                "L_BELL_ACT": rh_mod.L_BELL_ACT,
-                "L_DRAG_LINK": rh_mod.L_DRAG_LINK,
+                "P_CARR_EYE_REST": rh_mod.P_CARR_EYE_REST.tolist(),
+                "P_CLEV_CYC_REST": rh_mod.P_CLEV_CYC_REST.tolist(),
+                "P_CYC_EYE_REST": rh_mod.P_CYC_EYE_REST.tolist(),
             },
         },
         "meshes": meshes,
@@ -799,7 +758,7 @@ def main() -> None:
     out_dir = os.path.join(_REPO_ROOT, "aw609", "m1_mechanics_bench", "full_assembly")
     os.makedirs(out_dir, exist_ok=True)
 
-    print("=== AW609 UNIFIED COMPLETE ASSEMBLY + 2x REAL LINEAR PCA (0°-95°) ===")
+    print("=== AW609 UNIFIED COMPLETE ASSEMBLY + REAL FRONT-WING PCA + VERTICAL COLL/CYC (0°-95°) ===")
     cases = [
         (90.0,  0.0,   0.0,  0.0,  0.0,  0.0, False, False, "Helicopter Mode 90° (PCA Esteso)"),
         (45.0, 20.0, +15.0, +6.0, +4.0,  0.0, False, False, "Conversion 45° + Coll +15° + Cyc +6° + Flap +4°"),
@@ -822,12 +781,12 @@ def main() -> None:
     models["Airplane Cruise 0° (PCA Retratto)"][0].export_ldraw(os.path.join(out_dir, "aw609_full_assembly_0deg.ldr"))
     export_unified_bundle(m_rest, os.path.join(out_dir, "aw609_full_assembly_bundle.json"))
 
-    # Render 4 HD LeoCAD views (including dedicated rear-3/4 zoom on 2x Linear PCA + Sync Shaft!)
+    # Render 4 HD LeoCAD views (including dedicated front-3/4 zoom on Leading-Edge PCA + In-Wing Motor!)
     panels = [
-        ("Helicopter Mode 90° (PCA Esteso)",                 (22,  34), "1. HELICOPTER MODE (90°) — 2x PCA ESTESI (164.9 LDU) + DUAL 5-DOF HEADS", None),
-        ("Conversion 45° + Coll +15° + Cyc +6° + Flap +4°",  (22,  34), "2. CONVERSIONE (45°) — PCA (143.5 LDU) + TRGB COASSIALE + COMANDI", None),
-        ("Airplane Cruise 0° (PCA Retratto)",                (22,  34), "3. AIRPLANE MODE (0°) — 2x PCA RETRATTI (126.5 LDU) & PASSO ALTO", None),
-        ("Helicopter Mode 90° (PCA Esteso)",                 (28, 152), "4. ZOOM RETRO: MOTORE PCA CENTRALE, ALBERO SINCRONIZZATORE & 2x PCA 92693", "PCA_ZOOM"),
+        ("Helicopter Mode 90° (PCA Esteso)",                 (22,  34), "1. HELICOPTER (90°) — 2x PCA ANTERIORI (156.2 LDU) + TESTE VERTICALI", None),
+        ("Conversion 45° + Coll +15° + Cyc +6° + Flap +4°",  (22,  34), "2. CONVERSIONE (45°) — PCA (141.7 LDU) + TRGB COASSIALE + COMANDI", None),
+        ("Airplane Cruise 0° (PCA Retratto)",                (22,  34), "3. AIRPLANE (0°) — 2x PCA RETRATTI (128.1 LDU) + TESTE COMPATTE", None),
+        ("Helicopter Mode 90° (PCA Esteso)",                 (28,  32), "4. ZOOM BORDO D'ATTACCO: MOTORE PCA IN ALA, ALBERO SYNC & 2x PCA 92693", "PCA_ZOOM"),
     ]
     imgs = []
     with tempfile.TemporaryDirectory() as tmp:

@@ -68,7 +68,7 @@ def build_unified_explorer_html(bundle_path: str) -> str:
         </span>
       </div>
       <p class="text-xs text-[var(--muted-foreground)] hidden md:block">
-        Motori PT6C-67A Concordi (+/+) con PRGB DX Invertitrice 16T + 2× PCA Lineari 92693 + Albero Sync + Frizioni OEI + TRGB (0°–95°) + ICDS + 2× Teste 5-DOF.
+        PCA sul Bordo d'Attacco + Motore PCA in Ala + Coll/Cyc Verticali Paralleli al Mast (68.2° Disaccoppiato) + PRGB DX Invertitrice 16T + Frizioni OEI + TRGB (0°–95°) + ICDS.
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-1.5 text-xs">
@@ -77,7 +77,7 @@ def build_unified_explorer_html(bundle_path: str) -> str:
       <button onclick="setCam('prgb_rh')" class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80 font-semibold">Zoom PRGB DX (16T)</button>
       <button onclick="setCam('oei')"     class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom PRGB SX</button>
       <button onclick="setCam('trgb')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Zoom TRGB</button>
-      <button onclick="setCam('head')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Testa SX (67°)</button>
+      <button onclick="setCam('head')"    class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Testa SX (68°)</button>
       <button onclick="setCam('front')"   class="px-2 py-1 rounded-md bg-[var(--content)] border border-[var(--border)] hover:opacity-80">Fronte</button>
       <button id="btn-panel" onclick="toggleSidebar()" class="sm:hidden px-2.5 py-1 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)]">Controlli</button>
     </div>
@@ -99,7 +99,7 @@ def build_unified_explorer_html(bundle_path: str) -> str:
       <div class="hidden sm:block absolute bottom-3 left-3 bg-[var(--card)]/90 backdrop-blur border border-[var(--border)] rounded-lg px-3 py-2 text-xs font-mono space-y-1 pointer-events-none max-w-[420px]">
         <div class="flex justify-between gap-4">
           <span class="text-[var(--muted-foreground)]">Assetto Nacelle / PCA 92693:</span>
-          <strong id="hud-tilt">90° Heli · PCA 164.9 LDU ✓</strong>
+          <strong id="hud-tilt">90° Heli · PCA 156.2 LDU ✓</strong>
         </div>
         <div class="flex justify-between gap-4">
           <span class="text-[var(--muted-foreground)]">Motori / OEI / Freno:</span>
@@ -110,8 +110,8 @@ def build_unified_explorer_html(bundle_path: str) -> str:
           <strong id="hud-rpm">0° / 0° (ICDS 0°)</strong>
         </div>
         <div class="flex justify-between gap-4">
-          <span class="text-[var(--muted-foreground)]">92693 Cyc(67.4°) / Coll:</span>
-          <strong id="hud-la">141.4 / 144.2 LDU ✓</strong>
+          <span class="text-[var(--muted-foreground)]">92693 Cyc(68.2°) / Coll:</span>
+          <strong id="hud-la">140.0 / 140.0 LDU ✓</strong>
         </div>
         <div class="flex justify-between gap-4">
           <span class="text-[var(--muted-foreground)]">Passo Pale SX (P0/P1/P2):</span>
@@ -188,7 +188,7 @@ def build_unified_explorer_html(bundle_path: str) -> str:
 
         <div class="space-y-1 text-xs">
           <div class="flex justify-between font-mono">
-            <label for="sl-cyc" class="font-semibold">Ciclico Longitudinale (67.4°)</label>
+            <label for="sl-cyc" class="font-semibold">Ciclico Longitudinale (68.2°)</label>
             <span id="val-cyc" class="font-bold">0.0°</span>
           </div>
           <input id="sl-cyc" type="range" min="-8" max="8" step="0.2" value="0" class="w-full" />
@@ -399,26 +399,14 @@ function solveRotorHeadLocal(coll_deg, cyc_deg, fp_deg, fr_deg, az_deg, D){{
   const R_azim = rotY(az_deg);
   const R_sw_rot = mat3Mul(R_sw_tilt, R_azim);
 
-  const bell = solveBellcrank(coll_dy, D);
-  const M_bell = rigidAround(rotX(bell.beta_deg), [0,0,0], D.P_BELL_PIV);
-  const M_drag = beam32523MatYup(bell.p_tip, bell.p_carr);
-  const laColl = actMatYup(D.P_CLEV_COLL, bell.p_act, [1, 0, 0]);
+  // 1) Direct Vertical Collective Actuator 92693 #2 (X=0, Z=+100, Y=60 -> 200+coll_dy)
+  const p_carr_eye_now = add3(D.P_CARR_EYE_REST, t_coll);
+  const laColl = pcaActMatYup(D.P_CLEV_COLL, p_carr_eye_now);
 
-  const phi_rad = Math.atan((5.0 / 12.0) * Math.sin(cyc_deg * DEG));
-  const R_phi = rotZ(phi_rad / DEG);
-  const u_yaw = mat3Vec(mat3Mul(R_sw_tilt, R_phi), [0, 1, 0]);
-  const p_roll_now = add3(add3(pivot_sw, t_coll), mat3Vec(R_sw_tilt, sub3(D.P_ROLL_REST, pivot_sw)));
-  const p_swiv_now = sub3(p_roll_now, mulS3(u_yaw, 40.0));
-  const M_gim_roll = mat4Mul(rigidAround(R_sw_tilt, t_coll, pivot_sw), rigidAround(R_phi, [0,0,0], D.P_ROLL_REST));
-
-  const M_swiv_rest = cols3(D.U_CYC_TRUN, [0, 1, 0], D.U_CYC_FWD);
-  const M_swiv_live = cols3(D.U_CYC_TRUN, u_yaw, cross3(D.U_CYC_TRUN, u_yaw));
-  const R_swiv_delta = mat3Mul(M_swiv_live, mat3T(M_swiv_rest));
-  const M_swiv = rigidAround(R_swiv_delta, sub3(p_swiv_now, D.P_SWIV_REST), D.P_SWIV_REST);
-
-  const s_eye_off = dot3(sub3(p_swiv_now, D.P_CLEV_CYC), D.U_CYC_TRUN);
-  const p_cyc_eye_now = sub3(p_swiv_now, mulS3(D.U_CYC_TRUN, s_eye_off));
-  const laCyc = actMatYup(D.P_CLEV_CYC, p_cyc_eye_now, D.U_CYC_TRUN);
+  // 2) Decoupled Vertical 68.2° Skewed Cyclic Actuator 92693 #1 (on Green Carriage -> Blue Swashplate Eye @ X=+40, Z=-100)
+  const p_clev_cyc_now = add3(D.P_CLEV_CYC_REST, t_coll);
+  const p_cyc_eye_now  = add3(add3(pivot_sw, t_coll), mat3Vec(R_sw_tilt, sub3(D.P_CYC_EYE_REST, pivot_sw)));
+  const laCyc = pcaActMatYup(p_clev_cyc_now, p_cyc_eye_now);
 
   const I4 = mat4Trans(0,0,0);
   const gim = solve3LinkGimbal(fp_deg, fr_deg, D);
@@ -430,17 +418,13 @@ function solveRotorHeadLocal(coll_deg, cyc_deg, fp_deg, fr_deg, az_deg, D){{
   const grp = {{
     "stand": I4,
     "coll_carriage": mat4Trans(0, coll_dy, 0),
-    "coll_bellcrank": M_bell,
     "swash_nonrot": rigidAround(R_sw_tilt, t_coll, pivot_sw),
-    "cyc_gimbal_roll": M_gim_roll,
-    "cyc_swivel": M_swiv,
     "swash_rot": rigidAround(R_sw_rot, t_coll, pivot_sw),
     "rotor_mast": rigidAround(R_azim, [0,0,0], pivot_sw),
     "gimbal_hub": rigidAround(R_azim, [0,0,0], pivot_sw),
     "yoke": M_yoke,
   }};
   const dir = {{
-    "coll_drag_link": M_drag,
     "coll_la_body": laColl.m_body,
     "coll_la_bev": laColl.m_bev,
     "coll_la_piston": laColl.m_pist,
@@ -494,7 +478,7 @@ function computeUnifiedMatrices(){{
   const mastDeg = {{ LH: layDeg.LH / 5.0, RH: layDeg.RH / 5.0 }};
   const pto_deg = -(16.0 / 24.0) * icds_deg;
 
-  // Exact 92693 PCA linear actuator stroke & cross-wing synchronization shaft spin (1 turn = 5 LDU lead)
+  // Exact Leading-Edge 92693 PCA linear actuator stroke & cross-wing sync shaft spin (1 turn = 5 LDU lead)
   const aRad = -(90.0 - STATE.tilt) * DEG;
   const ca = Math.cos(aRad), sa = Math.sin(aRad);
   const dy0 = D.Y_PCA_EYE0 - D.Y_SPINDLE, dz0 = D.Z_PCA_EYE0 - D.Z_SPINDLE;
@@ -509,14 +493,14 @@ function computeUnifiedMatrices(){{
     "mwgb_pto": rigidAround(rotX(pto_deg), [0,0,0], [20, 140, 20]),
     "mwgb_brake": STATE.brake ? rigidAround(rotX(24.0), [0,0,0], [-20, 180, 40]) : I4,
     "icds_shaft": rigidAround(rotX(icds_deg), [0,0,0], [0, D.Y_SPINDLE, D.Z_SPINDLE]),
-    "pca_mot_out": rigidAround(rotZ(pcaSyncDeg), [0,0,0], [0, D.Y_PCA_TRUN, 220]),
+    "pca_mot_out": rigidAround(rotZ(pcaSyncDeg), [0,0,0], [0, D.Y_PCA_TRUN, -40]),
     "pca_sync_shaft": rigidAround(rotX(pcaSyncDeg), [0,0,0], [0, D.Y_PCA_TRUN, D.Z_PCA_TRUN]),
   }};
   const directM = {{}};
   let hudLH = null;
 
   for(const [side, s] of [["LH", -1.0], ["RH", +1.0]]){{
-    // Live 92693 PCA Linear Actuator + coaxial 6589 single-bevel input gear
+    // Live Leading-Edge 92693 PCA Linear Actuator + coaxial 6589 single-bevel input gear
     const laPca = pcaActMatYup([s * D.X_PCA, D.Y_PCA_TRUN, D.Z_PCA_TRUN], [s * D.X_PCA, yPcaEye, zPcaEye]);
     directM[`pca_la_body_${{side}}`]   = laPca.m_body;
     directM[`pca_la_bev_${{side}}`]    = laPca.m_bev;
@@ -547,7 +531,7 @@ function computeUnifiedMatrices(){{
     grpM[`prgb_lay_${{side}}`]   = mat4Mul(M_tilt, rigidAround(rotY(layDeg[side]), [0,0,0], [xn, D.Y_PRGB_S1, D.Z_SPINDLE]));
     grpM[`prgb_bull_${{side}}`]  = mat4Mul(M_tilt, rigidAround(rotY(mastDeg[side]), [0,0,0], [xn, D.Y_PRGB_S2, D.Z_MAST]));
 
-    // Mount Full 5-DOF Rotor Head cleanly inside Tilting Nacelle Frame!
+    // Mount Compact Mast-Parallel 5-DOF Rotor Head cleanly inside Tilting Nacelle Frame!
     const rh = solveRotorHeadLocal(STATE.coll, STATE.cyc, STATE.fp, STATE.fr, mastDeg[side], D);
     if(side === "LH") hudLH = rh;
     const T_head = mat4Trans(xn, D.Y_HEAD_SHIFT, 0);
@@ -596,16 +580,16 @@ const VIS = {{
   "Testa Rotore RH (Comandi)": true,
   "Testa Rotore RH (Gimbal & Pale)": true,
 }};
-const CAM = {{ yaw: 0.42, pitch: 0.34, dist: 1680, tx: 0, ty: 340, tz: 20 }};
+const CAM = {{ yaw: 0.42, pitch: 0.34, dist: 1660, tx: 0, ty: 340, tz: 10 }};
 
 function setCam(preset){{
-  if(preset==='iso')     Object.assign(CAM, {{ yaw: 0.42, pitch: 0.34, dist: 1680, tx: 0, ty: 340, tz: 20 }});
-  if(preset==='pca')     Object.assign(CAM, {{ yaw: 2.75, pitch: 0.42, dist: 920, tx: 0, ty: 100, tz: 150 }});
-  if(preset==='oei')     Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -380, ty: 215, tz: 75 }});
-  if(preset==='prgb_rh') Object.assign(CAM, {{ yaw: -2.25, pitch: 0.42, dist: 560, tx: 380, ty: 215, tz: 105 }});
-  if(preset==='trgb')    Object.assign(CAM, {{ yaw: -0.45, pitch: 0.38, dist: 840, tx: -100, ty: 145, tz: 60 }});
-  if(preset==='head')    Object.assign(CAM, {{ yaw: 0.35, pitch: 0.85, dist: 720, tx: -380, ty: 440, tz: -60 }});
-  if(preset==='front')   Object.assign(CAM, {{ yaw: 0.0, pitch: 0.22, dist: 1740, tx: 0, ty: 340, tz: 20 }});
+  if(preset==='iso')     Object.assign(CAM, {{ yaw: 0.42, pitch: 0.34, dist: 1660, tx: 0, ty: 340, tz: 10 }});
+  if(preset==='pca')     Object.assign(CAM, {{ yaw: 0.48, pitch: 0.40, dist: 880, tx: 0, ty: 105, tz: -10 }});
+  if(preset==='oei')     Object.assign(CAM, {{ yaw: 2.35, pitch: 0.42, dist: 560, tx: -400, ty: 215, tz: 75 }});
+  if(preset==='prgb_rh') Object.assign(CAM, {{ yaw: -2.25, pitch: 0.42, dist: 560, tx: 400, ty: 215, tz: 105 }});
+  if(preset==='trgb')    Object.assign(CAM, {{ yaw: -0.45, pitch: 0.38, dist: 840, tx: -100, ty: 145, tz: 40 }});
+  if(preset==='head')    Object.assign(CAM, {{ yaw: 0.45, pitch: 0.45, dist: 620, tx: -400, ty: 470, tz: 0 }});
+  if(preset==='front')   Object.assign(CAM, {{ yaw: 0.0, pitch: 0.22, dist: 1720, tx: 0, ty: 340, tz: 10 }});
 }}
 function toggleSidebar(){{
   const sb = document.getElementById("sidebar");
